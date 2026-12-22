@@ -1,0 +1,19 @@
+{
+  "version": 6,
+  "configurePresets": [{
+    "name": "windows-x86",
+    "generator": "Ninja",
+    "binaryDir": "${sourceDir}/build/x86",
+    "cacheVariables": {
+      "CMAKE_BUILD_TYPE": "Release",
+      "CMAKE_POLICY_VERSION_MINIMUM": "3.5"
+    }
+  }],
+  "buildPresets": [{
+    "name": "release-x86",
+    "configurePreset": "windows-x86",
+    "jobs": 6,
+    "targets": ["ASCompiler","Server","ClientGL","ClientDX","MapperGL","MapperDX","PReloadedDLLs"],
+    "nativeToolOptions": ["-k","12"]
+  }]
+}

@@ -126,7 +126,7 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 		enum_->ValueValMax = 0;
 		enum_->ValueAsFlag = false;
 
-		if( find( data->enumAsFlags.begin(), data->enumAsFlags.end(), typeId) != data->enumAsFlags.end() )
+		if( ::find( data->enumAsFlags.begin(), data->enumAsFlags.end(), typeId) != data->enumAsFlags.end() )
 			enum_->ValueAsFlag = true;
 
 		for( int e=0; e < eLen; e++ )

@@ -388,7 +388,7 @@ set_property( TARGET ASCompiler PROPERTY RELEASE_SUBDIRECTORY "Tools" )
 if( UNIX )
 	set( arrow "-\\>" )
 elseif( WIN32 )
-	set( arrow "->" )
+	set( arrow "to" )
 endif()
 
 get_property( FOCLASSIC_APPS DIRECTORY ${CMAKE_CURRENT_SOURCE_DIR} PROPERTY BUILDSYSTEM_TARGETS )

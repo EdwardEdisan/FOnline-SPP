@@ -1,19 +1,36 @@
 {
   "version": 6,
-  "configurePresets": [{
-    "name": "windows-x86",
-    "generator": "Ninja",
-    "binaryDir": "${sourceDir}/build/x86",
-    "cacheVariables": {
-      "CMAKE_BUILD_TYPE": "Release",
-      "CMAKE_POLICY_VERSION_MINIMUM": "3.5"
+  "configurePresets": [
+    {
+      "name": "windows-x86",
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/x86",
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "CMAKE_POLICY_VERSION_MINIMUM": "3.5"
+      }
+    },
+    {
+      "name": "debug-x86",
+      "inherits": "windows-x86",
+      "binaryDir": "${sourceDir}/build/x86-debug",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+    },
+    {
+      "name": "relwithdebinfo-x86",
+      "inherits": "windows-x86",
+      "binaryDir": "${sourceDir}/build/x86-relwithdebinfo",
+      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
     }
-  }],
-  "buildPresets": [{
-    "name": "release-x86",
-    "configurePreset": "windows-x86",
-    "jobs": 6,
-    "targets": ["ASCompiler","Server","ClientGL","ClientDX","MapperGL","MapperDX","PReloadedDLLs"],
-    "nativeToolOptions": ["-k","12"]
-  }]
+  ],
+  "buildPresets": [
+    {
+      "name": "release-x86",
+      "configurePreset": "windows-x86",
+      "jobs": 6,
+      "targets": ["ASCompiler","Server","ClientGL","ClientDX","MapperGL","MapperDX","PReloadedDLLs"]
+    },
+    { "name": "debug-x86", "inherits": "release-x86", "configurePreset": "debug-x86" },
+    { "name": "relwithdebinfo-x86", "inherits": "release-x86", "configurePreset": "relwithdebinfo-x86" }
+  ]
 }

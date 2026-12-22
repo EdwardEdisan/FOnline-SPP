@@ -1,3 +1,7 @@
+if(MSVC AND CMAKE_BUILD_TYPE STREQUAL "Release")
+    add_compile_options(/Zi)
+    add_link_options(/DEBUG:FULL /OPT:REF /OPT:ICF)
+endif()
 add_custom_target(PReloadedDLLs)
 function(extension name role)
     add_library(${name} SHARED ${ARGN})

@@ -250,6 +250,9 @@ set( DOWNLOAD_FILE "${DOWNLOAD_NAME}.${DOWNLOAD_EXT}" )
 set( DOWNLOAD_URL "https://cmake.org/files/v${VERSION_REQ}/${DOWNLOAD_FILE}" )
 
 # download
+if(NOT SPP_ALLOW_CMAKE_DOWNLOAD)
+    message(FATAL_ERROR "CMake download disabled. Install the required CMake locally or explicitly pass -DSPP_ALLOW_CMAKE_DOWNLOAD=ON to SelfUpdate.cmake.")
+endif()
 message( STATUS "Downloading ${DOWNLOAD_URL}" )
 file( MAKE_DIRECTORY "${DOWNLOAD_DIR}" )
 file( DOWNLOAD "${DOWNLOAD_URL}" "${DOWNLOAD_DIR}/${DOWNLOAD_FILE}" STATUS res )

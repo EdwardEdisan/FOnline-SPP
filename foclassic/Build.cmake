@@ -32,14 +32,6 @@ DetectCI()
 PrepareFiles()
 
 if( NOT NO_BUILD )
-	if( NOT EXISTS "${CMAKE_CURRENT_LIST_DIR}/.git/modules" )
-		find_package( Git QUIET )
-		if( Git_FOUND )
-			message( STATUS "Initializing git submodules" )
-			execute_process( COMMAND ${GIT_EXECUTABLE} submodule update --init --recursive )
-		endif()
-	endif()
-
 	CleanSourceDirectory()
 
 	if( CI )

@@ -493,7 +493,7 @@ bool Map::GetStartCoordCar( uint16& hx, uint16& hy, ProtoItem* proto_item )
 
     ProtoMap::EntiresVec entires;
     Proto->GetEntires( proto_item->Car_Entrance, entires );
-    std::random_shuffle( entires.begin(), entires.end() );
+    Shuffle( entires.begin(), entires.end() );
 
     for( int i = 0, j = (uint)entires.size(); i < j; i++ )
     {

@@ -1000,7 +1000,7 @@ bool FOServer::Dialog_Compile( Npc* npc, Client* cl, const Dialog& base_dlg, Dia
     }
 
     if( !GameOpt.NoAnswerShuffle && !compiled_dlg.IsNoShuffle() )
-        std::random_shuffle( compiled_dlg.Answers.begin(), compiled_dlg.Answers.end() );
+        Shuffle( compiled_dlg.Answers.begin(), compiled_dlg.Answers.end() );
     return true;
 }
 

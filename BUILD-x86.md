@@ -1,5 +1,7 @@
 ﻿# Збірка SPP для Windows x86
 
+Перший запуск потребує доступу до GitHub та Sourceware або локальних архівів у `build/packages`. Версії, кеш і обмеження описані в [залежностях SPP](docs/DEPENDENCIES.md).
+
 Потрібні Visual Studio з компонентами C++ для x86, Windows SDK, CMake та Ninja.
 Перевірено на VS 2026 з MSVC v145. Команди запускаються з кореня репозиторію.
 

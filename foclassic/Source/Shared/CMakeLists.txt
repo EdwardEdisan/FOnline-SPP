@@ -84,7 +84,7 @@ target_include_directories( Shared
 		${AS_ADDONS_DIR}
 	PRIVATE
 		${FOCLASSIC_INCLUDE_DIR}
-		${LIBS_DIR}/fltk.bin # Text.cpp -> FL/case.h
+		$<IF:$<BOOL:${SPP_MODERN_DEPS}>,${SPP_CASE_HEADERS},${LIBS_DIR}/fltk.bin> # Text.cpp -> FL/case.h
 )
 
 target_link_libraries( Shared PUBLIC sha2 zlib Threads::Threads )

@@ -11,7 +11,11 @@
 #define __EXTENSIONS_SOLUTION__
 #include "../scripts/FOCLassic.fos"
 #include "../scripts/_defines.fos"
+#ifdef SPP_STRING_SIZE
+#include <FOClassic.h>
+#else
 #include "FOClassic.h"
+#endif
 #pragma warning (pop)
 
 #ifdef __CLIENT

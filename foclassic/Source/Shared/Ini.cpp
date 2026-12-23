@@ -56,12 +56,12 @@ static vector<char> CommentChars;
 
 inline void TrimLeft( string& str )
 {
-    str.erase( str.begin(), find_if( str.begin(), str.end(), not1( ptr_fun<int, int>( isspace ) ) ) );
+    str.erase( str.begin(), find_if( str.begin(), str.end(), []( unsigned char ch ) { return !std::isspace( ch ); } ) );
 }
 
 inline void TrimRight( string& str )
 {
-    str.erase( find_if( str.rbegin(), str.rend(), not1( ptr_fun<int, int>( isspace ) ) ).base(), str.end() );
+    str.erase( find_if( str.rbegin(), str.rend(), []( unsigned char ch ) { return !std::isspace( ch ); } ).base(), str.end() );
 }
 
 inline void Cleanup( string& str )

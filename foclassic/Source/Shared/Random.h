@@ -1,6 +1,16 @@
 #ifndef __RANDOM__
 #define __RANDOM__
 
+#include <algorithm>
+#include <random>
+
+template<typename Iterator>
+void Shuffle( Iterator first, Iterator last )
+{
+    static thread_local std::mt19937 generator( std::random_device{}() );
+    std::shuffle( first, last, generator );
+}
+
 // Mersenne Twister pseudorandom number generator
 
 class Randomizer

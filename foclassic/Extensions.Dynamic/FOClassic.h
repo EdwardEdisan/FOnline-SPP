@@ -88,7 +88,9 @@
 # undef _CRT_SECURE_NO_DEPRECATE
 # undef _HAS_ITERATOR_DEBUGGING
 # undef _SECURE_SCL
+# ifndef SPP_STRING_SIZE
 # undef _HAS_EXCEPTIONS
+# endif
 
 # define _WINDOWS
 # define _MBCS
@@ -96,7 +98,9 @@
 # define _CRT_SECURE_NO_DEPRECATE
 # define _HAS_ITERATOR_DEBUGGING         0
 # define _SECURE_SCL                     0
+# ifndef SPP_STRING_SIZE
 # define _HAS_EXCEPTIONS                 0
+# endif
 #endif // FO_MSVC
 
 #undef EXPORT
@@ -1939,7 +1943,11 @@ inline void static_asserts()
     STATIC_ASSERT( sizeof(uint) == 4 );
     STATIC_ASSERT( sizeof(uint64) == 8 );
     STATIC_ASSERT( sizeof(bool) == 1 );
+    #ifdef SPP_STRING_SIZE
+    STATIC_ASSERT( sizeof(string) == SPP_STRING_SIZE );
+    #else
     STATIC_ASSERT( sizeof(string) == 28 );
+    #endif
     #if defined (FO_X86)
     STATIC_ASSERT( sizeof(size_t) == 4 );
     STATIC_ASSERT( sizeof(void*) == 4 );

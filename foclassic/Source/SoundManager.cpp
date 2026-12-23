@@ -1,8 +1,13 @@
 #include "Core.h"
 
 #include "acmstrm.h"
+#if __has_include(<vorbis/vorbisfile.h>)
+#include <vorbis/codec.h>
+#include <vorbis/vorbisfile.h>
+#else
 #include "ogg/codec.h"
 #include "ogg/vorbisfile.h"
+#endif
 #include "portaudio.h"
 
 #include "AutoPointers.h"

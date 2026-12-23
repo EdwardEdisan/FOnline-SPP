@@ -1342,7 +1342,7 @@ bool FOServer::MoveRandom( Critter* cr )
     UInt8Vec dirs( 6 );
     for( int i = 0; i < 6; i++ )
         dirs[i] = i;
-    std::random_shuffle( dirs.begin(), dirs.end() );
+    Shuffle( dirs.begin(), dirs.end() );
 
     Map* map = MapMngr.GetMap( cr->GetMap() );
     if( !map )

@@ -4,7 +4,23 @@ if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
     message(FATAL_ERROR "SPP requires an x64 MSVC developer prompt. Win32 is archived at f0d1381.")
 endif()
 set(SPP_X64_TOOLS ON)
-set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+option(SPP_ASAN "Instrument the engine and script extensions with MSVC AddressSanitizer" OFF)
+if(SPP_ASAN)
+    get_filename_component(msvc_bin "${CMAKE_CXX_COMPILER}" DIRECTORY)
+    set(asan_runtime "${msvc_bin}/clang_rt.asan_dynamic-x86_64.dll")
+    if(NOT EXISTS "${asan_runtime}")
+        message(FATAL_ERROR "Install the MSVC AddressSanitizer component in Visual Studio Installer")
+    endif()
+    set(stage_options "-DASAN_RUNTIME=${asan_runtime}")
+    # Static libraries from external projects use the non-instrumented STL.
+    add_compile_definitions(_DISABLE_VECTOR_ANNOTATION _DISABLE_STRING_ANNOTATION)
+endif()
+# ASan's static CRT interceptors can point into an unloaded script DLL.
+if(SPP_ASAN)
+    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreadedDLL)
+else()
+    set(CMAKE_MSVC_RUNTIME_LIBRARY MultiThreaded)
+endif()
 # Keep the same CRT and STL layout across the engine and script extensions.
 if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
     add_compile_definitions(_CRT_SECURE_NO_WARNINGS _ITERATOR_DEBUG_LEVEL=0)
@@ -23,19 +39,37 @@ target_include_directories(Utils PRIVATE tests)
 foreach(tool Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL)
     target_compile_definitions(${tool} PRIVATE SPP_X64_TOOLS)
 endforeach()
+if(SPP_ASAN)
+    add_executable(ExtensionUnloadX64 EXCLUDE_FROM_ALL tests/ExtensionUnloadX64.cpp)
+    add_custom_target(check-asan-unload
+        COMMAND ExtensionUnloadX64 "$<TARGET_FILE:MapperUtils>" 2242
+        DEPENDS ExtensionUnloadX64 MapperUtils VERBATIM)
+    target_compile_options(assimp PRIVATE /fsanitize=address /Zi)
+    target_compile_options(il PRIVATE /fsanitize=address /Zi)
+    get_property(extensions DIRECTORY PReloaded/Server/extensions PROPERTY BUILDSYSTEM_TARGETS)
+    list(REMOVE_ITEM extensions PReloadedDLLs)
+    foreach(target Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
+                   AngelScriptX64 ClientMediaX64 ExtensionUnloadX64 ${extensions})
+        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/fsanitize=address;/Zi;/W4>")
+        get_target_property(kind ${target} TYPE)
+        if(NOT kind STREQUAL "STATIC_LIBRARY")
+            target_link_options(${target} PRIVATE /INCREMENTAL:NO /DEBUG:FULL)
+        endif()
+    endforeach()
+endif()
 add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
 add_custom_target(stage-x64-mapper
-    COMMAND ${CMAKE_COMMAND} "-Dexe=$<TARGET_FILE:MapperGL>"
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:MapperGL>"
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/mapper-test"
         -P "${CMAKE_SOURCE_DIR}/tests/StageMapperX64.cmake"
     DEPENDS MapperGL PReloadedDLLs VERBATIM)
 add_custom_target(stage-x64-client
-    COMMAND ${CMAKE_COMMAND} "-Dexe=$<TARGET_FILE:ClientGL>"
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:ClientGL>"
         "-Ddest=${CMAKE_BINARY_DIR}/client-test"
         -P "${CMAKE_SOURCE_DIR}/tests/StageClientX64.cmake"
     DEPENDS ClientGL VERBATIM)
 add_custom_target(stage-x64-server
-    COMMAND ${CMAKE_COMMAND} "-Dexe=$<TARGET_FILE:Server>"
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/server-test"
         -P "${CMAKE_SOURCE_DIR}/tests/StageServerX64.cmake"
     DEPENDS Server PReloadedDLLs VERBATIM)
@@ -43,13 +77,16 @@ add_custom_target(check-x64-tools
     COMMAND AngelScriptX64
     COMMAND ${CMAKE_COMMAND} -E tar xf "${CMAKE_SOURCE_DIR}/PReloaded/Client/data/base.zip" sound/music/junkyard.ogg
     COMMAND ClientMediaX64 "${CMAKE_BINARY_DIR}/sound/music/junkyard.ogg"
-    COMMAND ${CMAKE_COMMAND}
+    COMMAND ${CMAKE_COMMAND} ${stage_options}
         "-DCOMPILER=$<TARGET_FILE:ASCompiler>"
         "-DLIB_DIR=$<TARGET_FILE_DIR:Utils>"
         "-DSCRIPTS=${CMAKE_SOURCE_DIR}/PReloaded/Server/scripts"
         "-DOUTPUT=${CMAKE_BINARY_DIR}/script-check"
         -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptsX64.cmake"
     DEPENDS x64-tools ClientMediaX64 VERBATIM)
+if(SPP_ASAN)
+    add_dependencies(check-x64-tools check-asan-unload)
+endif()
 add_custom_target(x64-probe DEPENDS AngelScriptX64 angelscript-preprocessor
     acm glew sha2 pthread distorm theora il vorbisfile portaudio_static
     png_static zlib spp_fltk spp_jpeg)

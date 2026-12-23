@@ -5,11 +5,33 @@
 #include "ResourceManager.h"
 #include "Timer.h"
 
+#ifdef FO_X64
+static_assert( offsetof(Item, IsNotValid) == 154, "Item ABI changed" );
+#ifdef FOCLASSIC_CLIENT
+static_assert( offsetof(Item, Lexems) == 160, "Client Item ABI changed" );
+#else
+static_assert( sizeof(Item) == 160, "Mapper Item ABI changed" );
+#endif
+#endif
+
 AnyFrames* ItemHex::DefaultAnim = NULL;
+
+void Item::Release()
+{
+    if( --RefCounter > 0 )
+        return;
+    if( IsHexAllocation )
+        delete static_cast<ItemHex*>( this );
+    else
+        delete this;
+}
 
 ItemHex::ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, int hx, int hy, int dir, short scr_x, short scr_y, int* hex_scr_x, int* hex_scr_y, int cut )
 {
     // Init parent
+    IsHexAllocation = true;
+    RefCounter = 1;
+    IsNotValid = false;
     Init( proto );
     Id = id;
     Accessory = ITEM_ACCESSORY_HEX;

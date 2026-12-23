@@ -437,26 +437,18 @@ public:
         }
 
         // Get class data
-        bool          founded = false;
-        vector<bool>* busy_bytes;
-        int           base_offset;
-        int           data_size;
-        for( int i = 0; i < (int)className.size(); i++ )
-        {
-            if( class_name == className[i] )
-            {
-                busy_bytes = &busyBytes[i];
-                base_offset = baseOffset[i];
-                data_size = dataSize[i];
-                founded = true;
-                break;
-            }
-        }
-        if( !founded )
+        size_t index = 0;
+        while( index < className.size() && className[index] != class_name )
+            ++index;
+        if( index == className.size() )
         {
             WriteLog( "Error in 'bindfield' pragma<%s>, unknown class name<%s>.\n", text.c_str(), class_name.c_str() );
             return;
         }
+
+        auto& busy_bytes = busyBytes[index];
+        const int base_offset = baseOffset[index];
+        const int data_size = dataSize[index];
 
         // Check primitive
         int size = engine->GetSizeOfPrimitiveType( engine->GetTypeIdByDecl( type_name.c_str() ) );
@@ -467,18 +459,18 @@ public:
         }
 
         // Check offset
-        if( offset < 0 || offset + size >= data_size )
+        if( offset < 0 || offset >= data_size - size )
         {
             WriteLog( "Error in 'bindfield' pragma<%s>, wrong offset<%d> data.\n", text.c_str(), offset );
             return;
         }
 
         // Check for already binded on this position
-        if( (int)busy_bytes->size() < offset + size ) busy_bytes->resize( offset + size );
+        if( busy_bytes.size() < size_t( offset + size ) ) busy_bytes.resize( offset + size );
         bool busy = false;
         for( int i = offset; i < offset + size; i++ )
         {
-            if( (*busy_bytes)[i] )
+            if( busy_bytes[i] )
             {
                 busy = true;
                 break;
@@ -516,7 +508,7 @@ public:
             WriteLog( "Error in 'bindfield' pragma<%s>, register object property fail, error<%d>.\n", text.c_str(), result );
             return;
         }
-        for( int i = offset; i < offset + size; i++ ) (*busy_bytes)[i] = true;
+        for( int i = offset; i < offset + size; i++ ) busy_bytes[i] = true;
     }
 };
 

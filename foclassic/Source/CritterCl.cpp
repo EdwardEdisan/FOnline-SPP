@@ -592,7 +592,7 @@ int CritterCl::GetParam( uint index )
     if( ParamsGetScript[index] && Script::PrepareContext( ParamsGetScript[index], _FUNC_, GetInfo() ) )
     {
         Script::SetArgObject( this );
-        Script::SetArgUInt( index - (ParametersOffset[index] ? ParametersMin[index] : 0) );
+        Script::SetArgUInt( index );
         if( Script::RunPrepared() )
             return Script::GetReturnedUInt();
     }
@@ -662,7 +662,7 @@ void CritterCl::ProcessChangedParams()
                 if( Script::PrepareContext( CallChange_[i], _FUNC_, GetInfo() ) )
                 {
                     Script::SetArgObject( this );
-                    Script::SetArgUInt( index - (ParametersOffset[index] ? ParametersMin[index] : 0) );
+                    Script::SetArgUInt( index );
                     Script::SetArgUInt( CallChange_[i + 2] );
                     Script::RunPrepared();
                 }

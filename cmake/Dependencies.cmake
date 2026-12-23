@@ -27,7 +27,7 @@ set(deps "${CMAKE_BINARY_DIR}/deps")
 configure_file("${fltk_src}/src/xutf8/headers/case.h" "${deps}/case/FL/case.h" COPYONLY)
 set(SPP_CASE_HEADERS "${deps}/case" PARENT_SCOPE)
 set(common -DCMAKE_BUILD_TYPE=Release -DCMAKE_POLICY_VERSION_MINIMUM=3.5
-    -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded)
+    -DCMAKE_MSVC_RUNTIME_LIBRARY=${CMAKE_MSVC_RUNTIME_LIBRARY})
 ExternalProject_Add(spp_jpeg SOURCE_DIR "${libjpeg-turbo_src}" BINARY_DIR "${deps}/jpeg"
     CMAKE_ARGS ${common} -DENABLE_SHARED=OFF -DWITH_SIMD=OFF -DWITH_TURBOJPEG=OFF
     BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target jpeg-static --parallel 4
@@ -57,7 +57,7 @@ elseif(NOT drop_code MATCHES "return nTemp; // static flDropTarget")
     message(FATAL_ERROR "Unexpected FLTK drop target implementation")
 endif()
 ExternalProject_Add(spp_fltk SOURCE_DIR "${fltk_src}" BINARY_DIR "${deps}/fltk"
-    CMAKE_ARGS ${common} -DFLTK_MSVC_RUNTIME_DLL=OFF -DFLTK_BUILD_TEST=OFF -DOPTION_USE_SYSTEM_ZLIB=OFF
+    CMAKE_ARGS ${common} -DFLTK_MSVC_RUNTIME_DLL=${SPP_ASAN} -DFLTK_BUILD_TEST=OFF -DOPTION_USE_SYSTEM_ZLIB=OFF
     BUILD_COMMAND ${CMAKE_COMMAND} --build <BINARY_DIR> --target fltk fltk_gl --parallel 4
     BUILD_BYPRODUCTS "${deps}/fltk/lib/fltk.lib" "${deps}/fltk/lib/fltk_gl.lib" INSTALL_COMMAND "")
 ExternalProject_Add_StepDependencies(spp_fltk build "${drop_file}")

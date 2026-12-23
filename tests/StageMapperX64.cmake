@@ -1,5 +1,7 @@
 cmake_minimum_required(VERSION 3.25)
 set(src "${CMAKE_CURRENT_LIST_DIR}/../PReloaded")
+set(diagnostic_dir "${dest}/Mapper")
+include("${CMAKE_CURRENT_LIST_DIR}/StageDiagnostics.cmake")
 file(MAKE_DIRECTORY "${dest}/Mapper" "${dest}/Server/maps" "${dest}/Client")
 file(COPY "${exe}" "${src}/Mapper/data" DESTINATION "${dest}/Mapper" PATTERN "cache" EXCLUDE)
 file(COPY "${src}/Client/data" "${src}/Client/fallout.dat" DESTINATION "${dest}/Client"

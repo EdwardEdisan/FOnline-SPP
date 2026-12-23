@@ -33,6 +33,11 @@ foreach( header IN ITEMS CommandLine.h Ini.h )
 	configure_file( "${SHARED_DIR}/${header}" "${RELEASE_HEADERS_DIR}/${header}" @ONLY NEWLINE_STYLE LF )
 endforeach()
 
+if(SPP_X64_TOOLS)
+	# SPP needs the SDK headers above, but builds its own extensions without DX9.
+	return()
+endif()
+
 ##
 ## prepare extensions directories
 ##

@@ -20,7 +20,12 @@ if /i "%~1"=="RelWithDebInfo" (
     set "preset=relwithdebinfo-x64"
     goto build
 )
-echo Usage: Build.bat [Release^|Debug^|RelWithDebInfo] [client^|server^|mapper^|check]
+if /i "%~1"=="ASan" (
+    set "config=asan-x64"
+    set "preset=asan-x64"
+    goto build
+)
+echo Usage: Build.bat [Release^|Debug^|RelWithDebInfo^|ASan] [client^|server^|mapper^|check]
 exit /b 2
 :build
 if not "%~2"=="" (

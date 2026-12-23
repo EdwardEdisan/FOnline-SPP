@@ -1457,29 +1457,29 @@ void ItemManager::RadioSendText( Critter* cr, const char* text, uint16 text_len,
 		}
     }
 
-	for (uint i = 0, j = (uint)radios.size(); i < j; i++)
-	{
-		const char* text2;
-		std::string textStr;
-		if (channels[i] % 2 == 0) {
-			//text2 = textStr.c_str;
-			textStr.append(std::to_string((unsigned long long)(cr->GetId())));
-			textStr.append(": ");
-			textStr.append(cr->GetName());
-			textStr.append(": ");
-			textStr.append(text);
-			text2 = textStr.c_str();
-			text_len = textStr.size();
-			//WriteLog("Radios[%u] channel = %d, from = %s, broadcastRange = %d, sending text = %s\n", i, channels[i], cr->GetName(), radios[i]->Data.RadioBroadcastSend, textStr.c_str());
-		}
-		else {
-			text2 = text;
-		}
-		RadioSendTextEx(channels[i],
-			radios[i]->Data.RadioBroadcastSend, cr->GetMap(), cr->Data.WorldX, cr->Data.WorldY,
-			text2, text_len, cr->IntellectCacheValue, unsafe_text, text_msg, num_str, NULL);
-		//WriteLog("Radios[%u] channel = %d, broadcastRange = %d, sending text = %s\n", i, channels[i], radios[i]->Data.RadioBroadcastSend, text2);
-	}
+    // Each radio may use a different message format. Keep the original length
+    // for unprefixed channels, regardless of the order of the equipped radios.
+    std::string prefixed;
+    for( Item* radio : radios )
+    {
+        const uint16 channel = radio->Data.RadioChannel;
+        const char* payload = text;
+        uint16 length = text_len;
+        if( channel % 2 == 0 )
+        {
+            if( prefixed.empty() )
+            {
+                prefixed = std::to_string( cr->GetId() ) + ": " + cr->GetName() + ": ";
+                prefixed.append( text, text_len );
+            }
+            if( prefixed.size() > UINT16_MAX )
+                continue;
+            payload = prefixed.c_str();
+            length = static_cast<uint16>( prefixed.size() );
+        }
+        RadioSendTextEx( channel, radio->Data.RadioBroadcastSend, cr->GetMap(), cr->Data.WorldX, cr->Data.WorldY,
+                         payload, length, cr->IntellectCacheValue, unsafe_text, text_msg, num_str, NULL );
+    }
 }
 
 void ItemManager::RadioSendTextEx( uint16 channel, int broadcast_type, uint from_map_id, uint16 from_wx, uint16 from_wy,

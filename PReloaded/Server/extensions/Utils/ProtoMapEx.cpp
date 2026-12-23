@@ -62,7 +62,6 @@ void InitLocationEx()
 {
   char buffer[BUFFER_SIZE];
   char *arg;
-  char *param;
   char *area = "[Area";
   char *prefix = "#@";
 
@@ -97,17 +96,18 @@ void InitLocationEx()
     if (strncmp(prefix,buffer,2)==0)
     {
       arg=buffer+2;
+      char *param=nullptr;
       int i=0;
       while (arg[i]!=0)
       {
         if (arg[i]=='=') { arg[i]=0; param=arg+(++i);}
         else
-        if ((arg[i]==10) || (arg[i]==10)) arg[i++]=0;
+        if (arg[i]=='\n' || arg[i]=='\r') arg[i++]=0;
         else
         i++;
       };
 
-      // process arg and param here
+      if (!param || !*param || (size_t)curpid >= LocationExArray.size()) continue;
       if (strcmp(IsEncounter,arg)==0) LocationExArray[curpid].IsEncounter = (atoi(param) != 0);
       else
       if (strcmp(IsTown,arg)==0) LocationExArray[curpid].IsTown = (atoi(param) != 0);

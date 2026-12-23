@@ -600,7 +600,10 @@ void FOServer::MainLoop()
                 nextSample = elapsed + 30000;
             }
             if( elapsed >= testDuration )
+            {
+                WriteLog( "Smoke test completed after %u ms.\n", elapsed );
                 FOQuit = true;
+            }
         }
         #endif
 
@@ -3856,7 +3859,7 @@ bool FOServer::InitReal()
     }
 
     // Process command line definitions
-    const char*      cmd_line = CommandLine->Get().c_str();
+    const auto       cmd_line = CommandLine->Get();
     asIScriptEngine* engine = Script::GetEngine();
     for( int i = 0, j = engine->GetGlobalPropertyCount(); i < j; i++ )
     {
@@ -3867,8 +3870,8 @@ bool FOServer::InitReal()
         void*       pointer;
         if( engine->GetGlobalPropertyByIndex( i, &name, NULL, &type_id, &is_const, &config_group, &pointer ) >= 0 )
         {
-            const char* cmd_name = strstr( cmd_line, name );
-            if( cmd_name )
+            const char* cmd_name = strstr( cmd_line.c_str(), name );
+            if( cmd_name && cmd_name[Str::Length( name )] != '\0' )
             {
                 const char* type_decl = engine->GetTypeDeclaration( type_id );
                 if( Str::Compare( type_decl, "bool" ) )

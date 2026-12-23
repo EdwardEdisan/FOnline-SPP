@@ -5587,6 +5587,7 @@ void FOClient::Net_OnChangeItemOnMap()
     if( item && Script::PrepareContext( ClientFunctions.ItemMapChanged, _FUNC_, "Game" ) )
     {
         Item* prev_state = new Item( *item );
+        prev_state->IsHexAllocation = false;
         prev_state->RefCounter = 1;
         prev_state->Data = data;
         Script::SetArgObject( item );

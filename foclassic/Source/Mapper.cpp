@@ -267,9 +267,8 @@ bool FOMapper::Init()
 
     ProtoItemVec item_protos;
     ItemMngr.GetCopyAllProtos( item_protos );
-    for( int i = 0, j = item_protos.size(); i < j; i++ )
+    for( const ProtoItem& proto : item_protos )
     {
-        ProtoItem& proto = item_protos[i];
         Tabs[INT_MODE_ITEM][DEFAULT_SUB_TAB].ItemProtos.push_back( proto );
         Tabs[INT_MODE_ITEM][proto.CollectionName].ItemProtos.push_back( proto );
     }

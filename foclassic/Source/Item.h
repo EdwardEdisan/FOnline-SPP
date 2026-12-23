@@ -288,6 +288,10 @@ public:
 
     short RefCounter;
     bool  IsNotValid;
+    #if defined (FOCLASSIC_CLIENT) || defined (FOCLASSIC_MAPPER)
+    // Use existing padding: a vtable would change offsets exposed to extensions.
+    bool IsHexAllocation = false;
+    #endif
 
     #ifdef FOCLASSIC_SERVER
     int         FuncId[ITEM_EVENT_MAX];
@@ -308,7 +312,11 @@ public:
     bool operator==( const uint& id ) { return Id == id; }
 
     void AddRef()  { RefCounter++; }
+    #if defined (FOCLASSIC_CLIENT) || defined (FOCLASSIC_MAPPER)
+    void Release();
+    #else
     void Release() { if( --RefCounter <= 0 ) delete this; }
+    #endif
 
     #ifdef FOCLASSIC_SERVER
     void FullClear();

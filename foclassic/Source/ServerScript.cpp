@@ -262,7 +262,7 @@ int FOServer::DialogGetParam( Critter* master, Critter* slave, uint index )
     {
         Script::SetArgObject( master );
         Script::SetArgObject( slave );
-        Script::SetArgUInt( index - (Critter::ParametersOffset[index] ? Critter::ParametersMin[index] : 0) );
+        Script::SetArgUInt( index );
         if( Script::RunPrepared() )
             return Script::GetReturnedUInt();
     }

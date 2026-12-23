@@ -124,7 +124,9 @@ void ChangePic(Item& item)
         SETFLAG(item.Flags, ITEM_FLAG_LIGHT_THRU);
     }
     item.Update();
-    //  call refresh for players
+    // During world generation the tree can still be waiting for placement.
+    if (item.MapId == 0)
+        return;
     Map@ map = GetMap(item.MapId);
     if (valid(map)) {
         array<Critter@> players;

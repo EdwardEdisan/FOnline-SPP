@@ -346,7 +346,16 @@ void FOServer::ProcessAI( Npc* npc )
         if( plane->Move.PathNum && plane->Move.Iter < path.size() )
         {
             PathStep& ps = path[plane->Move.Iter];
-            if( !CheckDist( npc->GetHexX(), npc->GetHexY(), ps.HexX, ps.HexY, 1 ) || !Act_Move( npc, ps.HexX, ps.HexY, ps.MoveParams ) )
+            // Movement triggers can drop all planes. Keep this one alive until
+            // we check its identity so a replacement cannot reuse its address.
+            plane->AddRef();
+            const bool moved = CheckDist( npc->GetHexX(), npc->GetHexY(), ps.HexX, ps.HexY, 1 ) &&
+                               Act_Move( npc, ps.HexX, ps.HexY, ps.MoveParams );
+            const bool still_current = plane == npc->GetCurPlane();
+            plane->Release();
+            if( !still_current )
+                return;
+            if( !moved )
             {
                 // Error
                 plane->Move.PathNum = 0;
@@ -477,7 +486,7 @@ void FOServer::ProcessAI( Npc* npc )
                     }
 
                     SETFLAG( sss, 0x000002 );
-                    ProtoItem* unarmed = ItemMngr.GetProtoItem( r2 );
+                    ProtoItem* unarmed = r2 < MAX_PROTO_ITEMS ? ItemMngr.GetProtoItem( static_cast<uint16>( r2 ) ) : nullptr;
                     if( unarmed && unarmed->Weapon_IsUnarmed )
                     {
                         SETFLAG( sss, 0x000004 );
@@ -755,7 +764,7 @@ void FOServer::ProcessAI( Npc* npc )
                 }
                 else if( plane->Walk.Cut )
                 {
-                    npc->Data.Dir = GetFarDir( npc->GetHexX(), npc->GetHexY(), plane->Walk.HexX, plane->Walk.HexY );
+                    npc->Data.Dir = static_cast<uint8>( GetFarDir( npc->GetHexX(), npc->GetHexY(), plane->Walk.HexX, plane->Walk.HexY ) );
                     npc->SendA_Dir();
                 }
 
@@ -814,7 +823,7 @@ void FOServer::ProcessAI( Npc* npc )
             }
             else
             {
-                npc->Data.Dir = GetFarDir( npc->GetHexX(), npc->GetHexY(), plane->Walk.HexX, plane->Walk.HexY );
+                npc->Data.Dir = static_cast<uint8>( GetFarDir( npc->GetHexX(), npc->GetHexY(), hx, hy ) );
                 npc->SendA_Dir();
                 if( AI_PickItem( npc, map, hx, hy, pid, use_item_id ) )
                     npc->NextPlane( REASON_SUCCESS );
@@ -901,7 +910,7 @@ bool FOServer::AI_Attack( Npc* npc, Map* map, uint8 mode, uint targ_id )
     return true;
 }
 
-bool FOServer::AI_PickItem( Npc* npc, Map* map, uint16 hx, uint16 hy, uint16 pid, uint use_item_id )
+bool FOServer::AI_PickItem( Npc* npc, Map* map, uint16 hx, uint16 hy, uint16 pid, uint /* use_item_id */ )
 {
     CHECK_NPC_AP_R0( npc, map, npc->GetApCostPickItem() );
     return Act_PickItem( npc, hx, hy, pid );
@@ -1409,8 +1418,8 @@ void FOServer::Dialog_Begin( Client* cl, Npc* npc, uint dlg_pack_id, uint16 hx, 
 
         if( !ignore_distance )
         {
-            int dir = GetFarDir( cl->GetHexX(), cl->GetHexY(), npc->GetHexX(), npc->GetHexY() );
-            npc->Data.Dir = ReverseDir( dir );
+            const auto dir = static_cast<uint8>( GetFarDir( cl->GetHexX(), cl->GetHexY(), npc->GetHexX(), npc->GetHexY() ) );
+            npc->Data.Dir = static_cast<uint8>( ReverseDir( dir ) );
             npc->SendA_Dir();
             cl->Data.Dir = dir;
             cl->SendA_Dir();
@@ -1555,7 +1564,7 @@ void FOServer::Process_Dialog( Client* cl, bool is_say )
 {
     uint8 is_npc;
     uint  id_npc_talk;
-    uint8 num_answer;
+    uint8 num_answer = ANSWER_END;
     char  str[MAX_SAY_NPC_TEXT + 1];
 
     cl->Bin >> is_npc;
@@ -1673,9 +1682,9 @@ void FOServer::Process_Dialog( Client* cl, bool is_say )
             if( cur_dialog->DlgScript <= NOT_ANSWER_BEGIN_BATTLE )
                 return;
 
-            ScriptString* str_ = new ScriptString( str );
             if( !Script::PrepareContext( cur_dialog->DlgScript, _FUNC_, cl->GetInfo() ) )
                 return;
+            ScriptString* str_ = new ScriptString( str );
             Script::SetArgObject( cl );
             Script::SetArgObject( npc );
             Script::SetArgObject( str_ );

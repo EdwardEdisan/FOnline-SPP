@@ -19,6 +19,12 @@
       }
     },
     {
+      "name": "asan-x64",
+      "inherits": "relwithdebinfo-x64",
+      "binaryDir": "${sourceDir}/build/x64-asan",
+      "cacheVariables": { "SPP_ASAN": "ON" }
+    },
+    {
       "name": "relwithdebinfo-x64",
       "inherits": "windows-x64",
       "binaryDir": "${sourceDir}/build/x64-relwithdebinfo",
@@ -40,6 +46,11 @@
       "name": "debug-x64",
       "inherits": "release-x64",
       "configurePreset": "debug-x64"
+    },
+    {
+      "name": "asan-x64",
+      "inherits": "release-x64",
+      "configurePreset": "asan-x64"
     },
     {
       "name": "relwithdebinfo-x64",

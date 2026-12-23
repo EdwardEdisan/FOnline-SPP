@@ -7991,16 +7991,10 @@ void FOClient::PipDraw()
             QuestTab* tab = QuestMngr.GetTab( QuestNumTab );
             if( !tab )
                 break;
-			const char* tabText = QuestManager::removeFormat(std::string(tab->GetText())).c_str();
-			uint color = 0U;
-			Quest* quest = &((tab->GetQuests())->front());
-			if (quest != NULL) {
-				color = quest->getQuestColor();
-			}
-			else {
-				WriteLogF(_FUNC_, " PIP__STATUS_QUESTS: '&((tab->GetQuests())->front());' == NULL\n");
-			}
-            SprMngr.DrawStr( Rect( PipWMonitor, PipX, PipY ), tabText, FONT_FLAG_SKIPLINES( PipScroll[PipMode] ), color, pipboyFont);
+            const auto tabText = QuestManager::removeFormat( tab->GetText() );
+            auto& quests = *tab->GetQuests();
+            const uint color = quests.empty() ? 0U : quests.front().getQuestColor();
+            SprMngr.DrawStr( Rect( PipWMonitor, PipX, PipY ), tabText.c_str(), FONT_FLAG_SKIPLINES( PipScroll[PipMode] ), color, pipboyFont);
             break;
         }
         case PIP__STATUS_SCORES:

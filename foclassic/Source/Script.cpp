@@ -1429,9 +1429,6 @@ void RunTimeout( void* data )
             if( ProfilerSaveInterval && ProfilerStage == ProfilerWorking && cur_tick >= ProfilerTimeoutTime + ProfilerSaveInterval )
             {
 
-                uint time = Timer::FastTick();
-                uint size = Stacks.size();
-
                 for( auto it = Stacks.begin(), end = Stacks.end(); it != end; ++it )
                 {
                     CallStack* stack = *it;
@@ -1625,10 +1622,10 @@ bool Script::LoadScript( const char* module_name, const char* source, bool skip_
                 if( have_source )
                 {
                     // Include files
-                    for( uint d = 0, dLen = (uint)dependencies.size(); d < dLen; d++ )
+                    for( const auto& dependency : dependencies )
                     {
                         FileManager file_dep;
-                        file_dep.LoadFile( dependencies[d].c_str(), ScriptsPath );
+                        file_dep.LoadFile( dependency.c_str(), ScriptsPath );
                         file_dep.GetTime( NULL, NULL, &last_write );
 
                         if( !outdated )
@@ -1860,14 +1857,14 @@ public:
 
             const char* scripts_path = FileManager::GetFullPath( "", PATH_SCRIPTS );
 
-            for( int d = 0, dLen = dependencies.size(); d < dLen; d++ )
+            for( auto& dependency : dependencies )
             {
                 char dep[MAX_FOPATH];
-                Str::Copy( dep, dependencies[d].c_str() );
+                Str::Copy( dep, dependency.c_str() );
                 FileManager::FormatPath( dep );
                 Str::Replacement( dep, '\\', '/' );
-                dependencies[d].assign( dep );
-                dependencies[d].erase( 0, Str::Length( scripts_path ) );
+                dependency.assign( dep );
+                dependency.erase( 0, Str::Length( scripts_path ) );
             }
 
             file_bin.SetData( (uint8*)ScriptSaveSignature, sizeof(ScriptSaveSignature) );

@@ -196,7 +196,7 @@ configure_file( "${SCRIPTS_HEADER_TEMPLATE}" "${RELEASE_HEADERS_DIR}/FOClassic.f
 
 add_subdirectory( Docs )
 add_subdirectory( Source )
-if( WIN32 AND NOT SPP_X64_TOOLS )
+if( WIN32 )
 	add_subdirectory( Extensions.Dynamic )
 endif()
 

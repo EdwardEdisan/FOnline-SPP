@@ -1,5 +1,19 @@
 # FOClassic + PReloaded + Brave New World update
 
+## Windows x64 quick start
+
+The [Release binaries](PReloaded/x64) include Server, ClientGL, MapperGL, ASCompiler and eight x64 script extensions. From the repository root in Command Prompt, run the following commands. Git LFS is required for the game data.
+
+```bat
+git lfs pull
+Deploy-x64.bat
+Run-x64.bat Server
+```
+
+Once the server starts, run `Run-x64.bat Client`. Use `Run-x64.bat Mapper` to edit maps offline. The [x64 guide](BUILD-x64.md) covers updates and saved data.
+
+## Project overview
+
 | | FOClassic | PReloaded | Brave New World update |
 |:----------:|:----------:|:-----------:|:------------------:|
 | Description |Based on Fallout Online engine which became open source a few years ago. Most used revision was taken and improved by Rotators.  | A simplified version of Reloaded Season 3 as an example to use as test or integrate FOclassic into existing repos. | New features for the previous two, code fixes or improvements both to engine and scripts. |

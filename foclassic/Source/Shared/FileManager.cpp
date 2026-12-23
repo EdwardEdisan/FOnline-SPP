@@ -1,3 +1,5 @@
+#include <memory>
+#include <climits>
 #include "Core.h"
 
 #include "App.h"
@@ -72,6 +74,14 @@ const char* PathList[PATH_LIST_COUNT] =
 DataFileVec FileManager::dataFiles;
 char        FileManager::dataPath[MAX_FOPATH] = { DIR_SLASH_SD };
 
+static void StorePath( int type, const char* path )
+{
+    // PathList initially points at literals. Own only the runtime overrides.
+    static string overrides[PATH_LIST_COUNT];
+    overrides[type] = path;
+    PathList[type] = overrides[type].c_str();
+}
+
 bool FileManager::SetPathType( int path_type, const char* path )
 {
     #pragma TODO("assert")
@@ -108,7 +118,7 @@ bool FileManager::SetPathType( int path_type, const char* path )
         Str::Append( new_path, DIR_SLASH_S );
     FormatPath( new_path );
 
-    PathList[path_type] = Str::Duplicate( new_path );
+    StorePath( path_type, new_path );
     return true;
 }
 
@@ -125,7 +135,7 @@ void FileManager::SetCacheName( const char* name )
 {
     char cache_path[MAX_FOPATH];
     Str::Format( cache_path, "cache%s%s%s", DIR_SLASH_S, name && name[0] ? name : "dummy", DIR_SLASH_S );
-    PathList[PATH_CACHE] = Str::Duplicate( cache_path );
+    StorePath( PATH_CACHE, cache_path );
     MakeDirectory( GetFullPath( "", PATH_CACHE ) );
 }
 
@@ -330,18 +340,14 @@ bool FileManager::LoadFile( const char* fname, int path_type )
     {
         FileGetTime( file, timeCreate, timeAccess, timeWrite );
 
-        uint   size = FileGetSize( file );
-        uint8* buf = new uint8[size + 1];
-        if( !buf )
-            return false;
-
-        bool result = FileRead( file, buf, size );
-        FileClose( file );
-        if( !result )
+        unique_ptr<void, decltype(&FileClose)> handle( file, FileClose );
+        const uint size = FileGetSize( file );
+        unique_ptr<uint8[]> buf( new uint8[static_cast<size_t>( size ) + 1] );
+        if( !FileRead( file, buf.get(), size ) )
             return false;
 
         fileSize = size;
-        fileBuf = buf;
+        fileBuf = buf.release();
         fileBuf[fileSize] = 0;
         curPos = 0;
         return true;
@@ -383,7 +389,7 @@ bool FileManager::LoadStream( const uint8* stream, uint length )
     if( !length )
         return false;
     fileSize = length;
-    fileBuf = new uint8[fileSize + 1];
+    fileBuf = new uint8[static_cast<size_t>( fileSize ) + 1];
     if( !fileBuf )
         return false;
     memcpy( fileBuf, stream, fileSize );
@@ -572,6 +578,7 @@ float FileManager::GetLEFloat()
 
 void FileManager::SwitchToRead()
 {
+    UnloadFile();
     fileBuf = dataOutBuf;
     dataOutBuf = NULL;
     fileSize = endOutBuf;
@@ -583,6 +590,7 @@ void FileManager::SwitchToRead()
 
 void FileManager::SwitchToWrite()
 {
+    ClearOutBuf();
     dataOutBuf = fileBuf;
     fileBuf = NULL;
     lenOutBuf = fileSize;
@@ -602,24 +610,26 @@ void FileManager::ClearOutBuf()
 
 bool FileManager::ResizeOutBuf()
 {
-    if( !lenOutBuf )
-    {
-        dataOutBuf = new uint8[OUT_BUF_START_SIZE];
-        if( !dataOutBuf )
-            return false;
-        lenOutBuf = OUT_BUF_START_SIZE;
-        memzero( (void*)dataOutBuf, lenOutBuf );
-        return true;
-    }
-
-    uint8* old_obuf = dataOutBuf;
-    dataOutBuf = new uint8[lenOutBuf * 2];
-    if( !dataOutBuf )
+    if( lenOutBuf == UINT_MAX )
         return false;
-    memzero( (void*)dataOutBuf, lenOutBuf * 2 );
-    memcpy( (void*)dataOutBuf, (void*)old_obuf, lenOutBuf );
-    SAFEDELA( old_obuf );
-    lenOutBuf *= 2;
+    const uint capacity = !lenOutBuf ? OUT_BUF_START_SIZE :
+                          lenOutBuf > UINT_MAX / 2 ? UINT_MAX : lenOutBuf * 2;
+    uint8* next = new uint8[capacity]();
+    if( lenOutBuf )
+        memcpy( next, dataOutBuf, lenOutBuf );
+    SAFEDELA( dataOutBuf );
+    dataOutBuf = next;
+    lenOutBuf = capacity;
+    return true;
+}
+
+bool FileManager::EnsureWriteSpace( uint count )
+{
+    if( count > UINT_MAX - posOutBuf )
+        return false;
+    while( posOutBuf + count > lenOutBuf )
+        if( !ResizeOutBuf() )
+            return false;
     return true;
 }
 
@@ -673,14 +683,8 @@ bool FileManager::SaveOutBufToFile( const char* fname, int path_type )
 
 void FileManager::SetData( void* data, uint len )
 {
-    if( !len )
+    if( !len || !EnsureWriteSpace( len ) )
         return;
-    if( posOutBuf + len > lenOutBuf )
-    {
-        if( ResizeOutBuf() )
-            SetData( data, len );
-        return;
-    }
 
     memcpy( &dataOutBuf[posOutBuf], data, len );
     posOutBuf += len;
@@ -702,7 +706,7 @@ void FileManager::SetStr( const char* fmt, ... )
 
 void FileManager::SetUChar( uint8 data )
 {
-    if( posOutBuf + sizeof(uint8) > lenOutBuf && !ResizeOutBuf() )
+    if( !EnsureWriteSpace( sizeof(uint8) ) )
         return;
     dataOutBuf[posOutBuf++] = data;
     if( posOutBuf > endOutBuf )
@@ -711,7 +715,7 @@ void FileManager::SetUChar( uint8 data )
 
 void FileManager::SetBEUShort( uint16 data )
 {
-    if( posOutBuf + sizeof(uint16) > lenOutBuf && !ResizeOutBuf() )
+    if( !EnsureWriteSpace( sizeof(uint16) ) )
         return;
     uint8* pdata = (uint8*)&data;
     dataOutBuf[posOutBuf++] = pdata[1];
@@ -722,7 +726,7 @@ void FileManager::SetBEUShort( uint16 data )
 
 void FileManager::SetLEUShort( uint16 data )
 {
-    if( posOutBuf + sizeof(uint16) > lenOutBuf && !ResizeOutBuf() )
+    if( !EnsureWriteSpace( sizeof(uint16) ) )
         return;
     uint8* pdata = (uint8*)&data;
     dataOutBuf[posOutBuf++] = pdata[0];
@@ -733,7 +737,7 @@ void FileManager::SetLEUShort( uint16 data )
 
 void FileManager::SetBEUInt( uint data )
 {
-    if( posOutBuf + sizeof(uint) > lenOutBuf && !ResizeOutBuf() )
+    if( !EnsureWriteSpace( sizeof(uint) ) )
         return;
     uint8* pdata = (uint8*)&data;
     dataOutBuf[posOutBuf++] = pdata[3];
@@ -746,7 +750,7 @@ void FileManager::SetBEUInt( uint data )
 
 void FileManager::SetLEUInt( uint data )
 {
-    if( posOutBuf + sizeof(uint) > lenOutBuf && !ResizeOutBuf() )
+    if( !EnsureWriteSpace( sizeof(uint) ) )
         return;
     uint8* pdata = (uint8*)&data;
     dataOutBuf[posOutBuf++] = pdata[0];

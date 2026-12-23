@@ -110,6 +110,7 @@ int main( int argc, char** argv )
     // Command line
     CommandLine = new CmdLine( argc, argv );
     GAME_OPTION_EXT( CommandLine ) = CommandLine;
+    WorldMemoryAudit::enabled = CommandLine->IsOption( "WorldMemoryAudit" );
     if( !CommandLine->IsOption( "no-restore-directory" ) )
         RestoreMainDirectory();
 

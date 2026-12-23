@@ -3631,6 +3631,21 @@ int asCBuilder::RegisterScriptFunctionFromNode(asCScriptNode *node, asCScriptCod
 
 int asCBuilder::RegisterScriptFunction(asCScriptNode *node, asCScriptCode *file, asCObjectType *objType, bool isInterface, bool isGlobalFunction, asSNameSpace *ns, bool isExistingShared, bool isMixin, asCString &name, asCDataType &returnType, asCArray<asCString> &parameterNames, asCArray<asCDataType> &parameterTypes, asCArray<asETypeModifiers> &inOutFlags, asCArray<asCString *> &defaultArgs, bool isConstMethod, bool isConstructor, bool isDestructor, bool isPrivate, bool isOverride, bool isFinal, bool isShared)
 {
+	// Parsed defaults belong to the builder until a new function takes them.
+	// Reused shared functions already own their original default expressions.
+	struct PendingDefaults
+	{
+		asCArray<asCString *> &args;
+		bool transferred;
+		~PendingDefaults()
+		{
+			if( !transferred )
+				for( asUINT i = 0; i < args.GetLength(); ++i )
+					if( args[i] )
+						asDELETE(args[i], asCString);
+		}
+	} pending = {defaultArgs, false};
+
 	// Determine default namespace if not specified
 	if( ns == 0 )
     {
@@ -3810,7 +3825,12 @@ int asCBuilder::RegisterScriptFunction(asCScriptNode *node, asCScriptCode *file,
 		f->AddRef();
 	}
 	else
-		module->AddScriptFunction(file->idx, funcId, name, returnType, parameterTypes, inOutFlags, defaultArgs, isInterface, objType, isConstMethod, isGlobalFunction, isPrivate, isFinal, isOverride, isShared, ns);
+	{
+		int result = module->AddScriptFunction(file->idx, funcId, name, returnType, parameterTypes, inOutFlags, defaultArgs, isInterface, objType, isConstMethod, isGlobalFunction, isPrivate, isFinal, isOverride, isShared, ns);
+		if( result < 0 )
+			return result;
+		pending.transferred = true;
+	}
 
 	// Make sure the default args are declared correctly
 	ValidateDefaultArgs(file, node, engine->scriptFunctions[funcId]);

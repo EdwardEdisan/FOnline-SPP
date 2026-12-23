@@ -97,7 +97,7 @@ public:
         std::string Text;
         HoloInfo( bool can_rw, const char* title, const char* text ) : CanRewrite( can_rw ), Title( title ), Text( text ) {}
     };
-    typedef std::map<uint, HoloInfo*> HoloInfoMap;
+    typedef std::map<uint, HoloInfo> HoloInfoMap;
     static HoloInfoMap HolodiskInfo;
     static Mutex       HolodiskLocker;
     static uint        LastHoloId;
@@ -107,7 +107,7 @@ public:
     static HoloInfo* GetHoloInfo( uint id )
     {
         auto it = HolodiskInfo.find( id );
-        return it != HolodiskInfo.end() ? (*it).second : NULL;
+        return it != HolodiskInfo.end() ? &it->second : NULL;
     }
     static void AddPlayerHoloInfo( Critter* cr, uint holo_num, bool send );
     static void ErasePlayerHoloInfo( Critter* cr, uint index, bool send );
@@ -365,6 +365,7 @@ public:
     static void SaveWorld( const char* fname );
     static bool LoadWorld( const char* fname );
     static void UnloadWorld();
+    static void ClearWorldCaches();
     static void AddWorldSaveData( void* data, size_t size );
     static void AddClientSaveData( Client* cl );
     static void Dump_Work( void* data );

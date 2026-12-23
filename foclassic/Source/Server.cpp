@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "App.h"
+#include <atomic>
 
 #include "FL/Fl.H"
 
@@ -66,6 +67,7 @@ uint                        FOServer::SaveWorldTime = 0;
 uint                        FOServer::SaveWorldNextTick = 0;
 UIntVec                     FOServer::SaveWorldDeleteIndexes;
 Thread                      FOServer::DumpThread;
+static std::atomic<bool>     StopWorldSaver{ false };
 Thread*                     FOServer::LogicThreads;
 uint                        FOServer::LogicThreadCount = 0;
 bool                        FOServer::LogicThreadSetAffinity = false;
@@ -159,8 +161,27 @@ FOServer::FOServer()
 FOServer::~FOServer()
 {}
 
+template<class T>
+static void ReportWorldType( const char* phase, const char* type )
+{
+    WriteLog( "WorldMemory %s %s allocated=%zu released=%zu size=%zu\n", phase, type,
+              WorldMemoryAudit::allocated<T>.load(), WorldMemoryAudit::released<T>.load(), sizeof(T) );
+}
+
+static void ReportWorldMemory( const char* phase )
+{
+    if( !WorldMemoryAudit::enabled )
+        return;
+    ReportWorldType<Npc>( phase, "Npc" );
+    ReportWorldType<Item>( phase, "Item" );
+    ReportWorldType<ItemPtrVec>( phase, "ItemContents" );
+    ReportWorldType<Map>( phase, "Map" );
+    ReportWorldType<Location>( phase, "Location" );
+}
+
 void FOServer::Finish()
 {
+    ReportWorldMemory( "beforeFinish" );
     Active = false;
     ActiveInProcess = true;
 
@@ -168,6 +189,9 @@ void FOServer::Finish()
     if( WorldSaveManager )
     {
         DumpEndEvent.Wait();
+        StopWorldSaver.store( true );
+        DumpBeginEvent.Allow();
+        DumpThread.Wait();
         MEMORY_PROCESS( MEMORY_SAVE_DATA, -(int)ClientsSaveData.size() * sizeof(ClientSaveData) );
         ClientsSaveData.clear();
         ClientsSaveDataCount = 0;
@@ -177,7 +201,6 @@ void FOServer::Finish()
         WorldSaveData.clear();
         WorldSaveDataBufCount = 0;
         WorldSaveDataBufFreeSize = 0;
-        DumpThread.Finish();
     }
     if( DumpFile )
         FileClose( DumpFile );
@@ -239,11 +262,19 @@ void FOServer::Finish()
     ItemMngr.Finish();
     DlgMngr.Finish();
     VarMngr.Finish();
+    Job::DrainDeferredReleases();
+    ReportWorldMemory( "afterManagers" );
     FinishScriptSystem();
+    ClearWorldCaches();
+    TextListenVec().swap( TextListeners );
+    if( WorldMemoryAudit::enabled )
+        WriteLog( "WorldCaches afterFinish holodisks=%zu events=%zu data=%zu functions=%zu listeners=%zu\n",
+                  HolodiskInfo.size(), TimeEvents.size(), AnyData.size(), Script::GetScriptFuncCache().size(), TextListeners.size() );
     FinishLangPacks();
     FileManager::EndOfWork();
 
     // Statistics
+    ReportWorldMemory( "afterFinish" );
     WriteLog( "Server stopped.\n" );
     WriteLog( "Statistics:\n" );
     WriteLog( "Traffic:\n" );
@@ -617,8 +648,7 @@ void FOServer::MainLoop()
     SAFEDELA( LogicThreads );
 
     // Erase all jobs
-    for( int i = 0; i < JOB_COUNT; i++ )
-        Job::Erase( i );
+    Job::Clear();
 
     // Finish all critters
     CrMap& critters = CrMngr.GetCrittersNoLock();
@@ -3877,7 +3907,12 @@ bool FOServer::InitReal()
     {
         DumpBeginEvent.Disallow();
         DumpEndEvent.Allow();
-        DumpThread.Start( Dump_Work, "WorldSaveManager" );
+        StopWorldSaver.store( false );
+        if( !DumpThread.Start( Dump_Work, "WorldSaveManager" ) )
+        {
+            WriteLog( "World saver thread failed to start, using direct saves.\n" );
+            WorldSaveManager = 0;
+        }
     }
     SaveWorldTime = ConfigFile->GetInt( "Server", "WorldSaveTime", 60 ) * 60 * 1000;
     SaveWorldNextTick = Timer::FastTick() + SaveWorldTime;
@@ -4990,7 +5025,16 @@ void FOServer::UnloadWorld()
     // Vars
     VarMngr.Clear();
 
-    // Holo info
+    ClearWorldCaches();
+}
+
+void FOServer::ClearWorldCaches()
+{
+    // Called only after world processing has stopped.
+    if( WorldMemoryAudit::enabled )
+        WriteLog( "WorldCaches beforeClear holodisks=%zu events=%zu data=%zu functions=%zu\n",
+                  HolodiskInfo.size(), TimeEvents.size(), AnyData.size(), Script::GetScriptFuncCache().size() );
+
     HolodiskInfo.clear();
     LastHoloId = USER_HOLO_START_NUM;
 
@@ -5000,7 +5044,7 @@ void FOServer::UnloadWorld()
     // Time events
     for( auto it = TimeEvents.begin(), end = TimeEvents.end(); it != end; ++it )
         delete *it;
-    TimeEvents.clear();
+    TimeEventVec().swap( TimeEvents );
     TimeEventsLastNum = 0;
 
     // Script functions
@@ -5077,6 +5121,11 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
         // Locks
         DumpBeginEvent.Wait();
         DumpBeginEvent.Disallow();
+        if( StopWorldSaver.load() )
+        {
+            WriteLog( "World saver thread stopped.\n" );
+            return;
+        }
 
         // Paths
         char save_path[MAX_FOPATH];

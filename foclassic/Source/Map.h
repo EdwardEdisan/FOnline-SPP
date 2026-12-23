@@ -10,6 +10,9 @@
 #include "ProtoMap.h"
 #include "ThreadSync.h"
 #include "Types.h"
+#ifdef FOCLASSIC_SERVER
+# include "WorldMemoryAudit.h"
+#endif
 
 extern const char* MapEventFuncName[MAP_EVENT_MAX];
 
@@ -24,6 +27,11 @@ class Location;
 class Map
 {
 public:
+    #ifdef FOCLASSIC_SERVER
+    static void* operator new( size_t size ) { return WorldMemoryAudit::Allocate<Map>( size ); }
+    static void operator delete( void* ptr ) noexcept { WorldMemoryAudit::Free<Map>( ptr ); }
+    #endif
+
     SyncObject Sync;
 
 private:
@@ -260,6 +268,11 @@ extern const char* LocationEventFuncName[LOCATION_EVENT_MAX];
 class Location
 {
 public:
+    #ifdef FOCLASSIC_SERVER
+    static void* operator new( size_t size ) { return WorldMemoryAudit::Allocate<Location>( size ); }
+    static void operator delete( void* ptr ) noexcept { WorldMemoryAudit::Free<Location>( ptr ); }
+    #endif
+
     SyncObject Sync;
 
 private:

@@ -16,8 +16,8 @@ private:
     uint  bufEndPos;
     uint  bufReadPos;
     bool  encryptActive;
-    int   encryptKeyPos;
-    uint  encryptKeys[CRYPT_KEYS_COUNT];
+    int   encryptKeyPos = 0;
+    uint  encryptKeys[CRYPT_KEYS_COUNT] = {};
 
     void CopyBuf( const char* from, char* to, const char* mask, uint crypt_key, uint len );
     bool IsValidMsg( uint msg );
@@ -25,6 +25,7 @@ private:
 public:
     BufferManager();
     BufferManager( uint alen );
+    BufferManager( const BufferManager& r );
     BufferManager& operator=( const BufferManager& r );
     ~BufferManager();
 

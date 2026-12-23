@@ -102,6 +102,12 @@ void Job::Erase( int type )
     }
 }
 
+void Job::Clear()
+{
+    SCOPE_LOCK( JobLocker );
+    Jobs.clear();
+}
+
 uint Job::Count()
 {
     SCOPE_LOCK( JobLocker );
@@ -203,4 +209,33 @@ void Job::ProcessDeferredReleasing()
     ProcessDeferredReleasing_( DeferredReleaseLocs, DeferredReleaseLocsCycle );
     ProcessDeferredReleasing_( DeferredReleaseItems, DeferredReleaseItemsCycle );
     ProcessDeferredReleasing_( DeferredReleaseVars, DeferredReleaseVarsCycle );
+}
+
+// During shutdown no new logic cycles will advance the normal release queue.
+// Remove each batch under the lock, then run destructors outside it.
+template<class T>
+static bool DrainReleaseQueue( T& pending, UIntVec& cycles )
+{
+    T batch;
+    {
+        SCOPE_LOCK( DeferredReleaseLocker );
+        batch.swap( pending );
+        cycles.clear();
+    }
+    for( auto* object : batch )
+        object->Release();
+    return !batch.empty();
+}
+
+void Job::DrainDeferredReleases()
+{
+    bool released;
+    do
+    {
+        released = DrainReleaseQueue( DeferredReleaseCritters, DeferredReleaseCrittersCycle );
+        released |= DrainReleaseQueue( DeferredReleaseMaps, DeferredReleaseMapsCycle );
+        released |= DrainReleaseQueue( DeferredReleaseLocs, DeferredReleaseLocsCycle );
+        released |= DrainReleaseQueue( DeferredReleaseItems, DeferredReleaseItemsCycle );
+        released |= DrainReleaseQueue( DeferredReleaseVars, DeferredReleaseVarsCycle );
+    } while( released );
 }

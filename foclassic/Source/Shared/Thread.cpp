@@ -7,6 +7,7 @@
 #include "Mutex.h"
 #include "Text.h"
 #include "Thread.h"
+#include <memory>
 
 using namespace std;
 
@@ -14,16 +15,21 @@ THREAD char Thread::threadName[64] = { 0 };
 UIntStrMap  Thread::threadNames;
 Mutex       Thread::threadNamesLocker;
 
+struct ThreadStartArgs
+{
+    void (*Function)( void* );
+    void* Argument;
+    string Name;
+};
+
 void* ThreadBeginExecution( void* args )
 {
-    void** args_ = (void**)args;
-    void   ( * func )( void* ) = (void (*)( void* ) )args_[0];
-    void*  func_arg = args_[1];
-    char*  name = (char*)args_[2];
-    Thread::SetCurrentName( name );
-    delete[] name;
-    free( args );
-    func( func_arg );
+    unique_ptr<ThreadStartArgs> start( static_cast<ThreadStartArgs*>( args ) );
+    Thread::SetCurrentName( start->Name.c_str() );
+    auto func = start->Function;
+    void* arg = start->Argument;
+    start.reset();
+    func( arg );
     return NULL;
 }
 
@@ -40,10 +46,10 @@ Thread::~Thread()
 
 bool Thread::Start( void (*func)( void* ), const char* name, void* arg /* = NULL */ )
 {
-    void** args = (void**)malloc( sizeof(void*) * 3 );
-    char*  name_ = Str::Duplicate( name );
-    args[0] = (void*)func, args[1] = arg, args[2] = name_;
+    auto* args = new ThreadStartArgs{ func, arg, name ? name : "" };
     isStarted = (pthread_create( &threadId, &threadAttr, ThreadBeginExecution, args ) == 0);
+    if( !isStarted )
+        delete args;
     return isStarted;
 }
 

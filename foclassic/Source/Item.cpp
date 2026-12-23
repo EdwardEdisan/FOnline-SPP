@@ -61,10 +61,33 @@ Item::Item()
     MEMORY_PROCESS( MEMORY_ITEM, sizeof(Item) );
 }
 
+# ifdef FOCLASSIC_SERVER
+static ItemPtrVec* CreateItemContents()
+{
+    auto* contents = new ItemPtrVec();
+    MEMORY_PROCESS( MEMORY_ITEM, sizeof(ItemPtrVec) );
+    if( WorldMemoryAudit::enabled )
+        ++WorldMemoryAudit::allocated<ItemPtrVec>;
+    return contents;
+}
+
+static void DeleteItemContents( ItemPtrVec*& contents )
+{
+    if( !contents )
+        return;
+    // The item manager owns the items. Only the pointer vector belongs here.
+    SAFEDEL( contents );
+    MEMORY_PROCESS( MEMORY_ITEM, -(int)sizeof(ItemPtrVec) );
+    if( WorldMemoryAudit::enabled )
+        ++WorldMemoryAudit::released<ItemPtrVec>;
+}
+# endif
+
 Item::~Item()
 {
     Proto = NULL;
     # ifdef FOCLASSIC_SERVER
+    DeleteItemContents( ChildItems );
     if( PLexems )
         MEMORY_PROCESS( MEMORY_ITEM, -LEXEMS_SIZE );
     SAFEDELA( PLexems );
@@ -181,11 +204,9 @@ void Item::FullClear()
 
     if( IsContainer() && ChildItems )
     {
-        MEMORY_PROCESS( MEMORY_ITEM, -(int)sizeof(ItemPtrMap) );
-
         ItemPtrVec del_items = *ChildItems;
         ChildItems->clear();
-        SAFEDEL( ChildItems );
+        DeleteItemContents( ChildItems );
 
         for( auto it = del_items.begin(), end = del_items.end(); it != end; ++it )
         {
@@ -522,8 +543,7 @@ void Item::ContAddItem( Item*& item, uint stack_id )
 
     if( !ChildItems )
     {
-        MEMORY_PROCESS( MEMORY_ITEM, sizeof(ItemPtrMap) );
-        ChildItems = new ItemPtrVec();
+        ChildItems = CreateItemContents();
         if( !ChildItems )
             return;
     }
@@ -549,8 +569,7 @@ void Item::ContSetItem( Item* item )
 {
     if( !ChildItems )
     {
-        MEMORY_PROCESS( MEMORY_ITEM, sizeof(ItemPtrMap) );
-        ChildItems = new ItemPtrVec();
+        ChildItems = CreateItemContents();
         if( !ChildItems )
             return;
     }
@@ -593,7 +612,7 @@ void Item::ContEraseItem( Item* item )
     item->Accessory = 0xd3;
 
     if( ChildItems->empty() )
-        SAFEDEL( ChildItems );
+        DeleteItemContents( ChildItems );
 }
 
 Item* Item::ContGetItem( uint item_id, bool skip_hide )

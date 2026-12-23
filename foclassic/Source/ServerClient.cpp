@@ -163,7 +163,7 @@ void FOServer::SaveHoloInfoFile()
     for( auto it = HolodiskInfo.begin(), end = HolodiskInfo.end(); it != end; ++it )
     {
         uint      id = (*it).first;
-        HoloInfo* hi = (*it).second;
+        HoloInfo* hi = &it->second;
         AddWorldSaveData( &id, sizeof(id) );
         AddWorldSaveData( &hi->CanRewrite, sizeof(hi->CanRewrite) );
         uint16 title_len = (uint16)hi->Title.length();
@@ -213,7 +213,7 @@ bool FOServer::LoadHoloInfoFile( void* f )
             FileRead( f, text, text_len );
         text[text_len] = 0;
 
-        HolodiskInfo.insert( PAIR( id, new HoloInfo( can_rw, title, text ) ) );
+        HolodiskInfo.try_emplace( id, can_rw, title, text );
         if( id > LastHoloId )
             LastHoloId = id;
     }
@@ -3864,7 +3864,7 @@ void FOServer::Process_SetUserHoloStr( Client* cl )
     else
     {
         holo_id = ++LastHoloId;
-        HolodiskInfo.insert( PAIR( holo_id, new HoloInfo( true, title, text ) ) );
+        HolodiskInfo.try_emplace( holo_id, true, title, text );
     }
 
     HolodiskLocker.Unlock();

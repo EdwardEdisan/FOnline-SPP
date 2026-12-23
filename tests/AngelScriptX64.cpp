@@ -1,5 +1,7 @@
 #include <angelscript.h>
 #include <cstdio>
+#include <cstdlib>
+#include <initializer_list>
 #include <cstring>
 #include "ScriptABI64.h"
 
@@ -32,9 +34,54 @@ static asQWORD Add(asQWORD a, asQWORD b)
     return a + b;
 }
 
+// This probe runs on a single thread before the main test engine is created.
+static size_t outstanding;
+static void* CountAlloc(size_t size)
+{
+    void* p = std::malloc(size);
+    if (p)
+        ++outstanding;
+    return p;
+}
+
+static void CountFree(void* p)
+{
+    if (p)
+        --outstanding;
+    std::free(p);
+}
+
+static bool CheckSharedDefaults()
+{
+    if (asSetGlobalMemoryFunctions(CountAlloc, CountFree) < 0)
+        return false;
+    auto* engine = asCreateScriptEngine(ANGELSCRIPT_VERSION);
+    bool ok = engine != nullptr;
+    const char* source = "shared int value(int n = 42) { return n; } int run() { return value(); }";
+    for (const char* name : { "first", "second" })
+    {
+        if (!ok)
+            break;
+        auto* module = engine->GetModule(name, asGM_ALWAYS_CREATE);
+        ok = module && module->AddScriptSection(name, source) >= 0 && module->Build() >= 0;
+        auto* ctx = ok ? engine->CreateContext() : nullptr;
+        ok = ctx && ctx->Prepare(module->GetFunctionByDecl("int run()")) >= 0 &&
+             ctx->Execute() == asEXECUTION_FINISHED && ctx->GetReturnDWord() == 42;
+        if (ctx)
+            ctx->Release();
+    }
+    if (engine)
+        engine->Release();
+    asResetGlobalMemoryFunctions();
+    std::printf("AngelScript shared defaults: compiled and executed=%d, outstanding blocks=%zu\n", ok, outstanding);
+    return ok && outstanding == 0;
+}
+
 int main()
 {
     static_assert(sizeof(void*) == 8);
+    if (!CheckSharedDefaults())
+        return 4;
     if (!CheckNativeSlots())
     {
         std::puts("Win64 mixed native arguments failed");

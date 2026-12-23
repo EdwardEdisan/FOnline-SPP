@@ -55,7 +55,8 @@ Map::Map() : RefCounter( 1 ), IsNotValid( false ), hexFlags( NULL ),
 Map::~Map()
 {
     MEMORY_PROCESS( MEMORY_MAP, -(int)sizeof(Map) );
-    MEMORY_PROCESS( MEMORY_MAP_FIELD, -(Proto->Header.MaxHexX * Proto->Header.MaxHexY) );
+    if( hexFlags && Proto )
+        MEMORY_PROCESS( MEMORY_MAP_FIELD, -(Proto->Header.MaxHexX * Proto->Header.MaxHexY) );
     SAFEDELA( hexFlags );
 }
 

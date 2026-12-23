@@ -97,6 +97,7 @@ private:
     uint8*             fileBuf;
     uint               curPos;
 
+    bool EnsureWriteSpace( uint count );
     uint8*             dataOutBuf;
     uint               posOutBuf;
     uint               endOutBuf;

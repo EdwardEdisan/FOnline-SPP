@@ -1,11 +1,76 @@
 #pragma once
 #include "BufferManager.h"
+#include "FileManager.h"
+#include "FileSystem.h"
 #include "NetProtocol.h"
 #include <cstring>
+
+// Run only in the isolated --CheckBuffers process, before loading a world.
+static bool CheckWorldCachesX64()
+{
+    constexpr uint id = 123;
+    FOServer::HolodiskInfo.try_emplace( id, true, "Original", "Contents" );
+    FOServer::HolodiskInfo.try_emplace( id, false, "Duplicate", "" );
+    const auto* record = FOServer::GetHoloInfo( id );
+    const bool preserved = record && record->CanRewrite && record->Title == "Original" &&
+                           record->Text == "Contents" && FOServer::HolodiskInfo.size() == 1;
+    FOServer::ClearWorldCaches();
+    return preserved && !FOServer::GetHoloInfo( id );
+}
 
 // Exercise the actual server operators without opening sockets or loading a world.
 static bool CheckBuffersX64()
 {
+    if( !CheckWorldCachesX64() )
+        return false;
+    #if !defined (USE_LIBEVENT)
+    auto input = std::make_unique<Client::NetIOArg>( nullptr, WSAOP_RECV );
+    auto output = std::make_unique<Client::NetIOArg>( nullptr, WSAOP_FREE );
+    char* original = input->Buffer.buf;
+    std::swap( input, output );
+    if( output->Buffer.buf != original || original != output->Storage ||
+        output->Buffer.len != WSA_BUF_SIZE || output->Operation != WSAOP_RECV ||
+        input->Buffer.buf == original || input->Operation != WSAOP_FREE )
+        return false;
+    #endif
+
+    BufferManager source( 1 );
+    source << 11u << 22u;
+    uint value = 0;
+    source >> value;
+    BufferManager copy( source );
+    BufferManager assigned;
+    assigned = source;
+    assigned = assigned;
+    if( copy.GetData() == source.GetData() || assigned.GetData() == source.GetData() )
+        return false;
+    source.Reset();
+    source << 33u << 44u;
+    copy >> value;
+    if( value != 22u || copy.IsError() )
+        return false;
+    assigned >> value;
+    if( value != 22u || assigned.IsError() )
+        return false;
+
+    FileManager file;
+    const uint8 first = 42;
+    file.SetUChar( 0 );
+    if( !file.LoadStream( &first, 1 ) )
+        return false;
+    file.SwitchToWrite();
+    file.SetLEUInt( 0x12345678u );
+    file.SetBEUInt( 0x87654321u );
+    if( file.GetOutBufLen() != 9 || !file.LoadStream( &first, 1 ) )
+        return false;
+    file.SwitchToRead();
+    if( file.GetUChar() != first || file.GetLEUInt() != 0x12345678u || file.GetBEUInt() != 0x87654321u )
+        return false;
+    if( !FileManager::SetPathType( PATH_CACHE, "temporary-cache-directory" ) ||
+        !FileManager::SetPathType( PATH_CACHE, "cache" ) ||
+        std::strcmp( FileManager::GetPath( PATH_CACHE ), "cache" DIR_SLASH_S ) != 0 )
+        return false;
+
     constexpr unsigned char expected[] = {
         0x34, 0x12, 0x78, 0x56, 0x34, 0x12, 0xfe, 0xff, 0xfd, 0xff, 0xff, 0xff, 1
     };

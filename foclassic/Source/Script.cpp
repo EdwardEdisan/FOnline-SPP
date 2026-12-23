@@ -2231,6 +2231,12 @@ const StrVec& Script::GetScriptFuncCache()
 
 void Script::ResizeCache( uint count )
 {
+    if( !count )
+    {
+        StrVec().swap( ScriptFuncCache );
+        IntVec().swap( ScriptFuncBindId );
+        return;
+    }
     ScriptFuncCache.resize( count );
     ScriptFuncBindId.resize( count );
 }

@@ -173,6 +173,8 @@ void MapManager::Finish()
     allLocations.clear();
     allMaps.clear();
 
+    // Location::Clear queued the maps after the final logic cycle.
+    Job::DrainDeferredReleases();
     for( int i = 0; i < MAX_PROTO_MAPS; i++ )
         ProtoMaps[i].Clear();
 

@@ -19,6 +19,9 @@
 #include "Network.h"
 #include "ThreadSync.h"
 #include "Types.h"
+#ifdef FOCLASSIC_SERVER
+# include "WorldMemoryAudit.h"
+#endif
 
 extern const char* CritterEventFuncName[CRITTER_EVENT_MAX];
 
@@ -557,6 +560,7 @@ public:
     #  define BOUT_END( cl_ )     cl_->Bout.Unlock();
     # endif
     #else // IOCP
+    # define WSA_BUF_SIZE         (4096)
     struct NetIOArg
     {
         WSAOVERLAPPED OV;
@@ -566,8 +570,13 @@ public:
         long          Operation;
         DWORD         Flags;
         DWORD         Bytes;
+        char          Storage[WSA_BUF_SIZE];
+
+        NetIOArg( Client* owner, long operation ) :
+            OV{}, PClient( owner ), Buffer{ WSA_BUF_SIZE, Storage }, Operation( operation ), Flags( 0 ), Bytes( 0 ) {}
+        NetIOArg( const NetIOArg& ) = delete;
+        NetIOArg& operator=( const NetIOArg& ) = delete;
     }* NetIOIn, * NetIOOut;
-    # define WSA_BUF_SIZE         (4096)
     # define WSAOP_FREE           (0)
     # define WSAOP_SEND           (1)
     # define WSAOP_RECV           (2)
@@ -719,6 +728,11 @@ class Npc : public Critter
 {
     // Bag
 public:
+    #ifdef FOCLASSIC_SERVER
+    static void* operator new( size_t size ) { return WorldMemoryAudit::Allocate<Npc>( size ); }
+    static void operator delete( void* ptr ) noexcept { WorldMemoryAudit::Free<Npc>( ptr ); }
+    #endif
+
     uint NextRefreshBagTick;
     bool IsNeedRefreshBag();
     void RefreshBag();

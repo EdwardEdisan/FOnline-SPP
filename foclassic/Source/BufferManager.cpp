@@ -53,16 +53,27 @@ BufferManager::BufferManager( uint alen )
     isError = false;
 }
 
+BufferManager::BufferManager( const BufferManager& r ) : BufferManager( r.bufLen )
+{
+    *this = r;
+}
+
 BufferManager& BufferManager::operator=( const BufferManager& r )
 {
+    if( this == &r )
+        return *this;
+    if( bufLen != r.bufLen )
+    {
+        char* replacement = new char[r.bufLen];
+        SAFEDELA( bufData );
+        bufData = replacement;
+    }
     MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)bufLen );
     MEMORY_PROCESS( MEMORY_NET_BUFFER, r.bufLen );
     isError = r.isError;
     bufLen = r.bufLen;
     bufEndPos = r.bufEndPos;
     bufReadPos = r.bufReadPos;
-    SAFEDELA( bufData );
-    bufData = new char[bufLen];
     memcpy( bufData, r.bufData, bufLen );
     encryptActive = r.encryptActive;
     encryptKeyPos = r.encryptKeyPos;
@@ -126,11 +137,12 @@ void BufferManager::Reset()
     bufReadPos = 0;
     if( bufLen > NET_BUFFER_SIZE )
     {
+        char* replacement = new char[NET_BUFFER_SIZE];
         MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)bufLen );
         MEMORY_PROCESS( MEMORY_NET_BUFFER, NET_BUFFER_SIZE );
         bufLen = NET_BUFFER_SIZE;
         SAFEDELA( bufData );
-        bufData = new char[bufLen];
+        bufData = replacement;
     }
 }
 

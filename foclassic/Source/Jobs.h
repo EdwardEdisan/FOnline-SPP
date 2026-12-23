@@ -43,6 +43,7 @@ public:
     static void PushFront( const Job& job );
     static Job  PopFront();
     static void Erase( int type );
+    static void Clear();
     static uint Count();
 
     // Deferred releasing
@@ -53,6 +54,7 @@ public:
     static void DeferredRelease( GameVar* cr );
     static void SetDeferredReleaseCycle( uint cycle );
     static void ProcessDeferredReleasing();
+    static void DrainDeferredReleases();
 };
 
 #endif // __JOBS__

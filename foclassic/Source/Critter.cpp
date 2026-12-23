@@ -3652,23 +3652,11 @@ Client::Client() : ZstrmInit( false ), Access( ACCESS_DEFAULT ), pingOk( true ),
     #if defined (USE_LIBEVENT)
     NetIOArgPtr = NULL;
     #else // IOCP
-    MEMORY_PROCESS( MEMORY_CLIENT, WSA_BUF_SIZE * 2 );
-    NetIOIn = new NetIOArg();
-    memzero( &NetIOIn->OV, sizeof(NetIOIn->OV) );
-    NetIOIn->PClient = this;
-    NetIOIn->Buffer.buf = new char[WSA_BUF_SIZE];
-    NetIOIn->Buffer.len = WSA_BUF_SIZE;
-    NetIOIn->Operation = WSAOP_RECV;
-    NetIOIn->Flags = 0;
-    NetIOIn->Bytes = 0;
-    NetIOOut = new NetIOArg();
-    memzero( &NetIOOut->OV, sizeof(NetIOOut->OV) );
-    NetIOOut->PClient = this;
-    NetIOOut->Buffer.buf = new char[WSA_BUF_SIZE];
-    NetIOOut->Buffer.len = WSA_BUF_SIZE;
-    NetIOOut->Operation = WSAOP_FREE;
-    NetIOOut->Flags = 0;
-    NetIOOut->Bytes = 0;
+    auto input = std::make_unique<NetIOArg>( this, WSAOP_RECV );
+    auto output = std::make_unique<NetIOArg>( this, WSAOP_FREE );
+    NetIOIn = input.release();
+    NetIOOut = output.release();
+    MEMORY_PROCESS( MEMORY_CLIENT, sizeof(NetIOArg) * 2 );
     #endif
 }
 
@@ -3689,17 +3677,9 @@ Client::~Client()
     #if defined (USE_LIBEVENT)
     SAFEDEL( NetIOArgPtr );
     #else // IOCP
-    MEMORY_PROCESS( MEMORY_CLIENT, -(int)(WSA_BUF_SIZE * 2) );
-    if( NetIOIn )
-    {
-        SAFEDELA( NetIOIn->Buffer.buf );
-        SAFEDEL( NetIOIn );
-    }
-    if( NetIOOut )
-    {
-        SAFEDELA( NetIOOut->Buffer.buf );
-        SAFEDEL( NetIOOut );
-    }
+    MEMORY_PROCESS( MEMORY_CLIENT, -(int)(sizeof(NetIOArg) * 2) );
+    SAFEDEL( NetIOIn );
+    SAFEDEL( NetIOOut );
     #endif
 }
 

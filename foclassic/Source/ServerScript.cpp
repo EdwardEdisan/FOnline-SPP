@@ -21,6 +21,7 @@
 #include "Server.h"
 #include "Script.h"
 #include "ScriptBind.h"
+#include "ScriptMemoryAudit.h"
 #include "ScriptPragmas.h"
 #include "ScriptReservedFunctions.h"
 #include "ScriptUtils.h"
@@ -113,6 +114,8 @@ void ASDeepDebugFree( void* ptr )
     free( ptr_ );
 }
 
+static bool auditScriptMemory = false;
+
 bool FOServer::InitScriptSystem()
 {
     bool success = true;
@@ -121,7 +124,13 @@ bool FOServer::InitScriptSystem()
 
     // Memory debugging
     #ifdef MEMORY_DEBUG
-    if( MemoryDebugLevel >= 2 )
+    auditScriptMemory = ConfigFile->GetBool( SECTION_SERVER, "ScriptMemoryAudit", false );
+    if( auditScriptMemory )
+    {
+        if( asSetGlobalMemoryFunctions( ScriptMemoryAudit::Allocate, ScriptMemoryAudit::Free ) < 0 )
+            return false;
+    }
+    else if( MemoryDebugLevel >= 2 )
         asSetGlobalMemoryFunctions( ASDeepDebugMalloc, ASDeepDebugFree );
     else if( MemoryDebugLevel >= 1 )
         asSetGlobalMemoryFunctions( ASDebugMalloc, ASDebugFree );
@@ -214,6 +223,8 @@ bool FOServer::InitScriptSystem()
         return false;
     }
     ASDbgMemoryCanWork = true;
+    if( auditScriptMemory )
+        ScriptMemoryAudit::Report( "ready" );
     WriteLog( "Script system initialization... complete.\n" );
     return true;
 }
@@ -221,7 +232,11 @@ bool FOServer::InitScriptSystem()
 void FOServer::FinishScriptSystem()
 {
     WriteLog( "Script system finish...\n" );
+    if( auditScriptMemory )
+        ScriptMemoryAudit::Report( "beforeFinish" );
     Script::Finish();
+    if( auditScriptMemory )
+        ScriptMemoryAudit::Report( "afterFinish", true );
     WriteLog( "Script system finish... complete\n" );
 }
 

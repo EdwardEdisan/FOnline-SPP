@@ -8,6 +8,9 @@
 #include "Defines.h"
 #include "ThreadSync.h"
 #include "Types.h"
+#ifdef FOCLASSIC_SERVER
+# include "WorldMemoryAudit.h"
+#endif
 
 class Critter;
 class MapObject;
@@ -211,6 +214,11 @@ typedef std::vector<Item>      ItemVec;
 class Item
 {
 public:
+    #ifdef FOCLASSIC_SERVER
+    static void* operator new( size_t size ) { return WorldMemoryAudit::Allocate<Item>( size ); }
+    static void operator delete( void* ptr ) noexcept { WorldMemoryAudit::Free<Item>( ptr ); }
+    #endif
+
     uint       Id;
     ProtoItem* Proto;
     int        From;

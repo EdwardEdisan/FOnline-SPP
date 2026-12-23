@@ -81,6 +81,16 @@ add_custom_target(stage-x64-server
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/server-test"
         -P "${CMAKE_SOURCE_DIR}/tests/StageServerX64.cmake"
     DEPENDS Server PReloadedDLLs VERBATIM)
+add_custom_target(check-world-memory
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
+        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}" -DWORLD_MEMORY=ON
+        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptMemoryX64.cmake"
+    DEPENDS Server PReloadedDLLs VERBATIM)
+add_custom_target(check-script-memory
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
+        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptMemoryX64.cmake"
+    DEPENDS Server PReloadedDLLs VERBATIM)
 add_custom_target(check-x64-buffers
     COMMAND Server --CheckBuffers
     DEPENDS Server VERBATIM)

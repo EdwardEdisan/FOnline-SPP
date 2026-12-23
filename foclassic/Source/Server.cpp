@@ -536,6 +536,13 @@ void FOServer::MainLoop()
 
     SyncManager* sync_mngr = SyncManager::GetForCurThread();
     sync_mngr->UnlockAll();
+    #ifdef FO_X64
+    const bool smokeTest = CommandLine->IsOption( "SmokeTest" );
+    const uint testStart = Timer::FastTick();
+    const int seconds = CommandLine->GetInt( "SmokeTest", 1 );
+    const uint testDuration = (seconds > 0 && seconds <= 86400 ? seconds : 1) * 1000u;
+    uint nextSample = 0;
+    #endif
     while( !FOQuit )
     {
         // Synchronize point
@@ -583,6 +590,19 @@ void FOServer::MainLoop()
 
         // Statistics
         Statistics.Uptime = (Timer::FastTick() - Statistics.ServerStartTick) / 1000;
+        #ifdef FO_X64
+        if( smokeTest )
+        {
+            const uint elapsed = Timer::FastTick() - testStart;
+            if( elapsed >= nextSample || elapsed >= testDuration )
+            {
+                WriteLog( "%s", Debugger::GetTraceMemory().c_str() );
+                nextSample = elapsed + 30000;
+            }
+            if( elapsed >= testDuration )
+                FOQuit = true;
+        }
+        #endif
 
 //		sync_mngr->UnlockAll();
         Thread::Sleep( 100 );
@@ -1308,12 +1328,14 @@ void FOServer::NetIO_Work( void* )
 {
     while( true )
     {
-        DWORD             bytes;
-        uint              key;
-        Client::NetIOArg* io;
-        BOOL              ok = GetQueuedCompletionStatus( NetIOCompletionPort, &bytes, (PULONG_PTR)&key, (LPOVERLAPPED*)&io, INFINITE );
-        if( key == 1 )
-            break;                // End of work
+        DWORD bytes = 0;
+        ULONG_PTR key = 0;
+        OVERLAPPED* completed = NULL;
+        BOOL ok = GetQueuedCompletionStatus( NetIOCompletionPort, &bytes, &key, &completed, INFINITE );
+        if( key == 1 || !completed )
+            break;
+        static_assert( offsetof(Client::NetIOArg, OV) == 0, "IOCP requires OV first" );
+        Client::NetIOArg* io = reinterpret_cast<Client::NetIOArg*>( completed );
 
         io->Locker.Lock();
         Client* cl = (Client*)io->PClient;
@@ -3715,7 +3737,11 @@ bool FOServer::InitReal()
     sockaddr_in sin;
     sin.sin_family = AF_INET;
     sin.sin_port = htons( port );
+    #ifdef FO_X64
+    sin.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
+    #else
     sin.sin_addr.s_addr = INADDR_ANY;
+    #endif
 
     if( bind( ListenSock, (sockaddr*)&sin, sizeof(sin) ) == SOCKET_ERROR )
     {

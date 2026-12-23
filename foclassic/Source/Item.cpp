@@ -727,7 +727,12 @@ uint Item::LightGetHash()
         return 0;
     if( Data.LightIntensity )
         return Crypt.Crc32( (uint8*)&Data.LightIntensity, 7 ) + FLAG( Data.Flags, ITEM_FLAG_LIGHT );
+    #ifdef FO_X64
+    // Use the prototype identity without truncating its address.
+    return GetProtoId();
+    #else
     return (uint)Proto;
+    #endif
 }
 
 uint ProtoItem::GetHash()

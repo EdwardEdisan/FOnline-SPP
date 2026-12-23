@@ -424,7 +424,7 @@ EXPORT bool check_trap_look(Map& map, Critter& cr, Item& trap)
 	int dist = GetDistantion(cr.HexX,cr.HexY,trap.AccHex.HexX,trap.AccHex.HexY);
 	int perception = GetEffectiveLookPerception(cr);
 	//int perception = CLAMP(cr.Params[ST_PERCEPTION]+cr.Params[ST_PERCEPTION_EXT], 1, 10);
-	int max_range = TraceWall(cr.HexX, cr.HexY, trap.AccHex.HexX, trap.AccHex.HexY, map, max_range); // in case wall is blocking
+	int max_range = TraceWall(cr.HexX, cr.HexY, trap.AccHex.HexX, trap.AccHex.HexY, map, dist); // in case wall is blocking
 	if (dist > max_range) {
 		return false;
 	}

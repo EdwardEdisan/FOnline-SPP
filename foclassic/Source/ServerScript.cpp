@@ -33,19 +33,28 @@ using namespace std;
 
 extern Preprocessor* ScriptPreprocessor;
 
+// Keep the returned pointer aligned to 16 bytes on Win64.
+static const size_t ASHeaderWords = sizeof(size_t) == 8 ? 2 : 1;
+
 void* ASDebugMalloc( size_t size )
 {
-    size += sizeof(size_t);
-    MEMORY_PROCESS( MEMORY_ANGEL_SCRIPT, (int)size );
+    if( size > SIZE_MAX - ASHeaderWords * sizeof(size_t) )
+        return NULL;
+    size += ASHeaderWords * sizeof(size_t);
     size_t* ptr = (size_t*)malloc( size );
+    if( !ptr )
+        return NULL;
     *ptr = size;
-    return ++ptr;
+    MEMORY_PROCESS( MEMORY_ANGEL_SCRIPT, (int)size );
+    return ptr + ASHeaderWords;
 }
 
 void ASDebugFree( void* ptr )
 {
-    size_t* ptr_ = (size_t*)ptr;
-    size_t  size = *(--ptr_);
+    if( !ptr )
+        return;
+    size_t* ptr_ = (size_t*)ptr - ASHeaderWords;
+    size_t  size = *ptr_;
     MEMORY_PROCESS( MEMORY_ANGEL_SCRIPT, -(int)size );
     free( ptr_ );
 }
@@ -58,8 +67,12 @@ static Mutex              ASDbgMemoryLocker;
 
 void* ASDeepDebugMalloc( size_t size )
 {
-    size += sizeof(size_t);
+    if( size > SIZE_MAX - ASHeaderWords * sizeof(size_t) )
+        return NULL;
+    size += ASHeaderWords * sizeof(size_t);
     size_t* ptr = (size_t*)malloc( size );
+    if( !ptr )
+        return NULL;
     *ptr = size;
 
     if( ASDbgMemoryCanWork && !ASDbgMemoryInUse )
@@ -75,13 +88,15 @@ void* ASDeepDebugMalloc( size_t size )
     }
     MEMORY_PROCESS( MEMORY_ANGEL_SCRIPT, (int)size );
 
-    return ++ptr;
+    return ptr + ASHeaderWords;
 }
 
 void ASDeepDebugFree( void* ptr )
 {
-    size_t* ptr_ = (size_t*)ptr;
-    size_t  size = *(--ptr_);
+    if( !ptr )
+        return;
+    size_t* ptr_ = (size_t*)ptr - ASHeaderWords;
+    size_t  size = *ptr_;
 
     if( ASDbgMemoryCanWork )
     {
@@ -302,8 +317,9 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
     if( !success )
         return false;
 
-    // Disable debug allocators
-    #ifdef MEMORY_DEBUG
+    // AngelScript shares its allocator across engines. Win64 must keep
+    // the same allocator while server objects and compiler caches are alive.
+    #if defined(MEMORY_DEBUG) && !defined(FO_X64)
     asSetGlobalMemoryFunctions( malloc, free );
     #endif
 
@@ -566,7 +582,7 @@ void FOServer::ReloadExternalScriptsCleanup( void* server_engine, void* old_engi
     Script::SetWrongGlobalObjects( FOServer::ServerWrongGlobalObjects );
     Script::SetLoadLibraryCompiler( false );
 
-    #ifdef MEMORY_DEBUG
+    #if defined(MEMORY_DEBUG) && !defined(FO_X64)
     if( MemoryDebugLevel >= 2 )
         asSetGlobalMemoryFunctions( ASDeepDebugMalloc, ASDeepDebugFree );
     else if( MemoryDebugLevel >= 1 )
@@ -614,7 +630,7 @@ int* FOServer::SScriptFunc::DataRef_Index( CritterPtr& cr, uint index )
         SCRIPT_ERROR_RX( "This nulltptr.", &dummy );
     if( index >= MAX_PARAMS )
         SCRIPT_ERROR_RX( "Invalid index arg.", &dummy );
-    uint data_index = ( (uint) & cr - (uint) & cr->ThisPtr[0] ) / sizeof(cr->ThisPtr[0]);
+    uint data_index = static_cast<uint>( &cr - cr->ThisPtr );
     if( Critter::ParametersOffset[data_index] )
         index += Critter::ParametersMin[data_index];
     if( index < Critter::ParametersMin[data_index] )
@@ -631,7 +647,7 @@ int FOServer::SScriptFunc::DataVal_Index( CritterPtr& cr, uint index )
         SCRIPT_ERROR_R0( "This nulltptr." );
     if( index >= MAX_PARAMS )
         SCRIPT_ERROR_R0( "Invalid index arg." );
-    uint data_index = ( (uint) & cr - (uint) & cr->ThisPtr[0] ) / sizeof(cr->ThisPtr[0]);
+    uint data_index = static_cast<uint>( &cr - cr->ThisPtr );
     if( Critter::ParametersOffset[data_index] )
         index += Critter::ParametersMin[data_index];
     if( index < Critter::ParametersMin[data_index] )

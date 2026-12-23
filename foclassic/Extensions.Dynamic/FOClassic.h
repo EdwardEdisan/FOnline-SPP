@@ -49,7 +49,9 @@
 # define FO_X86
 #elif (defined (FO_MSVC) && defined (_M_X64) ) || (defined (FO_GCC) && defined (__LP64__) )
 # define FO_X64
-# error "X64 CPU not supported for now."
+# if !defined(SPP_X64_TOOLS)
+#  error "X64 is currently enabled only for SPP tools."
+# endif
 #else
 # error "Unknown CPU."
 #endif
@@ -612,7 +614,11 @@ EXPORT_UNINITIALIZED GameOptionsExt* FOClassicExt;
 
 struct Mutex
 {
+    #if defined(FO_X64) && defined(FO_WINDOWS)
+    const uint64 Locker1[5];   // Win64 CRITICAL_SECTION, 40 bytes aligned to 8
+    #else
     const int Locker1[6];      // Windows - CRITICAL_SECTION (Locker1), Linux - pthread_mutex_t (Locker1)
+    #endif
     const int Locker2[5];      // MacOSX - pthread_mutex_t (Locker1 + Locker2)
 };
 
@@ -1953,6 +1959,9 @@ inline void static_asserts()
     STATIC_ASSERT( sizeof(void*) == 4 );
     #elif defined (FO_X64)
     STATIC_ASSERT( sizeof(size_t) == 8 );
+    #ifdef FO_WINDOWS
+    STATIC_ASSERT( sizeof(Mutex) == 64 );
+    #endif
     STATIC_ASSERT( sizeof(void*) == 8 );
     #endif
     STATIC_ASSERT( sizeof(size_t) == sizeof(void*) );

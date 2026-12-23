@@ -275,7 +275,7 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 				if( enum_->ValueAsFlag )
 				{
 					char fmt[1024];
-					snprintf(fmt, sizeof(fmt), "0x%%0%dX", strlen(maxval) );
+					snprintf(fmt, sizeof(fmt), "0x%%0%zuX", strlen(maxval) );
 					fprintf(f, fmt, enum_->ValueVal[e] );
 				}
 				else

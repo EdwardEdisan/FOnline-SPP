@@ -270,6 +270,26 @@ const char* Debugger::GetMemoryStatistics()
 }
 
 // Memory tracing
+#if defined(FO_WINDOWS) && defined(FO_X64)
+#include <psapi.h>
+#pragma comment(lib, "psapi.lib")
+
+// Win64 uses process counters instead of installing IA32 allocator hooks.
+void Debugger::StartTraceMemory()
+{
+    // Counters are sampled on demand.
+}
+
+string Debugger::GetTraceMemory()
+{
+    PROCESS_MEMORY_COUNTERS_EX counters = {};
+    if( !GetProcessMemoryInfo( GetCurrentProcess(), (PROCESS_MEMORY_COUNTERS*)&counters, sizeof(counters) ) )
+        return "Process memory counters unavailable\n";
+    return "Private bytes: " + std::to_string( counters.PrivateUsage ) +
+           ", working set: " + std::to_string( counters.WorkingSetSize ) +
+           ", peak working set: " + std::to_string( counters.PeakWorkingSetSize ) + "\n";
+}
+#else
 struct StackInfo
 {
     uint   Hash;
@@ -695,7 +715,7 @@ string Debugger::GetTraceMemory()
     for( auto it = blocks_chunks.begin(), end = blocks_chunks.end(); it != end; ++it )
     {
         StackInfo* si = *it;
-        sprintf( buf, "%06u) Size %-10u Chunks %-10u Heap %08X\n", cur++, si->Size, si->Chunks, si->Heap );
+        sprintf( buf, "%06u) Size %-10u Chunks %-10u Heap %08zX\n", cur++, si->Size, si->Chunks, si->Heap );
         str += buf;
         str += si->Name;
     }
@@ -703,3 +723,5 @@ string Debugger::GetTraceMemory()
     MemoryAllocRecursion--;
     return str;
 }
+
+#endif

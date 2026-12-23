@@ -35,6 +35,10 @@
 # include "FL/Fl_File_Icon.H"
 #endif
 
+#ifdef FO_X64
+#include "ServerABI64.h"
+#endif
+
 using namespace std;
 
 void InitAdminManager();
@@ -183,7 +187,7 @@ int main( int argc, char** argv )
     {
         Fl::lock();         // Begin GUI multi threading
         GUIInit();
-        LogToFile( NULL );
+        LogToFile( CommandLine->IsOption( "FileLog" ) ? "FOnlineServer.log" : NULL );
         LogToBuffer( true );
     }
 
@@ -726,7 +730,8 @@ void CheckTextBoxSize( bool force )
 
 void GameLoopThread( void* )
 {
-    if( Server.Init() )
+    const bool initialized = Server.Init();
+    if( initialized )
     {
         if( GuiWindow )
         {
@@ -759,6 +764,10 @@ void GameLoopThread( void* )
     if( GuiWindow )
         UpdateLog();
     LogFinish();
+    #ifdef FO_X64
+    if( CommandLine->IsOption( "SmokeTest" ) )
+        ExitProcess( initialized ? 0 : 1 );
+    #endif
     if( Singleplayer )
         ExitProcess( 0 );
 }
@@ -1078,7 +1087,7 @@ void InitAdminManager()
     if( port )
     {
         AdminManagerThread.Finish();
-        AdminManagerThread.Start( AdminManager, "AdminPanelManager", (void*)port );
+        AdminManagerThread.Start( AdminManager, "AdminPanelManager", (void*)(size_t)port );
     }
 }
 

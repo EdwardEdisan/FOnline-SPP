@@ -391,7 +391,7 @@ void IniParser::SetStr( const char* app_name, const char* key_name, const char* 
         if( comment && comment < end_str )
             end_str = comment;
 
-        count = (uint)end_str - (uint) & bufPtr[start];
+        count = static_cast<uint>( end_str - &bufPtr[start] );
 
         uint val_len = Str::Length( val );
         if( val_len > count )

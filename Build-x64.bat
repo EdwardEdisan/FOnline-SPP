@@ -1,0 +1,35 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+set "VSWHERE=%ProgramFiles(x86)%\Microsoft Visual Studio\Installer\vswhere.exe"
+if not exist "%VSWHERE%" exit /b 1
+for /f "usebackq delims=" %%V in (`"%VSWHERE%" -latest -products * -requires Microsoft.VisualStudio.Component.VC.Tools.x86.x64 Microsoft.VisualStudio.Component.VC.CMake.Project -property installationPath`) do set "VSROOT=%%V"
+if not defined VSROOT exit /b 1
+call "%VSROOT%\VC\Auxiliary\Build\vcvars64.bat" || exit /b 1
+set "config=windows-x64"
+set "preset=release-x64"
+if "%~1"=="" goto build
+if /i "%~1"=="Release" goto build
+if /i "%~1"=="Debug" (
+    set "config=debug-x64"
+    set "preset=debug-x64"
+    goto build
+)
+if /i "%~1"=="RelWithDebInfo" (
+    set "config=relwithdebinfo-x64"
+    set "preset=relwithdebinfo-x64"
+    goto build
+)
+echo Usage: Build-x64.bat [Release^|Debug^|RelWithDebInfo]
+exit /b 2
+:build
+cmake --preset %config% || exit /b 1
+if /i "%~2"=="server" (
+    cmake --build --preset %preset% --target stage-x64-server || exit /b 1
+    exit /b 0
+)
+if /i "%~2"=="check" (
+    cmake --build --preset %preset% --target check-x64-tools || exit /b 1
+) else (
+    cmake --build --preset %preset% || exit /b 1
+)

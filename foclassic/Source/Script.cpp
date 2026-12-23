@@ -2505,7 +2505,7 @@ void Script::SetArgUInt64( uint64 value )
     else
     {
         *( (uint64*)&NativeArgs[CurrentArg] ) = value;
-        CurrentArg++;
+        CurrentArg += sizeof(uint64) / sizeof(size_t) - 1;
     }
     CurrentArg++;
 }
@@ -2535,7 +2535,7 @@ void Script::SetArgDouble( double value )
     else
     {
         *( (double*)&NativeArgs[CurrentArg] ) = value;
-        CurrentArg++;
+        CurrentArg += sizeof(uint64) / sizeof(size_t) - 1;
     }
     CurrentArg++;
 }
@@ -2558,7 +2558,11 @@ void Script::SetArgAddress( void* value )
     CurrentArg++;
 }
 
-// Taked from AS sources
+#if defined(FO_X64)
+// Reuse the AngelScript Win64 bridge. Scalar slots are mirrored into XMM0-3.
+extern "C" asQWORD CallX64( const asQWORD*, const asQWORD*, int, asQWORD );
+extern "C" asQWORD GetReturnedDouble();
+#else
 #if defined (FO_MSVC)
 uint64 CallCDeclFunction32( const size_t* args, size_t paramSize, size_t func )
 #else
@@ -2670,6 +2674,8 @@ endcopy:
     return retQW;
 }
 
+#endif
+
 bool Script::RunPrepared()
 {
     if( ScriptCall )
@@ -2727,7 +2733,12 @@ bool Script::RunPrepared()
     }
     else
     {
+        #ifdef FO_X64
+        NativeRetValue[0] = CallX64( NativeArgs, NativeArgs, (int)CurrentArg * 8, NativeFuncAddr );
+        NativeRetValue[1] = ::GetReturnedDouble();
+        #else
         *( (uint64*)NativeRetValue ) = CallCDeclFunction32( NativeArgs, CurrentArg * 4, NativeFuncAddr );
+        #endif
         ScriptCall = false;
     }
 
@@ -2752,6 +2763,13 @@ void* Script::GetReturnedObject()
 
 float Script::GetReturnedFloat()
 {
+    #ifdef FO_X64
+    if( ScriptCall )
+        return CurrentCtx->GetReturnFloat();
+    float result;
+    memcpy( &result, &NativeRetValue[1], sizeof(result) );
+    return result;
+    #else
     float            f;
     #ifdef FO_MSVC
     __asm fstp dword ptr[f]
@@ -2759,10 +2777,18 @@ float Script::GetReturnedFloat()
     asm ("fstps %0 \n" : "=m" (f) );
     #endif
     return f;
+    #endif
 }
 
 double Script::GetReturnedDouble()
 {
+    #ifdef FO_X64
+    if( ScriptCall )
+        return CurrentCtx->GetReturnDouble();
+    double result;
+    memcpy( &result, &NativeRetValue[1], sizeof(result) );
+    return result;
+    #else
     double           d;
     #ifdef FO_MSVC
     __asm fstp qword ptr[d]
@@ -2770,6 +2796,7 @@ double Script::GetReturnedDouble()
     asm ("fstpl %0 \n" : "=m" (d) );
     #endif
     return d;
+    #endif
 }
 
 void* Script::GetReturnedRawAddress()

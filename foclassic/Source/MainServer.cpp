@@ -35,9 +35,9 @@
 # include "FL/Fl_File_Icon.H"
 #endif
 
-#ifdef FO_X64
 #include "ServerABI64.h"
-#endif
+#include "WorldLayoutX64.h"
+#include "BufferX64.h"
 
 using namespace std;
 
@@ -96,6 +96,8 @@ int main( int argc, char** argv )
     pthread_win32_process_attach_np();
     # endif
     Thread::SetCurrentName( "GUI" );
+    if( argc == 2 && !std::strcmp( argv[1], "--CheckBuffers" ) )
+        return CheckBuffersX64() ? 0 : 1;
 
     // Disable SIGPIPE signal
     # ifndef FO_WINDOWS
@@ -764,10 +766,8 @@ void GameLoopThread( void* )
     if( GuiWindow )
         UpdateLog();
     LogFinish();
-    #ifdef FO_X64
     if( CommandLine->IsOption( "SmokeTest" ) )
         ExitProcess( initialized ? 0 : 1 );
-    #endif
     if( Singleplayer )
         ExitProcess( 0 );
 }

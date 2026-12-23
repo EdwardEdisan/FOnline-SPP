@@ -37,11 +37,7 @@ AppData::AppData() :
     OS( APP_OS_UNKNOWN ),
 #endif
 
-#if defined (FO_X86)
-    Bits( 32 ),
-#elif defined (FO_X64)
     Bits( 64 ),
-#endif
 
     WriteLog( &::WriteLog ), WriteLogF( &::WriteLogF ), WriteLogX( &::WriteLogX )
 {}

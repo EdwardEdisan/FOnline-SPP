@@ -37,8 +37,9 @@ add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
 target_link_libraries(ClientMediaX64 PRIVATE assimp spp_test_encoder vorbisfile)
 add_executable(AngelScriptX64 tests/AngelScriptX64.cpp)
 target_link_libraries(AngelScriptX64 PRIVATE angelscript)
-target_include_directories(Server PRIVATE tests)
-target_include_directories(Utils PRIVATE tests)
+foreach(target Server ClientGL MapperGL ASCompiler)
+    target_include_directories(${target} PRIVATE tests)
+endforeach()
 foreach(tool Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL)
     target_compile_definitions(${tool} PRIVATE SPP_X64_TOOLS)
     target_compile_options(${tool} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4;/diagnostics:column>")
@@ -80,6 +81,9 @@ add_custom_target(stage-x64-server
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/server-test"
         -P "${CMAKE_SOURCE_DIR}/tests/StageServerX64.cmake"
     DEPENDS Server PReloadedDLLs VERBATIM)
+add_custom_target(check-x64-buffers
+    COMMAND Server --CheckBuffers
+    DEPENDS Server VERBATIM)
 add_custom_target(check-x64-tools
     COMMAND ServerPngX64
     COMMAND AngelScriptX64
@@ -91,7 +95,7 @@ add_custom_target(check-x64-tools
         "-DSCRIPTS=${CMAKE_SOURCE_DIR}/PReloaded/Server/scripts"
         "-DOUTPUT=${CMAKE_BINARY_DIR}/script-check"
         -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptsX64.cmake"
-    DEPENDS x64-tools ClientMediaX64 ServerPngX64 VERBATIM)
+    DEPENDS x64-tools check-x64-buffers ClientMediaX64 ServerPngX64 VERBATIM)
 if(SPP_ASAN)
     add_dependencies(check-x64-tools check-asan-unload)
 endif()

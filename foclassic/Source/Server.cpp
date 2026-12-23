@@ -536,13 +536,11 @@ void FOServer::MainLoop()
 
     SyncManager* sync_mngr = SyncManager::GetForCurThread();
     sync_mngr->UnlockAll();
-    #ifdef FO_X64
     const bool smokeTest = CommandLine->IsOption( "SmokeTest" );
     const uint testStart = Timer::FastTick();
     const int seconds = CommandLine->GetInt( "SmokeTest", 1 );
     const uint testDuration = (seconds > 0 && seconds <= 86400 ? seconds : 1) * 1000u;
     uint nextSample = 0;
-    #endif
     while( !FOQuit )
     {
         // Synchronize point
@@ -590,7 +588,6 @@ void FOServer::MainLoop()
 
         // Statistics
         Statistics.Uptime = (Timer::FastTick() - Statistics.ServerStartTick) / 1000;
-        #ifdef FO_X64
         if( smokeTest )
         {
             const uint elapsed = Timer::FastTick() - testStart;
@@ -605,7 +602,6 @@ void FOServer::MainLoop()
                 FOQuit = true;
             }
         }
-        #endif
 
 //		sync_mngr->UnlockAll();
         Thread::Sleep( 100 );
@@ -1208,7 +1204,7 @@ void FOServer::NetIO_Input( bufferevent* bev, void* arg )
     if( cl->IsOffline() )
     {
         evbuffer* input = bufferevent_get_input( bev );
-        uint      read_len = (uint)evbuffer_get_length( input );
+        const size_t read_len = evbuffer_get_length( input );
         if( read_len )
             evbuffer_drain( input, read_len );
         bufferevent_disable( bev, EV_READ );
@@ -1216,11 +1212,11 @@ void FOServer::NetIO_Input( bufferevent* bev, void* arg )
     }
 
     evbuffer* input = bufferevent_get_input( bev );
-    uint      read_len = (uint)evbuffer_get_length( input );
+    const size_t read_len = evbuffer_get_length( input );
     if( read_len )
     {
         cl->Bin.Lock();
-        if( cl->Bin.GetCurPos() + read_len >= GameOpt.FloodSize && !Singleplayer )
+        if( read_len > INT_MAX || (!Singleplayer && cl->Bin.GetCurPos() + read_len >= GameOpt.FloodSize) )
         {
             WriteLogF( _FUNC_, " - Flood.\n" );
             cl->Disconnect();
@@ -1230,12 +1226,17 @@ void FOServer::NetIO_Input( bufferevent* bev, void* arg )
             return;
         }
 
-        cl->Bin.GrowBuf( read_len );
+        if( !cl->Bin.GrowBuf( static_cast<uint>( read_len ) ) )
+        {
+            cl->Bin.Unlock();
+            cl->Shutdown();
+            return;
+        }
         char* data = cl->Bin.GetData();
         uint  pos = cl->Bin.GetEndPos();
-        cl->Bin.SetEndPos( pos + read_len );
+        cl->Bin.SetEndPos( pos + static_cast<uint>( read_len ) );
 
-        if( evbuffer_remove( input, data + pos, read_len ) != (int)read_len )
+        if( evbuffer_remove( input, data + pos, read_len ) != static_cast<int>( read_len ) )
         {
             WriteLogF( _FUNC_, " - Receive fail.\n" );
             cl->Bin.Unlock();
@@ -1272,7 +1273,7 @@ void FOServer::NetIO_Output( bufferevent* bev, void* arg )
     uint               write_len = 0;
     if( !GameOpt.DisableZlibCompression && !cl->DisableZlib )
     {
-        uint to_compr = cl->Bout.GetEndPos();
+        uint to_compr = cl->Bout.GetEndPos() - cl->Bout.GetCurPos();
         if( to_compr > output_buffer_len )
             to_compr = output_buffer_len;
 
@@ -1291,8 +1292,8 @@ void FOServer::NetIO_Output( bufferevent* bev, void* arg )
             return;
         }
 
-        uint compr = cl->Zstrm->next_out - (uint8*)output_buffer;
-        uint real = cl->Zstrm->next_in - (uint8*)cl->Bout.GetCurData();
+        const uint compr = output_buffer_len - cl->Zstrm->avail_out;
+        const uint real = to_compr - cl->Zstrm->avail_in;
         write_len = compr;
         cl->Bout.Cut( real );
         Statistics.DataReal += real;
@@ -1301,7 +1302,7 @@ void FOServer::NetIO_Output( bufferevent* bev, void* arg )
     // Without compressing
     else
     {
-        uint len = cl->Bout.GetEndPos();
+        uint len = cl->Bout.GetEndPos() - cl->Bout.GetCurPos();
         if( len > output_buffer_len )
             len = output_buffer_len;
         memcpy( output_buffer, cl->Bout.GetCurData(), len );
@@ -1425,7 +1426,7 @@ void FOServer::NetIO_Output( Client::NetIOArg* io )
     // Compress
     if( !GameOpt.DisableZlibCompression && !cl->DisableZlib )
     {
-        uint to_compr = cl->Bout.GetEndPos();
+        uint to_compr = cl->Bout.GetEndPos() - cl->Bout.GetCurPos();
         if( to_compr > WSA_BUF_SIZE )
             to_compr = WSA_BUF_SIZE;
 
@@ -1444,8 +1445,8 @@ void FOServer::NetIO_Output( Client::NetIOArg* io )
             return;
         }
 
-        uint compr = (uint)( (size_t)cl->Zstrm->next_out - (size_t)io->Buffer.buf );
-        uint real = (uint)( (size_t)cl->Zstrm->next_in - (size_t)cl->Bout.GetCurData() );
+        const uint compr = WSA_BUF_SIZE - cl->Zstrm->avail_out;
+        const uint real = to_compr - cl->Zstrm->avail_in;
         io->Buffer.len = compr;
         cl->Bout.Cut( real );
         Statistics.DataReal += real;
@@ -1454,7 +1455,7 @@ void FOServer::NetIO_Output( Client::NetIOArg* io )
     // Without compressing
     else
     {
-        uint len = cl->Bout.GetEndPos();
+        uint len = cl->Bout.GetEndPos() - cl->Bout.GetCurPos();
         if( len > WSA_BUF_SIZE )
             len = WSA_BUF_SIZE;
         memcpy( io->Buffer.buf, cl->Bout.GetCurData(), len );
@@ -3719,11 +3720,7 @@ bool FOServer::InitReal()
     sockaddr_in sin;
     sin.sin_family = AF_INET;
     sin.sin_port = htons( port );
-    #ifdef FO_X64
     sin.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
-    #else
-    sin.sin_addr.s_addr = INADDR_ANY;
-    #endif
 
     if( bind( ListenSock, (sockaddr*)&sin, sizeof(sin) ) == SOCKET_ERROR )
     {

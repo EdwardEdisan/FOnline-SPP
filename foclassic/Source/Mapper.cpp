@@ -19,6 +19,7 @@
 #include "Keyboard.h"
 #include "Log.h"
 #include "Mapper.h"
+#include "MapperABI64.h"
 #include "MsgStr.h"
 #include "Random.h"
 #include "ResourceManager.h"

@@ -45,15 +45,10 @@
 #endif
 
 // Detect CPU
-#if (defined (FO_MSVC) && defined (_M_IX86) ) || (defined (FO_GCC) && !defined (__LP64__) )
-# define FO_X86
-#elif (defined (FO_MSVC) && defined (_M_X64) ) || (defined (FO_GCC) && defined (__LP64__) )
+#if (defined(FO_MSVC) && defined(_M_X64) && !defined(_M_ARM64EC)) || (defined(FO_GCC) && defined(__x86_64__))
 # define FO_X64
-# if !defined(SPP_X64_TOOLS)
-#  error "X64 is currently enabled only for SPP tools."
-# endif
 #else
-# error "Unknown CPU."
+# error "SPP extensions require an x86-64 target."
 #endif
 
 // Detect target
@@ -614,7 +609,7 @@ EXPORT_UNINITIALIZED GameOptionsExt* FOClassicExt;
 
 struct Mutex
 {
-    #if defined(FO_X64) && defined(FO_WINDOWS)
+    #ifdef FO_WINDOWS
     const uint64 Locker1[5];   // Win64 CRITICAL_SECTION, 40 bytes aligned to 8
     #else
     const int Locker1[6];      // Windows - CRITICAL_SECTION (Locker1), Linux - pthread_mutex_t (Locker1)
@@ -781,6 +776,9 @@ struct ProtoItem
     const uint   Car_FuelConsumption;
     const uint   Car_Entrance;
     const uint   Car_MovementType;
+    #ifdef __MAPPER
+    const char*  CollectionName;
+    #endif
 
     bool IsItem()      const { return Type != ITEM_TYPE_GENERIC && Type != ITEM_TYPE_WALL && Type != ITEM_TYPE_GRID; }
     bool IsGeneric()   const { return Type == ITEM_TYPE_GENERIC; }
@@ -1024,7 +1022,7 @@ struct Item
     uint   GetInfo()     const { return Proto->ProtoId * 100 + Data.Info; }
     uint   GetPicMap()   const { return Data.PicMapHash ? Data.PicMapHash : Proto->PicMap; }
     uint   GetPicInv()   const { return Data.PicInvHash ? Data.PicInvHash : Proto->PicInv; }
-    uint8  GetType()     const { return Proto->Type; }
+    uint8  GetType()     const { return static_cast<uint8>( Proto->Type ); }
     bool   IsStackable() const { return Proto->Stackable; }
 
     bool IsPassed()           const { return FLAG( Data.Flags, ITEM_FLAG_NO_BLOCK ) && FLAG( Data.Flags, ITEM_FLAG_SHOOT_THRU ); }
@@ -1491,6 +1489,17 @@ struct MapObject
             uint8  ToDir;
         } const MScenery;
     };
+
+    #ifdef __MAPPER
+    struct _RunTime
+    {
+        ProtoMap*  FromMap;
+        const uint MapObjId;
+        const char PicMapName[64];
+        const char PicInvName[64];
+        const long RefCounter;
+    } const RunTime;
+    #endif
 };
 
 struct MapEntire
@@ -1864,7 +1873,7 @@ inline int GetDirection( int x1, int y1, int x2, int y2 )
     }
     else
     {
-        float dir = 180.0f + RAD2DEG * atan2( (float)(x2 - x1), (float)(y2 - y1) );
+        float dir = static_cast<float>( 180.0f + RAD2DEG * atan2( (float)(x2 - x1), (float)(y2 - y1) ) );
 
         if( dir >= 22.5f  && dir <  67.5f )
         {
@@ -1954,16 +1963,11 @@ inline void static_asserts()
     #else
     STATIC_ASSERT( sizeof(string) == 28 );
     #endif
-    #if defined (FO_X86)
-    STATIC_ASSERT( sizeof(size_t) == 4 );
-    STATIC_ASSERT( sizeof(void*) == 4 );
-    #elif defined (FO_X64)
     STATIC_ASSERT( sizeof(size_t) == 8 );
     #ifdef FO_WINDOWS
     STATIC_ASSERT( sizeof(Mutex) == 64 );
     #endif
     STATIC_ASSERT( sizeof(void*) == 8 );
-    #endif
     STATIC_ASSERT( sizeof(size_t) == sizeof(void*) );
 }
 

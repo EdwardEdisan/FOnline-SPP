@@ -2247,8 +2247,10 @@ AnyFrames* SpriteManager::LoadAnimationArt( const char* fname, int path_type, in
     char* delim = Str::Substring( file_name, "$" );
     if( delim )
     {
-        const char* ext = FileManager::GetExtension( file_name ) - 1;
-        uint        len = (uint)( (size_t)ext - (size_t)delim );
+        const char* ext = FileManager::GetExtension( delim );
+        if( !ext )
+            return NULL;
+        const size_t len = static_cast<size_t>( ext - delim - 1 );
 
         for( uint i = 1; i < len; i++ )
         {
@@ -2292,7 +2294,7 @@ AnyFrames* SpriteManager::LoadAnimationArt( const char* fname, int path_type, in
             }
         }
 
-        Str::EraseInterval( delim, len );
+        Str::EraseInterval( delim, static_cast<int>( len ) );
     }
     if( !file_name[0] )
         return NULL;
@@ -2575,8 +2577,10 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
     if( delim )
     {
         // Format: fileName$[1,100,0,0][2,0,0,100]animName.spr
-        const char* ext = FileManager::GetExtension( file_name ) - 1;
-        uint        len = (uint)( (size_t)ext - (size_t)delim );
+        const char* ext = FileManager::GetExtension( delim );
+        if( !ext )
+            return NULL;
+        const size_t len = static_cast<size_t>( ext - delim - 1 );
         if( len > 1 )
         {
             memcpy( seq_name, delim + 1, len - 1 );
@@ -2619,7 +2623,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
                 rgb_beg = Str::Substring( seq_name, "[" );
             }
         }
-        Str::EraseInterval( delim, len );
+        Str::EraseInterval( delim, static_cast<int>( len ) );
     }
     if( !file_name[0] )
         return NULL;
@@ -3378,8 +3382,10 @@ AnyFrames* SpriteManager::LoadAnimationBam( const char* fname, int path_type )
     if( delim )
     {
         // Format: fileName$5-6.spr
-        const char* ext = FileManager::GetExtension( file_name ) - 1;
-        uint        len = (uint)( (size_t)ext - (size_t)delim );
+        const char* ext = FileManager::GetExtension( delim );
+        if( !ext )
+            return NULL;
+        const size_t len = static_cast<size_t>( ext - delim - 1 );
         if( len > 1 )
         {
             char params[MAX_FOPATH];
@@ -3395,7 +3401,7 @@ AnyFrames* SpriteManager::LoadAnimationBam( const char* fname, int path_type )
                     specific_frame = -1;
             }
         }
-        Str::EraseInterval( delim, len );
+        Str::EraseInterval( delim, static_cast<int>( len ) );
     }
     if( !file_name[0] )
         return NULL;

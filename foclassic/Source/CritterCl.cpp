@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include "CritterCl.h"
+#include "ClientABI64.h"
 #include "CritterType.h"
 #include "GameOptions.h"
 #include "ItemManager.h"

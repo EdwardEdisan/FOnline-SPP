@@ -4,27 +4,14 @@
 #pragma warning(disable: 4005)
 #include "../../scripts/_mapper_defines.fos"
 
-struct MapObjectEx : MapObject
-{
-	struct _RunTime
-	{
-		ProtoMap* FromMap;
-		uint MapObjId;
-		char PicMapName[64];
-		char PicInvName[64];
-		long RefCounter;
-	} RunTime;
-};
-
 CritterCl* GetCritterCl(MapObject& mobj)
 {
-	MapObjectEx& mobj_= (MapObjectEx&)(mobj);
-	if(mobj_.MapObjType!=MAP_OBJECT_CRITTER) return NULL;
-	Field* field=GetField(mobj_.MapX,mobj_.MapY);
+	if(mobj.MapObjType!=MAP_OBJECT_CRITTER) return NULL;
+	Field* field=GetField(mobj.MapX,mobj.MapY);
 	if(!field) return NULL;
-	if(field->Crit && mobj_.RunTime.MapObjId==field->Crit->Id) return const_cast<CritterCl*>(field->Crit);
+	if(field->Crit && mobj.RunTime.MapObjId==field->Crit->Id) return const_cast<CritterCl*>(field->Crit);
 	else for(CrClVecIt it=field->DeadCrits.begin(),end=field->DeadCrits.end();it!=end;++it)
-		if(mobj_.RunTime.MapObjId==(*it)->Id) return *it;
+		if(mobj.RunTime.MapObjId==(*it)->Id) return *it;
 
 	return NULL;
 }
@@ -47,11 +34,7 @@ EXPORT void MapObject_CritterCl_SetBaseType(MapObject& mobj, uint crtype)
 {
 	CritterCl* cr=GetCritterCl(mobj);
 	if(!cr) return;
-#ifdef FO_GCC
-	*((uint*)(&cr->BaseType))=crtype;
-#else
-	(uint)(cr->BaseType)=crtype;
-#endif
+    const_cast<uint&>(cr->BaseType) = crtype;
 	// todo: alias ctype
 }
 
@@ -64,7 +47,7 @@ EXPORT uint MapObject_CritterCl_GetBaseType(MapObject& mobj)
 }
 
 extern void RegisterAngelScriptExtensions();
-FOCLASSIC_EXTENSION_ENTRY(compiler)
+FOCLASSIC_EXTENSION_ENTRY(compiler [[maybe_unused]])
 {
 	RegisterAngelScriptExtensions();
 }

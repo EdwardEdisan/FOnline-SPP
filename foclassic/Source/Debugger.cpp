@@ -270,14 +270,13 @@ const char* Debugger::GetMemoryStatistics()
 }
 
 // Memory tracing
-#if defined(FO_WINDOWS) && defined(FO_X64)
+#ifdef FO_WINDOWS
 #include <psapi.h>
 #pragma comment(lib, "psapi.lib")
 
-// Win64 uses process counters instead of installing IA32 allocator hooks.
+// Win64 process counters are sampled on demand.
 void Debugger::StartTraceMemory()
 {
-    // Counters are sampled on demand.
 }
 
 string Debugger::GetTraceMemory()
@@ -326,256 +325,6 @@ static uint                       MemoryAllocRecursion;
         }                                               \
     }
 
-#ifdef FO_WINDOWS
-// Stack
-# pragma warning( disable : 4748 )
-# include <DbgHelp.h>
-# include "FileManager.h"
-
-// Hooks
-# include "NCodeHookInstantiation.h"
-
-static HANDLE        ProcessHandle;
-static NCodeHookIA32 CodeHooker;
-
-bool PatchWindowsAlloc();
-void PatchWindowsDealloc();
-
-StackInfo* GetStackInfo( HANDLE heap )
-{
-    void*  blocks[63];
-    ULONG  hash;
-    USHORT frames = CaptureStackBackTrace( 2, 60, (void**)blocks, &hash );
-
-    auto   it = StackHashStackInfo.find( (size_t)hash );
-    if( it != StackHashStackInfo.end() )
-        return (*it).second;
-
-    string str;
-    str.reserve( 16384 );
-
-    # define STACKWALK_MAX_NAMELEN    (2048)
-    char         symbol_buffer[sizeof(SYMBOL_INFO) + STACKWALK_MAX_NAMELEN];
-    SYMBOL_INFO* symbol = (SYMBOL_INFO*)symbol_buffer;
-    memset( symbol, 0, sizeof(SYMBOL_INFO) + STACKWALK_MAX_NAMELEN );
-    symbol->SizeOfStruct = sizeof(SYMBOL_INFO);
-    symbol->MaxNameLen = STACKWALK_MAX_NAMELEN;
-
-    for( int frame_num = 0; frame_num < (int)frames - 1; frame_num++ )
-    {
-        DWORD64 offset = (DWORD64)blocks[frame_num];
-        if( !offset )
-            continue;
-
-        struct
-        {
-            CHAR    name[STACKWALK_MAX_NAMELEN];
-            CHAR    undName[STACKWALK_MAX_NAMELEN];
-            CHAR    undFullName[STACKWALK_MAX_NAMELEN];
-            DWORD64 offsetFromSmybol;
-            DWORD   offsetFromLine;
-            DWORD   lineNumber;
-            CHAR    lineFileName[STACKWALK_MAX_NAMELEN];
-            CHAR    moduleName[STACKWALK_MAX_NAMELEN];
-            DWORD64 baseOfImage;
-            CHAR    loadedImageName[STACKWALK_MAX_NAMELEN];
-        } callstack;
-        memzero( &callstack, sizeof(callstack) );
-
-        if( SymFromAddr( ProcessHandle, offset, &callstack.offsetFromSmybol, symbol ) )
-        {
-            strncpy_s( callstack.name, symbol->Name, STACKWALK_MAX_NAMELEN - 1 );
-            callstack.name[STACKWALK_MAX_NAMELEN - 1] = 0;
-            UnDecorateSymbolName( symbol->Name, callstack.undName, STACKWALK_MAX_NAMELEN, UNDNAME_NAME_ONLY );
-            UnDecorateSymbolName( symbol->Name, callstack.undFullName, STACKWALK_MAX_NAMELEN, UNDNAME_COMPLETE );
-        }
-
-        IMAGEHLP_LINE64 line;
-        memset( &line, 0, sizeof(line) );
-        line.SizeOfStruct = sizeof(line);
-        if( SymGetLineFromAddr64( ProcessHandle, offset, &callstack.offsetFromLine, &line ) )
-        {
-            callstack.lineNumber = line.LineNumber;
-            strcpy( callstack.lineFileName, line.FileName );
-            FileManager::ExtractFileName( callstack.lineFileName, callstack.lineFileName );
-        }
-
-        IMAGEHLP_MODULE64 module;
-        memset( &module, 0, sizeof(module) );
-        module.SizeOfStruct = sizeof(module);
-        if( SymGetModuleInfo64( ProcessHandle, offset, &module ) )
-        {
-            strcpy( callstack.moduleName, module.ModuleName );
-            callstack.baseOfImage = module.BaseOfImage;
-            strcpy( callstack.loadedImageName, module.LoadedImageName );
-        }
-
-        if( callstack.name[0] == 0 )
-            strcpy( callstack.name, "(function-name not available)" );
-        if( callstack.undName[0] != 0 )
-            strcpy( callstack.name, callstack.undName );
-        if( callstack.undFullName[0] != 0 )
-            strcpy( callstack.name, callstack.undFullName );
-        if( callstack.moduleName[0] == 0 )
-            strcpy( callstack.moduleName, "???" );
-
-        char buf[64];
-        str += "\t";
-        str += callstack.moduleName;
-        str += ", ";
-        str += callstack.name;
-        str += " + ";
-        str += _itoa( (int)callstack.offsetFromSmybol, buf, 10 );
-        if( callstack.lineFileName[0] )
-        {
-            str += ", ";
-            str += callstack.lineFileName;
-            str += " (";
-            str += _itoa( callstack.lineNumber, buf, 10 );
-            str += ")\n";
-        }
-        else
-        {
-            str += "\n";
-        }
-    }
-    str += "\n";
-
-    StackInfo* si = new StackInfo();
-    si->Hash = hash;
-    si->Name = _strdup( str.c_str() );
-    si->Heap = (size_t)heap;
-    si->Chunks = 0;
-    si->Size = 0;
-    StackHashStackInfo.insert( PAIR( (size_t)hash, si ) );
-    return si;
-}
-
-template<class T>
-class Patch
-{
-public:
-    Patch<T>() : Call( NULL ), PatchFunc( NULL ) {}
-    ~Patch<T>() { Uninstall(); }
-    bool Install( void* orig, void* patch )
-    {
-        if( orig && patch )
-            Call = CodeHooker.createHook( (T)orig, (T)patch );
-        PatchFunc = (T)patch;
-        return Call != NULL;
-    }
-    void Uninstall()
-    {
-        if( PatchFunc )
-            CodeHooker.removeHook( PatchFunc );
-        PatchFunc = NULL;
-        Call = NULL;
-    }
-    T Call;
-    T PatchFunc;
-};
-
-# define DECLARE_PATCH( ret, name, args )   \
-    Patch<decltype(& name)> Patch_ ## name; \
-    ret WINAPI Hooked_ ## name ## args
-# define INSTALL_PATCH( name )                                                               \
-    if( !Patch_ ## name.Install( GetProcAddress( hkernel32, # name ), &(Hooked_ ## name) ) ) \
-        return false
-# define UNINSTALL_PATCH( name ) \
-    Patch_ ## name.Uninstall()
-
-DECLARE_PATCH( HANDLE, HeapCreate, (DWORD flOptions, SIZE_T dwInitialSize, SIZE_T dwMaximumSize) )
-{
-    return Patch_HeapCreate.Call( flOptions, dwInitialSize, dwMaximumSize );
-}
-
-DECLARE_PATCH( BOOL, HeapDestroy, (HANDLE hHeap) )
-{
-    return Patch_HeapDestroy.Call( hHeap );
-}
-
-DECLARE_PATCH( LPVOID, HeapAlloc, (HANDLE hHeap, DWORD dwFlags, DWORD_PTR dwBytes) )
-{
-    if( MemoryTrace )
-    {
-        SCOPE_LOCK( MemoryAllocLocker );
-        MemoryAllocRecursion++;
-        void* ptr = Patch_HeapAlloc.Call( hHeap, dwFlags | HEAP_NO_SERIALIZE, dwBytes );
-        MemoryAllocRecursion--;
-        if( !MemoryAllocRecursion )
-        {
-            MemoryAllocRecursion++;
-            ALLOCATE_PTR( ptr, dwBytes, hHeap );
-            MemoryAllocRecursion--;
-        }
-        return ptr;
-    }
-    return Patch_HeapAlloc.Call( hHeap, dwFlags, dwBytes );
-}
-
-DECLARE_PATCH( LPVOID, HeapReAlloc, (HANDLE hHeap, DWORD dwFlags, LPVOID lpMem, SIZE_T dwBytes) )
-{
-    if( MemoryTrace )
-    {
-        SCOPE_LOCK( MemoryAllocLocker );
-        MemoryAllocRecursion++;
-        void* ptr = Patch_HeapReAlloc.Call( hHeap, dwFlags | HEAP_NO_SERIALIZE, lpMem, dwBytes );
-        MemoryAllocRecursion--;
-        if( !MemoryAllocRecursion )
-        {
-            MemoryAllocRecursion++;
-            DEALLOCATE_PTR( lpMem );
-            ALLOCATE_PTR( ptr, dwBytes, hHeap );
-            MemoryAllocRecursion--;
-        }
-        return ptr;
-    }
-    return Patch_HeapReAlloc.Call( hHeap, dwFlags, lpMem, dwBytes );
-}
-
-DECLARE_PATCH( BOOL, HeapFree, (HANDLE hHeap, DWORD dwFlags, LPVOID lpMem) )
-{
-    if( MemoryTrace )
-    {
-        SCOPE_LOCK( MemoryAllocLocker );
-        MemoryAllocRecursion++;
-        BOOL result = Patch_HeapFree.Call( hHeap, dwFlags | HEAP_NO_SERIALIZE, lpMem );
-        MemoryAllocRecursion--;
-        if( !MemoryAllocRecursion )
-        {
-            MemoryAllocRecursion++;
-            DEALLOCATE_PTR( lpMem );
-            MemoryAllocRecursion--;
-        }
-        return result;
-    }
-    return Patch_HeapFree.Call( hHeap, dwFlags, lpMem );
-}
-
-bool PatchWindowsAlloc()
-{
-    HMODULE hkernel32 = GetModuleHandle( "kernel32" );
-    if( !hkernel32 )
-        return false;
-    INSTALL_PATCH( HeapCreate );
-    INSTALL_PATCH( HeapDestroy );
-    INSTALL_PATCH( HeapAlloc );
-    INSTALL_PATCH( HeapReAlloc );
-    INSTALL_PATCH( HeapFree );
-    return true;
-}
-
-void PatchWindowsDealloc()
-{
-    UNINSTALL_PATCH( HeapCreate );
-    UNINSTALL_PATCH( HeapDestroy );
-    UNINSTALL_PATCH( HeapAlloc );
-    UNINSTALL_PATCH( HeapReAlloc );
-    UNINSTALL_PATCH( HeapFree );
-}
-
-#else
-
 StackInfo* GetStackInfo( const void* caller )
 {
     auto it = StackHashStackInfo.find( (size_t)caller );
@@ -586,7 +335,7 @@ StackInfo* GetStackInfo( const void* caller )
     str.reserve( 16384 );
 
     char buf[64];
-    sprintf( buf, "\t0x%08X\n\n", (size_t)caller );
+    sprintf( buf, "\t%p\n\n", caller );
     str += buf;
 
     StackInfo* si = new StackInfo();
@@ -599,7 +348,6 @@ StackInfo* GetStackInfo( const void* caller )
     return si;
 }
 
-#endif
 
 #ifdef FO_LINUX
 
@@ -652,16 +400,6 @@ void free_hook( void* ptr, const void* caller )
 
 void Debugger::StartTraceMemory()
 {
-    #ifdef FO_WINDOWS
-    // Stack symbols unnaming
-    ProcessHandle = OpenProcess( PROCESS_ALL_ACCESS, FALSE, GetCurrentProcessId() );
-    SymInitialize( ProcessHandle, NULL, TRUE );
-    SymSetOptions( SYMOPT_LOAD_LINES | SYMOPT_FAIL_CRITICAL_ERRORS );
-
-    // Allocators
-    PatchWindowsAlloc();
-    #endif
-
     #ifdef FO_LINUX
     __malloc_hook = malloc_hook;
     __realloc_hook = realloc_hook;

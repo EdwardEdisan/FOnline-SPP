@@ -1,5 +1,31 @@
 #include <angelscript.h>
 #include <cstdio>
+#include <cstring>
+#include "ScriptABI64.h"
+
+extern "C" asQWORD CallX64(const asQWORD*, const asQWORD*, int, asQWORD);
+extern "C" asQWORD GetReturnedDouble();
+
+static double MixedArgs(asQWORD id, float a, const int* p, double b, asQWORD tail)
+{
+    return id == 0x100000007ULL && tail == 0x200000003ULL ? a + *p + b : 0.0;
+}
+
+static bool CheckNativeSlots()
+{
+    // Same register slots as Script::RunPrepared, plus one stack argument.
+    const int value = 5;
+    const float a = 1.25f;
+    const double b = 2.5;
+    asQWORD slots[5] = { 0x100000007ULL, 0, reinterpret_cast<asPWORD>(&value), 0, 0x200000003ULL };
+    std::memcpy(&slots[1], &a, sizeof(a));
+    std::memcpy(&slots[3], &b, sizeof(b));
+    CallX64(slots, slots, static_cast<int>(sizeof(slots)), reinterpret_cast<asPWORD>(&MixedArgs));
+    const asQWORD bits = GetReturnedDouble();
+    double result;
+    std::memcpy(&result, &bits, sizeof(result));
+    return result == 8.75;
+}
 
 static asQWORD Add(asQWORD a, asQWORD b)
 {
@@ -9,6 +35,11 @@ static asQWORD Add(asQWORD a, asQWORD b)
 int main()
 {
     static_assert(sizeof(void*) == 8);
+    if (!CheckNativeSlots())
+    {
+        std::puts("Win64 mixed native arguments failed");
+        return 3;
+    }
     auto* engine = asCreateScriptEngine(ANGELSCRIPT_VERSION);
     if (!engine)
         return 1;

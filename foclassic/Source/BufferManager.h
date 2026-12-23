@@ -38,7 +38,7 @@ public:
     void Push( const char* buf, const char* mask, uint len );
     void Pop( char* buf, uint len );
     void Cut( uint len );
-    void GrowBuf( uint len );
+    [[nodiscard]] bool GrowBuf( uint len );
 
     char* GetData()             { return bufData; }
     char* GetCurData()          { return bufData + bufReadPos; }
@@ -53,7 +53,7 @@ public:
     }
     bool IsError() const               { return isError; }
     bool IsEmpty() const               { return bufReadPos >= bufEndPos; }
-    bool IsHaveSize( uint size ) const { return bufReadPos + size <= bufEndPos; }
+    bool IsHaveSize( size_t size ) const { return bufReadPos <= bufEndPos && size <= bufEndPos - bufReadPos; }
 
     #if defined (FOCLASSIC_CLIENT)
     bool NeedProcessRaw();

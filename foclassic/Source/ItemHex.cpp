@@ -5,14 +5,7 @@
 #include "ResourceManager.h"
 #include "Timer.h"
 
-#ifdef FO_X64
-static_assert( offsetof(Item, IsNotValid) == 154, "Item ABI changed" );
-#ifdef FOCLASSIC_CLIENT
-static_assert( offsetof(Item, Lexems) == 160, "Client Item ABI changed" );
-#else
-static_assert( sizeof(Item) == 160, "Mapper Item ABI changed" );
-#endif
-#endif
+#include "ItemABI64.h"
 
 AnyFrames* ItemHex::DefaultAnim = NULL;
 

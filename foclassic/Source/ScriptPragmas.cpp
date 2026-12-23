@@ -41,10 +41,7 @@ namespace Script
             return NULL;
         *last_dot = 0;
 
-        # if defined (FO_X64)
-        // Add '64' appendix
         strcat( dll_name_, "64" );
-        # endif
 
         // DLL extension
         # ifdef FO_WINDOWS

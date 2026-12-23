@@ -6,6 +6,29 @@
 #include "Log.h"
 #include "Random.h"
 
+#include <cstring>
+#include <type_traits>
+
+namespace
+{
+    // Packet fields may start at any byte offset. Preserve native byte order.
+    template<typename T>
+    T LoadField( const char* src )
+    {
+        static_assert( std::is_integral_v<T> );
+        T value;
+        std::memcpy( &value, src, sizeof(value) );
+        return value;
+    }
+
+    template<typename T>
+    void StoreField( char* dest, T value )
+    {
+        static_assert( std::is_integral_v<T> );
+        std::memcpy( dest, &value, sizeof(value) );
+    }
+}
+
 #define NET_BUFFER_SIZE    (2048)
 
 BufferManager::BufferManager()
@@ -118,36 +141,45 @@ void BufferManager::LockReset()
     Unlock();
 }
 
-void BufferManager::GrowBuf( uint len )
+bool BufferManager::GrowBuf( uint len )
 {
-    if( bufEndPos + len < bufLen )
-        return;
-    MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)bufLen );
-    while( bufEndPos + len >= bufLen )
-        bufLen <<= 1;
-    MEMORY_PROCESS( MEMORY_NET_BUFFER, bufLen );
-    char* new_buf = new char[bufLen];
+    if( isError )
+        return false;
+    // Keep one spare byte and validate the sum before narrowing to the 32-bit cursor.
+    const size_t required = static_cast<size_t>( bufEndPos ) + len + 1;
+    if( required > UINT_MAX || bufEndPos > bufLen )
+    {
+        isError = true;
+        return false;
+    }
+    if( required <= bufLen )
+        return true;
+
+    size_t capacity = bufLen ? bufLen : 1;
+    while( capacity < required )
+        capacity *= 2;
+    const uint new_len = static_cast<uint>( MIN( capacity, UINT_MAX ) );
+    char* new_buf = new char[new_len];
     memcpy( new_buf, bufData, bufEndPos );
     SAFEDELA( bufData );
+    MEMORY_PROCESS( MEMORY_NET_BUFFER, new_len - bufLen );
+    bufLen = new_len;
     bufData = new_buf;
+    return true;
 }
 
 void BufferManager::Push( const char* buf, uint len, bool no_crypt /* = false */ )
 {
-    if( isError || !len )
+    if( !len || !GrowBuf( len ) )
         return;
-    if( bufEndPos + len >= bufLen )
-        GrowBuf( len );
     CopyBuf( buf, bufData + bufEndPos, NULL, no_crypt ? 0 : EncryptKey( len ), len );
     bufEndPos += len;
 }
 
 void BufferManager::Push( const char* buf, const char* mask, uint len )
 {
-    if( isError || !len || !mask )
+    if( !len || !mask || !GrowBuf( len ) )
         return;
-    if( bufEndPos + len >= bufLen )
-        GrowBuf( len );
     CopyBuf( buf, bufData + bufEndPos, mask, EncryptKey( len ), len );
     bufEndPos += len;
 }
@@ -156,7 +188,7 @@ void BufferManager::Pop( char* buf, uint len )
 {
     if( isError || !len )
         return;
-    if( bufReadPos + len > bufEndPos )
+    if( !IsHaveSize( len ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
@@ -170,15 +202,14 @@ void BufferManager::Cut( uint len )
 {
     if( isError || !len )
         return;
-    if( bufReadPos + len > bufEndPos )
+    if( !IsHaveSize( len ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return;
     }
     char* buf = bufData + bufReadPos;
-    for( uint i = 0; i + bufReadPos + len < bufEndPos; i++ )
-        buf[i] = buf[i + len];
+    std::memmove( buf, buf + len, bufEndPos - bufReadPos - len );
     bufEndPos -= len;
 }
 
@@ -191,7 +222,7 @@ void BufferManager::CopyBuf( const char* from, char* to, const char* mask, uint 
                 *to = static_cast<char>( (*from & *mask) ^ crypt_key );
         else
             for( uint i = 0, j = sizeof(size_t); i < len; i += j, to += j, from += j, mask += j )
-                *(size_t*)to = (*(size_t*)from & *(size_t*)mask) ^ crypt_key;
+                StoreField<size_t>( to, (LoadField<size_t>( from ) & LoadField<size_t>( mask )) ^ crypt_key );
     }
     else
     {
@@ -200,17 +231,15 @@ void BufferManager::CopyBuf( const char* from, char* to, const char* mask, uint 
                 *to = static_cast<char>( *from ^ crypt_key );
         else
             for( uint i = 0, j = sizeof(size_t); i < len; i += j, to += j, from += j )
-                *(size_t*)to = *(size_t*)from ^ crypt_key;
+                StoreField<size_t>( to, LoadField<size_t>( from ) ^ crypt_key );
     }
 }
 
 BufferManager& BufferManager::operator<<( uint i )
 {
-    if( isError )
+    if( !GrowBuf( 4 ) )
         return *this;
-    if( bufEndPos + 4 >= bufLen )
-        GrowBuf( 4 );
-    *(uint*)(bufData + bufEndPos) = i ^ EncryptKey( 4 );
+    StoreField<uint>( bufData + bufEndPos, i ^ EncryptKey( 4 ) );
     bufEndPos += 4;
     return *this;
 }
@@ -219,24 +248,22 @@ BufferManager& BufferManager::operator>>( uint& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 4 > bufEndPos )
+    if( !IsHaveSize( 4 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(uint*)(bufData + bufReadPos) ^ EncryptKey( 4 );
+    i = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 4 );
     bufReadPos += 4;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( int i )
 {
-    if( isError )
+    if( !GrowBuf( 4 ) )
         return *this;
-    if( bufEndPos + 4 >= bufLen )
-        GrowBuf( 4 );
-    *(int*)(bufData + bufEndPos) = i ^ EncryptKey( 4 );
+    StoreField<int>( bufData + bufEndPos, i ^ EncryptKey( 4 ) );
     bufEndPos += 4;
     return *this;
 }
@@ -245,24 +272,22 @@ BufferManager& BufferManager::operator>>( int& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 4 > bufEndPos )
+    if( !IsHaveSize( 4 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(int*)(bufData + bufReadPos) ^ EncryptKey( 4 );
+    i = LoadField<int>( bufData + bufReadPos ) ^ EncryptKey( 4 );
     bufReadPos += 4;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( uint16 i )
 {
-    if( isError )
+    if( !GrowBuf( 2 ) )
         return *this;
-    if( bufEndPos + 2 >= bufLen )
-        GrowBuf( 2 );
-    *(uint16*)(bufData + bufEndPos) = static_cast<uint16>( i ^ EncryptKey( 2 ) );
+    StoreField<uint16>( bufData + bufEndPos, static_cast<uint16>( i ^ EncryptKey( 2 ) ) );
     bufEndPos += 2;
     return *this;
 }
@@ -271,24 +296,22 @@ BufferManager& BufferManager::operator>>( uint16& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 2 > bufEndPos )
+    if( !IsHaveSize( 2 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<uint16>( *(uint16*)(bufData + bufReadPos) ^ EncryptKey( 2 ) );
+    i = static_cast<uint16>( LoadField<uint16>( bufData + bufReadPos ) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( short i )
 {
-    if( isError )
+    if( !GrowBuf( 2 ) )
         return *this;
-    if( bufEndPos + 2 >= bufLen )
-        GrowBuf( 2 );
-    *(short*)(bufData + bufEndPos) = static_cast<short>( i ^ EncryptKey( 2 ) );
+    StoreField<short>( bufData + bufEndPos, static_cast<short>( i ^ EncryptKey( 2 ) ) );
     bufEndPos += 2;
     return *this;
 }
@@ -297,24 +320,22 @@ BufferManager& BufferManager::operator>>( short& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 2 > bufEndPos )
+    if( !IsHaveSize( 2 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<short>( *(short*)(bufData + bufReadPos) ^ EncryptKey( 2 ) );
+    i = static_cast<short>( LoadField<short>( bufData + bufReadPos ) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( uint8 i )
 {
-    if( isError )
+    if( !GrowBuf( 1 ) )
         return *this;
-    if( bufEndPos + 1 >= bufLen )
-        GrowBuf( 1 );
-    *(uint8*)(bufData + bufEndPos) = static_cast<uint8>( i ^ EncryptKey( 1 ) );
+    StoreField<uint8>( bufData + bufEndPos, static_cast<uint8>( i ^ EncryptKey( 1 ) ) );
     bufEndPos += 1;
     return *this;
 }
@@ -323,24 +344,22 @@ BufferManager& BufferManager::operator>>( uint8& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 1 > bufEndPos )
+    if( !IsHaveSize( 1 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<uint8>( *(uint8*)(bufData + bufReadPos) ^ EncryptKey( 1 ) );
+    i = static_cast<uint8>( LoadField<uint8>( bufData + bufReadPos ) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( char i )
 {
-    if( isError )
+    if( !GrowBuf( 1 ) )
         return *this;
-    if( bufEndPos + 1 >= bufLen )
-        GrowBuf( 1 );
-    *(char*)(bufData + bufEndPos) = static_cast<char>( i ^ EncryptKey( 1 ) );
+    StoreField<char>( bufData + bufEndPos, static_cast<char>( i ^ EncryptKey( 1 ) ) );
     bufEndPos += 1;
     return *this;
 }
@@ -349,24 +368,22 @@ BufferManager& BufferManager::operator>>( char& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 1 > bufEndPos )
+    if( !IsHaveSize( 1 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<char>( *(char*)(bufData + bufReadPos) ^ EncryptKey( 1 ) );
+    i = static_cast<char>( LoadField<char>( bufData + bufReadPos ) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
 
 BufferManager& BufferManager::operator<<( bool i )
 {
-    if( isError )
+    if( !GrowBuf( 1 ) )
         return *this;
-    if( bufEndPos + 1 >= bufLen )
-        GrowBuf( 1 );
-    *(uint8*)(bufData + bufEndPos) = (i ? 1 : 0) ^ (EncryptKey( 1 ) & 0xFF);
+    StoreField<uint8>( bufData + bufEndPos, (i ? 1 : 0) ^ (EncryptKey( 1 ) & 0xFF) );
     bufEndPos += 1;
     return *this;
 }
@@ -375,13 +392,13 @@ BufferManager& BufferManager::operator>>( bool& i )
 {
     if( isError )
         return *this;
-    if( bufReadPos + 1 > bufEndPos )
+    if( !IsHaveSize( 1 ) )
     {
         isError = true;
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = ( (*(uint8*)(bufData + bufReadPos) ^ (EncryptKey( 1 ) & 0xFF) ) ? true : false );
+    i = ( (LoadField<uint8>( bufData + bufReadPos ) ^ (EncryptKey( 1 ) & 0xFF) ) ? true : false );
     bufReadPos += 1;
     return *this;
 }
@@ -390,9 +407,9 @@ BufferManager& BufferManager::operator>>( bool& i )
 #if defined (FOCLASSIC_CLIENT)
 bool BufferManager::NeedProcessRaw()
 {
-    if( bufReadPos + sizeof(uint) > bufEndPos )
+    if( !IsHaveSize( sizeof(uint) ) )
         return false;
-    uint msg = *(uint*)(bufData + bufReadPos);
+    uint msg = LoadField<uint>( bufData + bufReadPos );
 
     return msg == NETRAW_HEADER;
 }
@@ -401,9 +418,9 @@ bool BufferManager::NeedProcessRaw()
 #if (defined (FOCLASSIC_SERVER) ) || (defined (FOCLASSIC_CLIENT) )
 bool BufferManager::NeedProcess()
 {
-    if( bufReadPos + sizeof(uint) > bufEndPos )
+    if( !IsHaveSize( sizeof(uint) ) )
         return false;
-    uint msg = *(uint*)(bufData + bufReadPos) ^ EncryptKey( 0 );
+    uint msg = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 0 );
 
     // Known size
     switch( msg )
@@ -411,147 +428,147 @@ bool BufferManager::NeedProcess()
         case 0xFFFFFFFF:
             return true;                                                             // Ping
         case NETMSG_LOGIN:
-            return NETMSG_LOGIN_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_LOGIN_SIZE );
         case NETMSG_LOGIN_SUCCESS:
-            return NETMSG_LOGIN_SUCCESS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_LOGIN_SUCCESS_SIZE );
         case NETMSG_REGISTER_SUCCESS:
-            return NETMSG_REGISTER_SUCCESS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_REGISTER_SUCCESS_SIZE );
         case NETMSG_PING:
-            return NETMSG_PING_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PING_SIZE );
         case NETMSG_REMOVE_CRITTER:
-            return NETMSG_REMOVE_CRITTER_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_REMOVE_CRITTER_SIZE );
         case NETMSG_MSG:
-            return NETMSG_MSG_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_MSG_SIZE );
         case NETMSG_MAP_TEXT_MSG:
-            return NETMSG_MAP_TEXT_MSG_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_MAP_TEXT_MSG_SIZE );
         case NETMSG_DIR:
-            return NETMSG_DIR_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_DIR_SIZE );
         case NETMSG_CRITTER_DIR:
-            return NETMSG_CRITTER_DIR_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_DIR_SIZE );
         case NETMSG_SEND_MOVE_WALK:
-            return NETMSG_SEND_MOVE_WALK_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_MOVE_WALK_SIZE );
         case NETMSG_SEND_MOVE_RUN:
-            return NETMSG_SEND_MOVE_RUN_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_MOVE_RUN_SIZE );
         case NETMSG_CRITTER_MOVE:
-            return NETMSG_CRITTER_MOVE_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_MOVE_SIZE );
         case NETMSG_CRITTER_XY:
-            return NETMSG_CRITTER_XY_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_XY_SIZE );
         case NETMSG_ALL_PARAMS:
-            return NETMSG_ALL_PARAMS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_ALL_PARAMS_SIZE );
         case NETMSG_PARAM:
-            return NETMSG_PARAM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PARAM_SIZE );
         case NETMSG_CRITTER_PARAM:
-            return NETMSG_CRITTER_PARAM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_PARAM_SIZE );
         case NETMSG_SEND_CRAFT:
-            return NETMSG_SEND_CRAFT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_CRAFT_SIZE );
         case NETMSG_CRAFT_RESULT:
-            return NETMSG_CRAFT_RESULT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRAFT_RESULT_SIZE );
         case NETMSG_CLEAR_ITEMS:
-            return NETMSG_CLEAR_ITEMS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CLEAR_ITEMS_SIZE );
         case NETMSG_ADD_ITEM:
-            return NETMSG_ADD_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_ADD_ITEM_SIZE );
         case NETMSG_REMOVE_ITEM:
-            return NETMSG_REMOVE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_REMOVE_ITEM_SIZE );
         case NETMSG_SEND_SORT_VALUE_ITEM:
-            return NETMSG_SEND_SORT_VALUE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_SORT_VALUE_ITEM_SIZE );
         case NETMSG_ADD_ITEM_ON_MAP:
-            return NETMSG_ADD_ITEM_ON_MAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_ADD_ITEM_ON_MAP_SIZE );
         case NETMSG_CHANGE_ITEM_ON_MAP:
-            return NETMSG_CHANGE_ITEM_ON_MAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CHANGE_ITEM_ON_MAP_SIZE );
         case NETMSG_ERASE_ITEM_FROM_MAP:
-            return NETMSG_ERASE_ITEM_FROM_MAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_ERASE_ITEM_FROM_MAP_SIZE );
         case NETMSG_ANIMATE_ITEM:
-            return NETMSG_ANIMATE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_ANIMATE_ITEM_SIZE );
         case NETMSG_SEND_RATE_ITEM:
-            return NETMSG_SEND_RATE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_RATE_ITEM_SIZE );
         case NETMSG_SEND_CHANGE_ITEM:
-            return NETMSG_SEND_CHANGE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_CHANGE_ITEM_SIZE );
         case NETMSG_SEND_PICK_ITEM:
-            return NETMSG_SEND_PICK_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_PICK_ITEM_SIZE );
         case NETMSG_SEND_ITEM_CONT:
-            return NETMSG_SEND_ITEM_CONT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_ITEM_CONT_SIZE );
         case NETMSG_SEND_USE_ITEM:
-            return NETMSG_SEND_USE_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_USE_ITEM_SIZE );
         case NETMSG_SEND_USE_SKILL:
-            return NETMSG_SEND_USE_SKILL_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_USE_SKILL_SIZE );
         case NETMSG_SEND_PICK_CRITTER:
-            return NETMSG_SEND_PICK_CRITTER_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_PICK_CRITTER_SIZE );
         case NETMSG_SOME_ITEM:
-            return NETMSG_SOME_ITEM_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SOME_ITEM_SIZE );
         case NETMSG_CRITTER_ACTION:
-            return NETMSG_CRITTER_ACTION_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_ACTION_SIZE );
         case NETMSG_CRITTER_KNOCKOUT:
-            return NETMSG_CRITTER_KNOCKOUT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_KNOCKOUT_SIZE );
         case NETMSG_CRITTER_ITEM_DATA:
-            return NETMSG_CRITTER_ITEM_DATA_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_ITEM_DATA_SIZE );
         case NETMSG_CRITTER_ANIMATE:
-            return NETMSG_CRITTER_ANIMATE_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_ANIMATE_SIZE );
         case NETMSG_CRITTER_SET_ANIMS:
-            return NETMSG_CRITTER_SET_ANIMS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_CRITTER_SET_ANIMS_SIZE );
         case NETMSG_EFFECT:
-            return NETMSG_EFFECT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_EFFECT_SIZE );
         case NETMSG_FLY_EFFECT:
-            return NETMSG_FLY_EFFECT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_FLY_EFFECT_SIZE );
         case NETMSG_PLAY_SOUND:
-            return NETMSG_PLAY_SOUND_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PLAY_SOUND_SIZE );
         case NETMSG_PLAY_SOUND_TYPE:
-            return NETMSG_PLAY_SOUND_TYPE_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PLAY_SOUND_TYPE_SIZE );
         case NETMSG_SEND_KARMA_VOTING:
-            return NETMSG_SEND_KARMA_VOTING_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_KARMA_VOTING_SIZE );
         case NETMSG_SEND_TALK_NPC:
-            return NETMSG_SEND_TALK_NPC_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_TALK_NPC_SIZE );
         case NETMSG_SEND_SAY_NPC:
-            return NETMSG_SEND_SAY_NPC_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_SAY_NPC_SIZE );
         case NETMSG_PLAYERS_BARTER:
-            return NETMSG_PLAYERS_BARTER_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PLAYERS_BARTER_SIZE );
         case NETMSG_PLAYERS_BARTER_SET_HIDE:
-            return NETMSG_PLAYERS_BARTER_SET_HIDE_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_PLAYERS_BARTER_SET_HIDE_SIZE );
         case NETMSG_SEND_GET_INFO:
-            return NETMSG_SEND_GET_TIME_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_GET_TIME_SIZE );
         case NETMSG_GAME_INFO:
-            return NETMSG_GAME_INFO_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_GAME_INFO_SIZE );
         case NETMSG_SEND_COMBAT:
-            return NETMSG_SEND_COMBAT_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_COMBAT_SIZE );
         case NETMSG_LOADMAP:
-            return NETMSG_LOADMAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_LOADMAP_SIZE );
         case NETMSG_SEND_GIVE_MAP:
-            return NETMSG_SEND_GIVE_MAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_GIVE_MAP_SIZE );
         case NETMSG_SEND_LOAD_MAP_OK:
-            return NETMSG_SEND_LOAD_MAP_OK_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_LOAD_MAP_OK_SIZE );
         case NETMSG_SHOW_SCREEN:
-            return NETMSG_SHOW_SCREEN_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SHOW_SCREEN_SIZE );
         case NETMSG_SEND_SCREEN_ANSWER:
-            return NETMSG_SEND_SCREEN_ANSWER_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_SCREEN_ANSWER_SIZE );
         case NETMSG_DROP_TIMERS:
-            return NETMSG_DROP_TIMERS_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_DROP_TIMERS_SIZE );
         case NETMSG_SEND_REFRESH_ME:
-            return NETMSG_SEND_REFRESH_ME_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_REFRESH_ME_SIZE );
         case NETMSG_VIEW_MAP:
-            return NETMSG_VIEW_MAP_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_VIEW_MAP_SIZE );
         case NETMSG_SEND_GIVE_GLOBAL_INFO:
-            return NETMSG_SEND_GIVE_GLOBAL_INFO_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_GIVE_GLOBAL_INFO_SIZE );
         case NETMSG_SEND_RULE_GLOBAL:
-            return NETMSG_SEND_RULE_GLOBAL_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_RULE_GLOBAL_SIZE );
         case NETMSG_FOLLOW:
-            return NETMSG_FOLLOW_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_FOLLOW_SIZE );
         case NETMSG_QUEST:
-            return NETMSG_QUEST_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_QUEST_SIZE );
         case NETMSG_SEND_GET_USER_HOLO_STR:
-            return NETMSG_SEND_GET_USER_HOLO_STR_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_GET_USER_HOLO_STR_SIZE );
         case NETMSG_SEND_GET_SCORES:
-            return NETMSG_SEND_GET_SCORES_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SEND_GET_SCORES_SIZE );
         case NETMSG_SCORES:
-            return NETMSG_SCORES_SIZE + bufReadPos <= bufEndPos;
+            return IsHaveSize( NETMSG_SCORES_SIZE );
         default:
             break;
     }
 
     // Changeable size
-    if( bufReadPos + sizeof(uint) + sizeof(uint) > bufEndPos )
+    if( !IsHaveSize( sizeof(uint) + sizeof(uint) ) )
         return false;
 
     EncryptKey( sizeof(uint) );
-    uint msg_len = *(uint*)(bufData + bufReadPos + sizeof(uint) ) ^ EncryptKey( -(int)sizeof(uint) );
+    uint msg_len = LoadField<uint>( bufData + bufReadPos + sizeof(uint) ) ^ EncryptKey( -(int)sizeof(uint) );
 
     switch( msg )
     {
@@ -591,7 +608,7 @@ bool BufferManager::NeedProcess()
         case NETMSG_SEND_SET_USER_HOLO_STR:
         case NETMSG_USER_HOLO_STR:
         case NETMSG_AUTOMAPS_INFO:
-            return msg_len + bufReadPos <= bufEndPos;
+            return msg_len >= 2 * sizeof(uint) && IsHaveSize( msg_len );
         default:
             // Unknown message
             # ifdef FOCLASSIC_CLIENT
@@ -610,6 +627,11 @@ bool BufferManager::NeedProcess()
 
 void BufferManager::SkipMsg( uint msg )
 {
+    if( bufReadPos < sizeof(msg) )
+    {
+        isError = true;
+        return;
+    }
     bufReadPos -= sizeof(msg);
     EncryptKey( -(int)sizeof(msg) );
 
@@ -857,8 +879,13 @@ void BufferManager::SkipMsg( uint msg )
         case NETMSG_AUTOMAPS_INFO:
         {
             // Changeable size
+            if( !IsHaveSize( 2 * sizeof(msg) ) )
+            {
+                isError = true;
+                return;
+            }
             EncryptKey( sizeof(msg) );
-            uint msg_len = *(uint*)(bufData + bufReadPos + sizeof(msg) ) ^ EncryptKey( -(int)sizeof(msg) );
+            uint msg_len = LoadField<uint>( bufData + bufReadPos + sizeof(msg) ) ^ EncryptKey( -(int)sizeof(msg) );
             size = msg_len;
             break;
         }
@@ -867,6 +894,11 @@ void BufferManager::SkipMsg( uint msg )
             return;
     }
 
+    if( size < sizeof(msg) || !IsHaveSize( size ) )
+    {
+        isError = true;
+        return;
+    }
     bufReadPos += size;
     EncryptKey( size );
 }
@@ -875,13 +907,13 @@ void BufferManager::SeekValidMsg()
 {
     while( true )
     {
-        if( bufReadPos + sizeof(uint) > bufEndPos )
+        if( !IsHaveSize( sizeof(uint) ) )
         {
             Reset();
             return;
         }
 
-        uint msg = *(uint*)(bufData + bufReadPos) ^ EncryptKey( 0 );
+        uint msg = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 0 );
         if( IsValidMsg( msg ) )
             return;
 

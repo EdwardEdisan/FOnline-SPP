@@ -2,9 +2,6 @@
 
 #include "common.h"
 #include <stdio.h>
-#ifdef FO_X64
-#include "ServerABI64.h"
-#endif
 
 // just float<->int converter, for serializator
 EXPORT float IntToFloat(int value)

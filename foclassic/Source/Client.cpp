@@ -3178,11 +3178,12 @@ int FOClient::NetInput( bool unpack )
             return -3;
         }
 
-        Bin.SetEndPos( (uint)( (size_t)ZStream.next_out - (size_t)Bin.GetData() ) );
+        Bin.SetEndPos( Bin.GetLen() - ZStream.avail_out );
 
         while( ZStream.avail_in )
         {
-            Bin.GrowBuf( 2048 );
+            if( !Bin.GrowBuf( 2048 ) )
+                return -4;
 
             ZStream.next_out = (uint8*)Bin.GetData() + Bin.GetEndPos();
             ZStream.avail_out = Bin.GetLen() - Bin.GetEndPos();
@@ -3193,7 +3194,7 @@ int FOClient::NetInput( bool unpack )
                 return -4;
             }
 
-            Bin.SetEndPos( (uint)( (size_t)ZStream.next_out - (size_t)Bin.GetData() ) );
+            Bin.SetEndPos( Bin.GetLen() - ZStream.avail_out );
         }
     }
     else

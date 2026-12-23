@@ -7,6 +7,9 @@
 #include <string>
 #include <vector>
 #include "./../AngelScript/angelscript.h"
+#ifdef SPP_X64_TOOLS
+#include "ScriptABI64.h"
+#endif
 #include "structs.h"
 #include "common.h"
 #include <assert.h>

@@ -319,9 +319,6 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
 
     // AngelScript shares its allocator across engines. Win64 must keep
     // the same allocator while server objects and compiler caches are alive.
-    #if defined(MEMORY_DEBUG) && !defined(FO_X64)
-    asSetGlobalMemoryFunctions( malloc, free );
-    #endif
 
     // Create engine
     asIScriptEngine*      server_engine = Script::GetEngine();
@@ -581,15 +578,6 @@ void FOServer::ReloadExternalScriptsCleanup( void* server_engine, void* old_engi
 
     Script::SetWrongGlobalObjects( FOServer::ServerWrongGlobalObjects );
     Script::SetLoadLibraryCompiler( false );
-
-    #if defined(MEMORY_DEBUG) && !defined(FO_X64)
-    if( MemoryDebugLevel >= 2 )
-        asSetGlobalMemoryFunctions( ASDeepDebugMalloc, ASDeepDebugFree );
-    else if( MemoryDebugLevel >= 1 )
-        asSetGlobalMemoryFunctions( ASDebugMalloc, ASDebugFree );
-    else
-        asSetGlobalMemoryFunctions( malloc, free );
-    #endif
 
     if( server_engine )
         Script::SetEngine( (asIScriptEngine*)server_engine );

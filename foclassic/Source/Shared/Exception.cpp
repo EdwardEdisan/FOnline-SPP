@@ -62,9 +62,6 @@ void CatchExceptions( const char* app_name )
         SetUnhandledExceptionFilter( NULL );
 }
 
-# ifdef FO_X86
-#  pragma warning( disable : 4748 )
-# endif
 LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
 {
 
@@ -220,15 +217,7 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
                 }
                 else
                 {
-                    # ifdef FO_X86
-                    __asm     label:
-                    __asm mov[context.Ebp], ebp;
-                    __asm     mov[context.Esp], esp;
-                    __asm mov eax, [label];
-                    __asm     mov[context.Eip], eax;
-                    # else // FO_X64
                     RtlCaptureContext( &context );
-                    # endif
                 }
             }
             else
@@ -241,15 +230,6 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
             STACKFRAME64 stack;
             memset( &stack, 0, sizeof(stack) );
 
-            # ifdef FO_X86
-            DWORD machine_type = IMAGE_FILE_MACHINE_I386;
-            stack.AddrFrame.Mode = AddrModeFlat;
-            stack.AddrFrame.Offset = context.Ebp;
-            stack.AddrPC.Mode = AddrModeFlat;
-            stack.AddrPC.Offset = context.Eip;
-            stack.AddrStack.Mode = AddrModeFlat;
-            stack.AddrStack.Offset = context.Esp;
-            # else // FO_X64
             DWORD machine_type = IMAGE_FILE_MACHINE_AMD64;
             stack.AddrPC.Offset = context.Rip;
             stack.AddrPC.Mode = AddrModeFlat;
@@ -257,7 +237,6 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
             stack.AddrFrame.Mode = AddrModeFlat;
             stack.AddrStack.Offset = context.Rsp;
             stack.AddrStack.Mode = AddrModeFlat;
-            # endif
 
             # define STACKWALK_MAX_NAMELEN    (1024)
             char symbol_buffer[sizeof(SYMBOL_INFO) + STACKWALK_MAX_NAMELEN];

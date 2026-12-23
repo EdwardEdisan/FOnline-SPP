@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include <angelscript.h>
+#include "ScriptABI64.h"
 #include <scriptany.h>
 #include <scriptarray.h>
 #include <scriptdictionary.h>
@@ -489,10 +490,7 @@ void* Script::LoadDynamicLibrary( const char* dll_name )
     Str::Copy( dll_path, dll_name_lower );
     FileManager::EraseExtension( dll_path );
 
-    #if defined (FO_X64)
-    // Add '64' appendix
     Str::Append( dll_path, "64" );
-    #endif
 
     // DLL extension
     #ifdef FO_WINDOWS
@@ -2297,7 +2295,7 @@ THREAD bool              ScriptCall = false;
 THREAD asIScriptContext* CurrentCtx = NULL;
 THREAD size_t            NativeFuncAddr = 0;
 THREAD size_t            NativeArgs[256] = { 0 };
-THREAD size_t            NativeRetValue[2] = { 0 };   // EAX:EDX
+THREAD size_t            NativeRetValue[2] = { 0 };   // RAX and XMM0
 THREAD size_t            CurrentArg = 0;
 THREAD int               ExecutionRecursionCounter = 0;
 
@@ -2511,8 +2509,7 @@ void Script::SetArgUInt64( uint64 value )
         CurrentCtx->SetArgQWord( (asUINT)CurrentArg, value );
     else
     {
-        *( (uint64*)&NativeArgs[CurrentArg] ) = value;
-        CurrentArg += sizeof(uint64) / sizeof(size_t) - 1;
+        NativeArgs[CurrentArg] = value;
     }
     CurrentArg++;
 }
@@ -2531,7 +2528,10 @@ void Script::SetArgFloat( float value )
     if( ScriptCall )
         CurrentCtx->SetArgFloat( (asUINT)CurrentArg, value );
     else
-        *( (float*)&NativeArgs[CurrentArg] ) = value;
+    {
+        NativeArgs[CurrentArg] = 0;
+        memcpy( &NativeArgs[CurrentArg], &value, sizeof(value) );
+    }
     CurrentArg++;
 }
 
@@ -2541,8 +2541,7 @@ void Script::SetArgDouble( double value )
         CurrentCtx->SetArgDouble( (asUINT)CurrentArg, value );
     else
     {
-        *( (double*)&NativeArgs[CurrentArg] ) = value;
-        CurrentArg += sizeof(uint64) / sizeof(size_t) - 1;
+        memcpy( &NativeArgs[CurrentArg], &value, sizeof(value) );
     }
     CurrentArg++;
 }
@@ -2565,123 +2564,9 @@ void Script::SetArgAddress( void* value )
     CurrentArg++;
 }
 
-#if defined(FO_X64)
 // Reuse the AngelScript Win64 bridge. Scalar slots are mirrored into XMM0-3.
 extern "C" asQWORD CallX64( const asQWORD*, const asQWORD*, int, asQWORD );
 extern "C" asQWORD GetReturnedDouble();
-#else
-#if defined (FO_MSVC)
-uint64 CallCDeclFunction32( const size_t* args, size_t paramSize, size_t func )
-#else
-uint64 __attribute( (__noinline__) ) CallCDeclFunction32( const size_t * args, size_t paramSize, size_t func )
-#endif
-{
-    volatile uint64 retQW;
-
-    #if defined (FO_MSVC)
-    // Copy the data to the real stack. If we fail to do
-    // this we may run into trouble in case of exceptions.
-    __asm
-    {
-        // We must save registers that are used
-        push ecx
-
-        // Clear the FPU stack, in case the called function doesn't do it by itself
-        fninit
-
-        // Copy arguments from script
-        // stack to application stack
-        mov ecx, paramSize
-        mov  eax, args
-        add  eax, ecx
-        cmp  ecx, 0
-        je   endcopy
-copyloop:
-        sub eax, 4
-        push dword ptr[eax]
-        sub  ecx, 4
-        jne  copyloop
-endcopy:
-
-        // Call function
-        call[func]
-
-        // Pop arguments from stack
-        add  esp, paramSize
-
-        // Copy return value from EAX:EDX
-        lea  ecx, retQW
-            mov[ecx], eax
-            mov  4[ecx], edx
-
-        // Restore registers
-        pop  ecx
-    }
-    #elif defined (FO_GCC)
-    // It is not possible to rely on ESP or BSP to refer to variables or arguments on the stack
-    // depending on compiler settings BSP may not even be used, and the ESP is not always on the
-    // same offset from the local variables. Because the code adjusts the ESP register it is not
-    // possible to inform the arguments through symbolic names below.
-
-    // It's not also not possible to rely on the memory layout of the function arguments, because
-    // on some compiler versions and settings the arguments may be copied to local variables with a
-    // different ordering before they are accessed by the rest of the code.
-
-    // I'm copying the arguments into this array where I know the exact memory layout. The address
-    // of this array will then be passed to the inline asm in the EDX register.
-    volatile size_t a[] = { size_t( args ), size_t( paramSize ), size_t( func ) };
-
-    asm __volatile__ (
-        "fninit                 \n"
-        "pushl %%ebx            \n"
-        "movl  %%edx, %%ebx     \n"
-
-        // Need to align the stack pointer so that it is aligned to 16 bytes when making the function call.
-        // It is assumed that when entering this function, the stack pointer is already aligned, so we need
-        // to calculate how much we will put on the stack during this call.
-        "movl  4(%%ebx), %%eax  \n"         // paramSize
-        "addl  $4, %%eax        \n"         // counting esp that we will push on the stack
-        "movl  %%esp, %%ecx     \n"
-        "subl  %%eax, %%ecx     \n"
-        "andl  $15, %%ecx       \n"
-        "movl  %%esp, %%eax     \n"
-        "subl  %%ecx, %%esp     \n"
-        "pushl %%eax            \n"         // Store the original stack pointer
-
-        // Copy all arguments to the stack and call the function
-        "movl  4(%%ebx), %%ecx  \n"         // paramSize
-        "movl  0(%%ebx), %%eax  \n"         // args
-        "addl  %%ecx, %%eax     \n"         // push arguments on the stack
-        "cmp   $0, %%ecx        \n"
-        "je    endcopy          \n"
-        "copyloop:              \n"
-        "subl  $4, %%eax        \n"
-        "pushl (%%eax)          \n"
-        "subl  $4, %%ecx        \n"
-        "jne   copyloop         \n"
-        "endcopy:               \n"
-        "call  *8(%%ebx)        \n"
-        "addl  4(%%ebx), %%esp  \n"         // pop arguments
-
-        // Pop the alignment bytes
-        "popl  %%esp            \n"
-        "popl  %%ebx            \n"
-
-        // Copy EAX:EDX to retQW. As the stack pointer has been
-        // restored it is now safe to access the local variable
-        "leal  %1, %%ecx        \n"
-        "movl  %%eax, 0(%%ecx)  \n"
-        "movl  %%edx, 4(%%ecx)  \n"
-        :                                   // output
-        : "d" (a), "m" (retQW)              // input - pass pointer of args in edx, pass pointer of retQW in memory argument
-        : "%eax", "%ecx"                    // clobber
-        );
-    #endif
-
-    return retQW;
-}
-
-#endif
 
 bool Script::RunPrepared()
 {
@@ -2740,12 +2625,8 @@ bool Script::RunPrepared()
     }
     else
     {
-        #ifdef FO_X64
-        NativeRetValue[0] = CallX64( NativeArgs, NativeArgs, (int)CurrentArg * 8, NativeFuncAddr );
+        NativeRetValue[0] = CallX64( NativeArgs, NativeArgs, static_cast<int>( CurrentArg * sizeof(NativeArgs[0]) ), NativeFuncAddr );
         NativeRetValue[1] = ::GetReturnedDouble();
-        #else
-        *( (uint64*)NativeRetValue ) = CallCDeclFunction32( NativeArgs, CurrentArg * 4, NativeFuncAddr );
-        #endif
         ScriptCall = false;
     }
 
@@ -2770,40 +2651,20 @@ void* Script::GetReturnedObject()
 
 float Script::GetReturnedFloat()
 {
-    #ifdef FO_X64
     if( ScriptCall )
         return CurrentCtx->GetReturnFloat();
     float result;
     memcpy( &result, &NativeRetValue[1], sizeof(result) );
     return result;
-    #else
-    float            f;
-    #ifdef FO_MSVC
-    __asm fstp dword ptr[f]
-    #else // FO_GCC
-    asm ("fstps %0 \n" : "=m" (f) );
-    #endif
-    return f;
-    #endif
 }
 
 double Script::GetReturnedDouble()
 {
-    #ifdef FO_X64
     if( ScriptCall )
         return CurrentCtx->GetReturnDouble();
     double result;
     memcpy( &result, &NativeRetValue[1], sizeof(result) );
     return result;
-    #else
-    double           d;
-    #ifdef FO_MSVC
-    __asm fstp qword ptr[d]
-    #else // FO_GCC
-    asm ("fstpl %0 \n" : "=m" (d) );
-    #endif
-    return d;
-    #endif
 }
 
 void* Script::GetReturnedRawAddress()

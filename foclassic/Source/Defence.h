@@ -8,6 +8,7 @@
 # ifdef FO_LINUX
 #  include <linux/hdreg.h>
 # endif
+# include <cpuid.h>
 # include <fcntl.h>
 # include <net/if.h>
 # include <sys/ioctl.h>
@@ -286,22 +287,7 @@ uint UIDDUMMY10 = UINT_MAX;
 #else
 # define GET_UID3( result )                                      \
     unsigned int d_cpuid[4] = { 0, 0, 0, 0 };                    \
-    {                                                            \
-        unsigned int* eax = &d_cpuid[0];                         \
-        unsigned int* ebx = &d_cpuid[1];                         \
-        unsigned int* ecx = &d_cpuid[2];                         \
-        unsigned int* edx = &d_cpuid[3];                         \
-        *eax = 1;                                                \
-        __asm volatile                                           \
-        (                                                        \
-            "mov %%ebx, %%edi;"                                  \
-            "cpuid;"                                             \
-            "mov %%ebx, %%esi;"                                  \
-            "mov %%edi, %%ebx;"                                  \
-            : "+a" (*eax), "=S" (*ebx), "=c" (*ecx), "=d" (*edx) \
-            : : "edi"                                            \
-        );                                                       \
-    }                                                            \
+    __cpuid( 1, d_cpuid[0], d_cpuid[1], d_cpuid[2], d_cpuid[3] ); \
     result = new uint();                                         \
     UID_DUMMY_CALCS6;                                            \
     *result = d_cpuid[0] + UID_CHANGE;                           \

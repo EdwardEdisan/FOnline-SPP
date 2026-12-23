@@ -8,8 +8,7 @@
 // FO_MACOSX
 //
 // CPU
-// FO_X86
-// FO_X64 - todo
+// FO_X64
 //
 // Compiler
 // FO_GCC
@@ -51,16 +50,11 @@
 # error "Unknown compiler."
 #endif
 
-// Detect CPU
-#if (defined (FO_MSVC) && defined (_M_IX86) ) || (defined (FO_GCC) && !defined (__LP64__) )
-# define FO_X86
-#elif (defined (FO_MSVC) && defined (_M_X64) ) || (defined (FO_GCC) && defined (__LP64__) )
+// The native script bridge and extension ABI require x86-64.
+#if (defined(FO_MSVC) && defined(_M_X64) && !defined(_M_ARM64EC)) || (defined(FO_GCC) && defined(__x86_64__))
 # define FO_X64
-# if !defined(SPP_X64_TOOLS)
-#  error "X64 is currently enabled only for SPP tools."
-# endif
 #else
-# error "Unknown CPU."
+# error "SPP requires an x86-64 target."
 #endif
 
 // TLS

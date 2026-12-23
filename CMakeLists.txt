@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 project(SPP LANGUAGES C CXX)
-option(SPP_X64_TOOLS "Build the x64 OpenGL client, server, script compiler and extensions" OFF)
+option(SPP_X64_TOOLS "Build the x64 OpenGL client and mapper, server, script compiler and extensions" OFF)
 if(SPP_X64_TOOLS)
     if(NOT MSVC OR NOT CMAKE_SIZEOF_VOID_P EQUAL 8)
         message(FATAL_ERROR "Use an x64 MSVC developer prompt for the script tools")
@@ -26,10 +26,15 @@ if(SPP_X64_TOOLS)
     target_link_libraries(AngelScriptX64 PRIVATE angelscript)
     target_include_directories(Server PRIVATE tests)
     target_include_directories(Utils PRIVATE tests)
-    foreach(tool Shared ScriptBindDummy ASCompiler Server ClientGL)
+    foreach(tool Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL)
         target_compile_definitions(${tool} PRIVATE SPP_X64_TOOLS)
     endforeach()
-    add_custom_target(x64-tools ALL DEPENDS ClientGL Server ASCompiler PReloadedDLLs AngelScriptX64)
+    add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
+    add_custom_target(stage-x64-mapper
+        COMMAND ${CMAKE_COMMAND} "-Dexe=$<TARGET_FILE:MapperGL>"
+            "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/mapper-test"
+            -P "${CMAKE_SOURCE_DIR}/tests/StageMapperX64.cmake"
+        DEPENDS MapperGL PReloadedDLLs VERBATIM)
     add_custom_target(stage-x64-client
         COMMAND ${CMAKE_COMMAND} "-Dexe=$<TARGET_FILE:ClientGL>"
             "-Ddest=${CMAKE_BINARY_DIR}/client-test"

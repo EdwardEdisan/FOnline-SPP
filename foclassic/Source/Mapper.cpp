@@ -332,6 +332,12 @@ bool FOMapper::Init()
             HexMngr.FindSetCenter( hexX, hexY );
             CurProtoMap = pmap;
             LoadedProtoMaps.push_back( pmap );
+            WriteLog( "Loaded map<%s> (%u x %u).\n", map_name.c_str(), (uint)pmap->Header.MaxHexX, (uint)pmap->Header.MaxHexY );
+        }
+        else
+        {
+            WriteLog( "Unable to load map<%s>.\n", map_name.c_str() );
+            pmap->Release();
         }
     }
 

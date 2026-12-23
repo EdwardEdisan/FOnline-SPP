@@ -20,10 +20,14 @@ if /i "%~1"=="RelWithDebInfo" (
     set "preset=relwithdebinfo-x64"
     goto build
 )
-echo Usage: Build-x64.bat [Release^|Debug^|RelWithDebInfo]
+echo Usage: Build-x64.bat [Release^|Debug^|RelWithDebInfo] [client^|server^|check]
 exit /b 2
 :build
 cmake --preset %config% || exit /b 1
+if /i "%~2"=="client" (
+    cmake --build --preset %preset% --target stage-x64-client || exit /b 1
+    exit /b 0
+)
 if /i "%~2"=="server" (
     cmake --build --preset %preset% --target stage-x64-server || exit /b 1
     exit /b 0

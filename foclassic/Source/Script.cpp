@@ -2407,6 +2407,11 @@ void Script::AddEndExecutionCallback( EndExecutionCallback func )
 
 bool Script::PrepareContext( int bind_id, const char* call_func, const char* ctx_info )
 {
+    #if defined (FOCLASSIC_CLIENT)
+    // On a cold start the interface runs while the client downloads its scripts.
+    if( !Engine && bind_id == 0 )
+        return false;
+    #endif
     #ifdef SCRIPT_MULTITHREADING
     if( LogicMT )
         BindedFunctionsLocker.Lock();

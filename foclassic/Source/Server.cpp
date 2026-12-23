@@ -1019,10 +1019,11 @@ void FOServer::Net_Listen( void* )
         cl->From = from;
 
         // ZLib
-        cl->Zstrm.zalloc = zlib_alloc;
-        cl->Zstrm.zfree = zlib_free;
-        cl->Zstrm.opaque = NULL;
-        int result = deflateInit( &cl->Zstrm, Z_DEFAULT_COMPRESSION );
+        cl->Zstrm.reset( new z_stream() );
+        cl->Zstrm->zalloc = zlib_alloc;
+        cl->Zstrm->zfree = zlib_free;
+        cl->Zstrm->opaque = NULL;
+        int result = deflateInit( cl->Zstrm.get(), Z_DEFAULT_COMPRESSION );
         if( result != Z_OK )
         {
             WriteLogF( _FUNC_, " - Client Zlib deflateInit fail, error<%d, %s>.\n", result, zError( result ) );
@@ -1272,12 +1273,12 @@ void FOServer::NetIO_Output( bufferevent* bev, void* arg )
         if( to_compr > output_buffer_len )
             to_compr = output_buffer_len;
 
-        cl->Zstrm.next_in = (uint8*)cl->Bout.GetCurData();
-        cl->Zstrm.avail_in = to_compr;
-        cl->Zstrm.next_out = (uint8*)output_buffer;
-        cl->Zstrm.avail_out = output_buffer_len;
+        cl->Zstrm->next_in = (uint8*)cl->Bout.GetCurData();
+        cl->Zstrm->avail_in = to_compr;
+        cl->Zstrm->next_out = (uint8*)output_buffer;
+        cl->Zstrm->avail_out = output_buffer_len;
 
-        if( deflate( &cl->Zstrm, Z_SYNC_FLUSH ) != Z_OK )
+        if( deflate( cl->Zstrm.get(), Z_SYNC_FLUSH ) != Z_OK )
         {
             WriteLogF( _FUNC_, " - Deflate fail.\n" );
             cl->Disconnect();
@@ -1287,8 +1288,8 @@ void FOServer::NetIO_Output( bufferevent* bev, void* arg )
             return;
         }
 
-        uint compr = cl->Zstrm.next_out - (uint8*)output_buffer;
-        uint real = cl->Zstrm.next_in - (uint8*)cl->Bout.GetCurData();
+        uint compr = cl->Zstrm->next_out - (uint8*)output_buffer;
+        uint real = cl->Zstrm->next_in - (uint8*)cl->Bout.GetCurData();
         write_len = compr;
         cl->Bout.Cut( real );
         Statistics.DataReal += real;
@@ -1425,12 +1426,12 @@ void FOServer::NetIO_Output( Client::NetIOArg* io )
         if( to_compr > WSA_BUF_SIZE )
             to_compr = WSA_BUF_SIZE;
 
-        cl->Zstrm.next_in = (Bytef*)cl->Bout.GetCurData();
-        cl->Zstrm.avail_in = to_compr;
-        cl->Zstrm.next_out = (Bytef*)io->Buffer.buf;
-        cl->Zstrm.avail_out = WSA_BUF_SIZE;
+        cl->Zstrm->next_in = (Bytef*)cl->Bout.GetCurData();
+        cl->Zstrm->avail_in = to_compr;
+        cl->Zstrm->next_out = (Bytef*)io->Buffer.buf;
+        cl->Zstrm->avail_out = WSA_BUF_SIZE;
 
-        if( deflate( &cl->Zstrm, Z_SYNC_FLUSH ) != Z_OK )
+        if( deflate( cl->Zstrm.get(), Z_SYNC_FLUSH ) != Z_OK )
         {
             WriteLogF( _FUNC_, " - Deflate fail.\n" );
             cl->Bout.Reset();
@@ -1440,8 +1441,8 @@ void FOServer::NetIO_Output( Client::NetIOArg* io )
             return;
         }
 
-        uint compr = (uint)( (size_t)cl->Zstrm.next_out - (size_t)io->Buffer.buf );
-        uint real = (uint)( (size_t)cl->Zstrm.next_in - (size_t)cl->Bout.GetCurData() );
+        uint compr = (uint)( (size_t)cl->Zstrm->next_out - (size_t)io->Buffer.buf );
+        uint real = (uint)( (size_t)cl->Zstrm->next_in - (size_t)cl->Bout.GetCurData() );
         io->Buffer.len = compr;
         cl->Bout.Cut( real );
         Statistics.DataReal += real;

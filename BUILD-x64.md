@@ -24,6 +24,25 @@
 
 Для перевірки додаткових залежностей після конфігурації Release виконай `cmake --build build/x64 --target x64-probe --parallel 6` у x64 Native Tools Command Prompt.
 
+## Клієнт OpenGL x64
+
+Зупини попередні тестові процеси перед оновленням. Для Release виконай з кореня проєкту в cmd.exe
+
+```bat
+Build-x64.bat Release server
+Build-x64.bat Release client
+Run-Server.bat x64
+Run-Client.bat x64
+```
+
+Перед запуском клієнта дочекайся `Starting game loop` у `build/x64/server-test/FOnlineServer.log`. Без аргументів обидва файли запуску використовують Win32 у runtime.
+
+Клієнт запускається з `build/x64/client-test`. Перший запуск завантажує скрипти з localhost на порту 2239. Повторна збірка зберігає кеш і наявні конфігурації. Журнали містяться в `clientlogs`.
+
+Для Debug виконай `Build-x64.bat Debug client` і запусти ClientGL.exe з `build/x64-debug/client-test`. Якщо тестовий сервер використовує інший порт, зміни RemotePort у FOnline.cfg. Перевір вхід у світ і вихід з гри, потім переглянь журнал на наявність `Script exception`.
+
+`Check-x64.bat` також перевіряє імпорт моделі X через Assimp, декодування Vorbis та кадру Theora.
+
 ## Тестовий сервер x64
 
 З кореня репозиторію в cmd.exe виконай
@@ -50,4 +69,4 @@ Server.exe --Start --FileLog
 
 ## Межі підтримки
 
-Клієнти та Mapper залишаються Win32. Сумісність клієнтських DLL і байткоду між архітектурами, довга ігрова сесія й відкриття збережень x64 сервером Win32 ще не перевірені. Для гри використовуй наявну збірку Win32 у runtime.
+Вхід у світ перевірено для ClientGL x64 і Server x64 у Release. ClientDX і Mapper залишаються Win32. Сумісність клієнтських DLL і байткоду між архітектурами, довга ігрова сесія й відкриття збережень x64 сервером Win32 ще не перевірені.

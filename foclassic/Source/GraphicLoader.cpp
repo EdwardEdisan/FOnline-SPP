@@ -1,7 +1,12 @@
 #include "Core.h"
 
+#ifdef SPP_X64_TOOLS
+#include <assimp/cimport.h>
+#include <assimp/postprocess.h>
+#else
 #include "Assimp/assimp.h"
 #include "Assimp/aiPostProcess.h"
+#endif
 #ifndef FO_D3D
 # include "il.h"
 #endif
@@ -19,6 +24,17 @@
 
 using namespace std;
 
+#ifdef SPP_X64_TOOLS
+static const auto Ptr_aiImportFileFromMemory = &aiImportFileFromMemory;
+static const auto Ptr_aiReleaseImport = &aiReleaseImport;
+static const auto Ptr_aiGetErrorString = &aiGetErrorString;
+static const auto Ptr_aiEnableVerboseLogging = &aiEnableVerboseLogging;
+static const auto Ptr_aiGetPredefinedLogStream = &aiGetPredefinedLogStream;
+static const auto Ptr_aiAttachLogStream = &aiAttachLogStream;
+static const auto Ptr_aiGetMaterialTextureCount = &aiGetMaterialTextureCount;
+static const auto Ptr_aiGetMaterialTexture = &aiGetMaterialTexture;
+static const auto Ptr_aiGetMaterialFloatArray = &aiGetMaterialFloatArray;
+#else
 // Assimp functions
 const aiScene* (* Ptr_aiImportFileFromMemory)( const char* pBuffer, unsigned int pLength, unsigned int pFlags, const char* pHint );
 void           ( * Ptr_aiReleaseImport )( const aiScene* pScene );
@@ -29,6 +45,7 @@ void           ( * Ptr_aiAttachLogStream )( const aiLogStream* stream );
 unsigned int   ( * Ptr_aiGetMaterialTextureCount )( const aiMaterial* pMat, aiTextureType type );
 aiReturn       ( * Ptr_aiGetMaterialTexture )( const aiMaterial* mat, aiTextureType type, unsigned int  index, aiString* path, aiTextureMapping* mapping, unsigned int* uvindex, float* blend, aiTextureOp* op, aiTextureMapMode* mapmode, unsigned int* flags );
 aiReturn       ( * Ptr_aiGetMaterialFloatArray )( const aiMaterial* pMat, const char* pKey, unsigned int type, unsigned int index, float* pOut, unsigned int* pMax );
+#endif
 
 /************************************************************************/
 /* Models                                                               */
@@ -51,6 +68,7 @@ Frame* GraphicLoader::LoadModel( Device_ device, const char* fname )
             return NULL;
         binded_try = true;
 
+        #ifndef SPP_X64_TOOLS
         // Library extension
         #ifdef FO_WINDOWS
         # define ASSIMP_PATH        ""
@@ -94,6 +112,7 @@ Frame* GraphicLoader::LoadModel( Device_ device, const char* fname )
         #undef BIND_ASSIMP_FUNC
         if( errors )
             return NULL;
+        #endif
         binded = true;
 
         // Logging

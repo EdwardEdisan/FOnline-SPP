@@ -123,6 +123,8 @@ void DrawCritterOnHead()	//export
 	string crInjures;
 
 	CritterCl@ chosen = GetChosen();
+	if(chosen is null)
+		return;
 
 	bool isPsycho = PSYCHO_STAGE(chosen.ParamBase[ST_EX_PSYCHO_STAGE_DAMAGE]) == 1;
 

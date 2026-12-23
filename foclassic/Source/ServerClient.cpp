@@ -2204,6 +2204,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
         UNSETFLAG( cl_old->Flags, CRITTER_FLAG_DISCONNECT );
         SETFLAG( cl->Flags, CRITTER_FLAG_DISCONNECT );
         std::swap( cl_old->Zstrm, cl->Zstrm );
+        std::swap( cl_old->ZstrmInit, cl->ZstrmInit );
 
         #if defined (USE_LIBEVENT)
         // Assign for net arg old pointer

@@ -700,10 +700,10 @@ void FormatText( FontFormatInfo& fi, int fmt_type )
         // if(!_str[0] && !*s1) break;
         if( dots )
         {
-            uint d_len = (uint)s2 - (uint)s1 + 1;
+            uint d_len = static_cast<uint>( s2 - s1 + 1 );
             uint d = strtoul( s1 + 1, NULL, 0 );
 
-            dots[(uint)s1 - (uint)str - d_offs] = d;
+            dots[s1 - str - d_offs] = d;
             d_offs += d_len;
         }
 

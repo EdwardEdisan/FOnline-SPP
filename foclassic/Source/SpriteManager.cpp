@@ -3968,7 +3968,7 @@ bool SpriteManager::Flush()
         {
             if( effect->IsNeedProcess )
                 GraphicLoader::EffectProcessVariables( effect, pass );
-            GL( glDrawElements( GL_TRIANGLES, count, GL_UNSIGNED_SHORT, (void*)(rpos * 2) ) );
+            GL( glDrawElements( GL_TRIANGLES, count, GL_UNSIGNED_SHORT, reinterpret_cast<void*>( size_t(rpos) * sizeof(uint16) ) ) );
         }
 
         # ifdef FO_WINDOWS

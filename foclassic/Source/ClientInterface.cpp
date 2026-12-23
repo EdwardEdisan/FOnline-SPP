@@ -159,7 +159,7 @@ void FOClient::AppendIfaceIni( uint8* data, uint len )
     {
         if( w <= MODE_WIDTH && h <= MODE_HEIGHT )
         {
-            uint l = end ? (uint)end - (uint)begin : (uint)(data + len) - (uint)begin;
+            uint l = static_cast<uint>( (end ? end : (char*)data + len) - begin );
             sections.insert( PAIR( w, PAIR( begin, l ) ) );
         }
 

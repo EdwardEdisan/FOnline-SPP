@@ -10278,7 +10278,7 @@ int* FOClient::SScriptFunc::DataRef_Index( CritterClPtr& cr, uint index )
         SCRIPT_ERROR_RX( "This nulltptr.", &dummy );
     if( index >= MAX_PARAMS )
         SCRIPT_ERROR_RX( "Invalid index arg.", &dummy );
-    uint data_index = ( (uint) & cr - (uint) & cr->ThisPtr[0] ) / sizeof(cr->ThisPtr[0]);
+    uint data_index = static_cast<uint>( &cr - cr->ThisPtr );
     if( CritterCl::ParametersOffset[data_index] )
         index += CritterCl::ParametersMin[data_index];
     if( index < CritterCl::ParametersMin[data_index] )
@@ -10294,7 +10294,7 @@ int FOClient::SScriptFunc::DataVal_Index( CritterClPtr& cr, uint index )
         SCRIPT_ERROR_R0( "This nulltptr." );
     if( index >= MAX_PARAMS )
         SCRIPT_ERROR_R0( "Invalid index arg." );
-    uint data_index = ( (uint) & cr - (uint) & cr->ThisPtr[0] ) / sizeof(cr->ThisPtr[0]);
+    uint data_index = static_cast<uint>( &cr - cr->ThisPtr );
     if( CritterCl::ParametersOffset[data_index] )
         index += CritterCl::ParametersMin[data_index];
     if( index < CritterCl::ParametersMin[data_index] )

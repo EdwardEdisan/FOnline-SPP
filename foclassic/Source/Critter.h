@@ -7,6 +7,7 @@
 #endif
 
 #include "zlib.h"
+#include <memory>
 
 #include "AI.h"
 #include "BufferManager.h"
@@ -513,7 +514,8 @@ public:
     bool          IsDisconnected;
     uint          DisconnectTick;
     bool          DisableZlib;
-    z_stream      Zstrm;
+    // zlib retains the stream address when a connection changes owner.
+    std::unique_ptr<z_stream> Zstrm;
     bool          ZstrmInit;
     uint          ConnectTime;
     uint          LastSendedMapTick;

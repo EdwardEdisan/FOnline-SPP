@@ -3667,7 +3667,7 @@ Client::~Client()
     }
     if( ZstrmInit )
     {
-        deflateEnd( &Zstrm );
+        deflateEnd( Zstrm.get() );
         ZstrmInit = false;
     }
 

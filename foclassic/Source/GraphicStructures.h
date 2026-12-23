@@ -1,8 +1,13 @@
 #ifndef __GRAPHIC_STRUCTURES__
 #define __GRAPHIC_STRUCTURES__
 
+#ifdef SPP_X64_TOOLS
+#include <assimp/types.h>
+#include <assimp/scene.h>
+#else
 #include "Assimp/aiTypes.h"
 #include "Assimp/aiScene.h"
+#endif
 
 #include "Core.h"
 

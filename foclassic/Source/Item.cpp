@@ -108,7 +108,7 @@ void Item::Init( ProtoItem* proto )
     switch( GetType() )
     {
         case ITEM_TYPE_WEAPON:
-            Data.AmmoCount = Proto->Weapon_MaxAmmoCount;
+            Data.AmmoCount = static_cast<uint16>( MIN( Proto->Weapon_MaxAmmoCount, UINT16_MAX ) );
             Data.AmmoPid = Proto->Weapon_DefaultAmmoPid;
             break;
         case ITEM_TYPE_DOOR:
@@ -177,7 +177,7 @@ Item* Item::Clone()
 void Item::FullClear()
 {
     IsNotValid = true;
-    Accessory = 0x20 + GetType();
+    Accessory = static_cast<uint8>( 0x20 + GetType() );
 
     if( IsContainer() && ChildItems )
     {
@@ -202,12 +202,12 @@ bool Item::ParseScript( const char* script, bool first_time )
     if( script && script[0] )
     {
         uint func_num = Script::GetScriptFuncNum( script, "void %s(Item&,bool)" );
-        if( !func_num )
+        if( !func_num || func_num > UINT16_MAX )
         {
             WriteLogF( _FUNC_, " - Script<%s> bind fail, item pid<%u>.\n", script, GetProtoId() );
             return false;
         }
-        Data.ScriptId = func_num;
+        Data.ScriptId = static_cast<uint16>( func_num );
     }
 
     if( Data.ScriptId && Script::PrepareContext( Script::GetScriptFuncBindId( Data.ScriptId ), _FUNC_, Str::FormatBuf( "Item id<%u>, pid<%u>", GetId(), GetProtoId() ) ) )
@@ -385,7 +385,7 @@ void Item::Count_Sub( uint val )
 void Item::Repair()
 {
     uint8&  flags = Data.BrokenFlags;
-    uint8&  broken_count = Data.BrokenCount;
+
     uint16& deterioration = Data.Deterioration;
 
     if( FLAG( flags, BI_BROKEN ) )
@@ -511,7 +511,7 @@ void Item::WeapLoadHolder()
 {
     if( !Data.AmmoPid )
         Data.AmmoPid = Proto->Weapon_DefaultAmmoPid;
-    Data.AmmoCount = Proto->Weapon_MaxAmmoCount;
+    Data.AmmoCount = static_cast<uint16>( MIN( Proto->Weapon_MaxAmmoCount, UINT16_MAX ) );
 }
 
 #ifdef FOCLASSIC_SERVER

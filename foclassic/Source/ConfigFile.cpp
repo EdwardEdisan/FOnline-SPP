@@ -224,7 +224,7 @@ void GetClientOptions()
     GameOpt.ProxyType = GetInt( SECTION_CLIENT, "ProxyType", 0, 3, 0 );
     GameOpt.ProxyPort = GetInt( SECTION_CLIENT, "ProxyPort", 0, 0xFFFF, 1080 );
     GameOpt.AlwaysRun = GetBool( SECTION_CLIENT, "AlwaysRun" );
-    GameOpt.DefaultCombatMode = GetInt( SECTION_CLIENT, "DefaultCombatMode", COMBAT_MODE_ANY, COMBAT_MODE_TURN_BASED, COMBAT_MODE_ANY );
+    GameOpt.DefaultCombatMode = static_cast<uint8>( GetInt( SECTION_CLIENT, "DefaultCombatMode", COMBAT_MODE_ANY, COMBAT_MODE_TURN_BASED, COMBAT_MODE_ANY ) );
     GameOpt.IndicatorType = GetInt( SECTION_CLIENT, "IndicatorType", INDICATOR_LINES, INDICATOR_BOTH, INDICATOR_LINES );
     GameOpt.DoubleClickTime = GetInt( SECTION_CLIENT, "DoubleClickTime", 0, 1000, 0 );
     GameOpt.CombatMessagesType = GetInt( SECTION_CLIENT, "CombatMessagesType", 0, 1, 0 );

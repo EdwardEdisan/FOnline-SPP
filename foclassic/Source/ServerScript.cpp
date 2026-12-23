@@ -286,7 +286,7 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
     string app_prefix = App.TypeToName( app ) + string( "_" );
     string app_define = string( "__" ) + App.TypeToName( app );
     string app_name_lower = App.TypeToName( app );
-    transform( app_name_lower.begin(), app_name_lower.end(), app_name_lower.begin(), ::tolower );
+    transform( app_name_lower.begin(), app_name_lower.end(), app_name_lower.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
 
     WriteLog( "Reload %s scripts...\n", app_name_lower.c_str() );
 
@@ -408,9 +408,9 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
         {
             // Add module name and bytecode
 
-            for( auto it = LangPacks.begin(), end = LangPacks.end(); it != end; ++it )
+            for( auto entryIt = LangPacks.begin(), entryEnd = LangPacks.end(); entryIt != entryEnd; ++entryIt )
             {
-                LanguagePack& lang = *it;
+                LanguagePack& lang = *entryIt;
                 FOMsg&        msg_script = lang.Msg[TEXTMSG_INTERNAL];
 
                 for( int i = 0; i < 10; i++ )
@@ -475,9 +475,9 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
                 }
 
                 // Add dll name and binary
-                for( auto it = LangPacks.begin(), end = LangPacks.end(); it != end; ++it )
+                for( auto entryIt = LangPacks.begin(), entryEnd = LangPacks.end(); entryIt != entryEnd; ++entryIt )
                 {
-                    LanguagePack& lang = *it;
+                    LanguagePack& lang = *entryIt;
                     FOMsg&        msg_script = lang.Msg[TEXTMSG_INTERNAL];
 
                     for( int i = 0; i < 10; i++ )
@@ -811,7 +811,10 @@ uint8 FOServer::SScriptFunc::Item_GetType( Item* item )
 {
     if( item->IsNotValid )
         SCRIPT_ERROR_R0( "This nullptr." );
-    return item->GetType();
+    const int type = item->GetType();
+    if( type < 0 || type > UINT8_MAX )
+        SCRIPT_ERROR_R0( "Item type out of range." );
+    return static_cast<uint8>( type );
 }
 
 uint16 FOServer::SScriptFunc::Item_GetProtoId( Item* item )
@@ -2041,9 +2044,11 @@ void FOServer::SScriptFunc::Crit_ViewMap( Critter* cr, Map* map, uint look, uint
     if( !look )
         look = cr->GetLook();
 
+    if( look > UINT16_MAX )
+        SCRIPT_ERROR_R( "View distance out of range." );
     cr->ViewMapId = map->GetId();
     cr->ViewMapPid = map->GetPid();
-    cr->ViewMapLook = look;
+    cr->ViewMapLook = static_cast<uint16>( look );
     cr->ViewMapHx = hx;
     cr->ViewMapHy = hy;
     cr->ViewMapDir = dir;
@@ -2314,12 +2319,12 @@ uint FOServer::SScriptFunc::Npc_GetTalkedPlayers( Critter* cr, ScriptArray* play
     CrVec players_;
     for( auto it = cr->VisCr.begin(), end = cr->VisCr.end(); it != end; ++it )
     {
-        Critter* cr = *it;
-        if( !cr->IsPlayer() )
+        Critter* member = *it;
+        if( !member->IsPlayer() )
             continue;
 
-        Client* cl = (Client*)cr;
-        if( cl->Talk.TalkType == TALK_WITH_NPC && cl->Talk.TalkNpc == cr->GetId() )
+        Client* cl = (Client*)member;
+        if( cl->Talk.TalkType == TALK_WITH_NPC && cl->Talk.TalkNpc == member->GetId() )
         {
             talk++;
             if( players )
@@ -2600,7 +2605,7 @@ void FOServer::SScriptFunc::Npc_DropPlanes( Critter* npc )
         SCRIPT_ERROR_R( "Critter is not npc." );
 
     Npc*            npc_ = (Npc*)npc;
-    AIDataPlaneVec& planes = npc_->GetPlanes();
+    npc_->GetPlanes();
     npc_->DropPlanes();
 }
 
@@ -2828,13 +2833,13 @@ bool FOServer::SScriptFunc::Cl_SetKnownLoc( Critter* cl, bool by_id, uint loc_nu
     if( !cl_->GetMap() )
         cl_->Send_GlobalLocation( loc, true );
 
-    int zx = GM_ZONE( loc->Data.WX );
-    int zy = GM_ZONE( loc->Data.WY );
+    const auto zx = static_cast<uint16>( GM_ZONE( loc->Data.WX ) );
+    const auto zy = static_cast<uint16>( GM_ZONE( loc->Data.WY ) );
     if( cl_->GMapFog.Get2Bit( zx, zy ) == WORLDMAP_FOG_FULL )
     {
         cl_->GMapFog.Set2Bit( zx, zy, WORLDMAP_FOG_HALF );
         if( !cl_->GetMap() )
-            cl_->Send_GlobalMapFog( zx, zy, cl_->GMapFog.Get2Bit( zx, zy ) );
+            cl_->Send_GlobalMapFog( zx, zy, WORLDMAP_FOG_HALF );
     }
     return true;
 }
@@ -2874,7 +2879,7 @@ void FOServer::SScriptFunc::Cl_SetFog( Critter* cl, uint16 zone_x, uint16 zone_y
     cl_->GetDataExt();     // Generate ext data
     cl_->GMapFog.Set2Bit( zone_x, zone_y, fog );
     if( !cl_->GetMap() )
-        cl_->Send_GlobalMapFog( zone_x, zone_y, fog );
+        cl_->Send_GlobalMapFog( zone_x, zone_y, static_cast<uint8>( fog ) );
 }
 
 int FOServer::SScriptFunc::Cl_GetFog( Critter* cl, uint16 zone_x, uint16 zone_y )
@@ -3008,7 +3013,7 @@ void FOServer::SScriptFunc::Crit_SetMultihex( Critter* cr, int value )
         return;
 
     uint old_mh = cr->GetMultihex();
-    cr->Data.Multihex = value;
+    cr->Data.Multihex = static_cast<short>( value );
     uint new_mh = cr->GetMultihex();
 
     if( old_mh != new_mh && cr->GetMap() && !cr->IsDead() )
@@ -3292,7 +3297,13 @@ void FOServer::SScriptFunc::Crit_SetBagRefreshTime( Critter* cr, uint real_minut
 {
     if( cr->IsNotValid )
         SCRIPT_ERROR_R( "This nullptr." );
-    cr->Data.BagRefreshTime = real_minutes;
+    // Existing scripts use uint(-1) to disable inventory refresh.
+    if( real_minutes == UINT32_MAX )
+        cr->Data.BagRefreshTime = -1;
+    else if( real_minutes <= SHRT_MAX )
+        cr->Data.BagRefreshTime = static_cast<short>( real_minutes );
+    else
+        SCRIPT_ERROR_R( "Bag refresh time out of range." );
 }
 
 uint FOServer::SScriptFunc::Crit_GetBagRefreshTime( Critter* cr )
@@ -3316,7 +3327,8 @@ void FOServer::SScriptFunc::Crit_SetInternalBag( Critter* cr, ScriptArray& pids,
         SCRIPT_ERROR_R( "Different sizes in pids and slots args." );
 
     uint count = pids.GetSize();
-    uint end_count = 0;
+    static_assert( MAX_NPC_BAGS <= UINT8_MAX );
+    uint8 end_count = 0;
     for( uint i = 0; i < count; i++ )
     {
         uint16     pid = *(uint16*)pids.At( i );
@@ -3335,7 +3347,7 @@ void FOServer::SScriptFunc::Crit_SetInternalBag( Critter* cr, ScriptArray& pids,
             continue;
         }
 
-        NpcBagItem& item = cr->Data.Bag[i];
+        NpcBagItem& item = cr->Data.Bag[end_count];
         item.ItemPid = pid;
         item.MinCnt = min_count;
         item.MaxCnt = max_count;
@@ -3353,6 +3365,9 @@ uint FOServer::SScriptFunc::Crit_GetInternalBag( Critter* cr, ScriptArray* pids,
         return 0;
 
     uint count = cr->Data.BagSize;
+    for( uint i = 0; i < count; ++i )
+        if( cr->Data.Bag[i].ItemPid > UINT16_MAX )
+            SCRIPT_ERROR_R0( "Bag item pid out of range." );
     if( pids || min_counts || max_counts || slots )
     {
         if( pids )
@@ -3367,7 +3382,7 @@ uint FOServer::SScriptFunc::Crit_GetInternalBag( Critter* cr, ScriptArray* pids,
         {
             NpcBagItem& item = cr->Data.Bag[i];
             if( pids )
-                *(uint16*)pids->At( pids->GetSize() - count + i ) = item.ItemPid;
+                *(uint16*)pids->At( pids->GetSize() - count + i ) = static_cast<uint16>( item.ItemPid );
             if( min_counts )
                 *(uint*)min_counts->At( min_counts->GetSize() - count + i ) = item.MinCnt;
             if( max_counts )
@@ -4508,7 +4523,7 @@ Critter* FOServer::SScriptFunc::Map_AddNpc( Map* map, uint16 proto_id, uint16 hx
             int pid = items_[i];
             int count = items_[i + 1];
             int slot = items_[i + 2];
-            if( pid && !ItemMngr.IsInitProto( pid ) )
+            if( pid < 0 || pid >= MAX_PROTO_ITEMS || (pid && !ItemMngr.IsInitProto( static_cast<uint16>( pid ) )) )
                 SCRIPT_ERROR_R0( "Invalid item pid value." );
             if( count < 0 )
                 SCRIPT_ERROR_R0( "Invalid items count value." );
@@ -4658,7 +4673,9 @@ void FOServer::SScriptFunc::Map_SetText( Map* map, uint16 hex_x, uint16 hex_y, u
         SCRIPT_ERROR_R( "This nullptr." );
     if( hex_x >= map->GetMaxHexX() || hex_y >= map->GetMaxHexY() )
         SCRIPT_ERROR_R( "Invalid hexes args." );
-    map->SetText( hex_x, hex_y, color, text.c_str(), (uint)text.c_std_str().length(), 0, false );
+    if( text.c_std_str().size() > UINT16_MAX )
+        SCRIPT_ERROR_R( "Map text too long." );
+    map->SetText( hex_x, hex_y, color, text.c_str(), static_cast<uint16>( text.c_std_str().size() ), 0, false );
 }
 
 void FOServer::SScriptFunc::Map_SetTextMsg( Map* map, uint16 hex_x, uint16 hex_y, uint color, uint16 text_msg, uint str_num )
@@ -4676,7 +4693,9 @@ void FOServer::SScriptFunc::Map_SetTextMsgLex( Map* map, uint16 hex_x, uint16 he
         SCRIPT_ERROR_R( "This nullptr." );
     if( hex_x >= map->GetMaxHexX() || hex_y >= map->GetMaxHexY() )
         SCRIPT_ERROR_R( "Invalid hexes args." );
-    map->SetTextMsgLex( hex_x, hex_y, color, text_msg, str_num, lexems.c_str(), (uint)lexems.length() );
+    if( lexems.c_std_str().size() > UINT16_MAX )
+        SCRIPT_ERROR_R( "Map lexemes too long." );
+    map->SetTextMsgLex( hex_x, hex_y, color, text_msg, str_num, lexems.c_str(), static_cast<uint16>( lexems.c_std_str().size() ) );
 }
 
 void FOServer::SScriptFunc::Map_RunEffect( Map* map, uint16 eff_pid, uint16 hx, uint16 hy, uint radius )
@@ -4687,7 +4706,9 @@ void FOServer::SScriptFunc::Map_RunEffect( Map* map, uint16 eff_pid, uint16 hx, 
         SCRIPT_ERROR_R( "Effect pid invalid arg." );
     if( hx >= map->GetMaxHexX() || hy >= map->GetMaxHexY() )
         SCRIPT_ERROR_R( "Invalid hexes args." );
-    map->SendEffect( eff_pid, hx, hy, radius );
+    if( radius > UINT16_MAX )
+        SCRIPT_ERROR_R( "Effect radius out of range." );
+    map->SendEffect( eff_pid, hx, hy, static_cast<uint16>( radius ) );
 }
 
 void FOServer::SScriptFunc::Map_RunFlyEffect( Map* map, uint16 eff_pid, Critter* from_cr, Critter* to_cr, uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy )
@@ -4832,7 +4853,7 @@ bool FOServer::SScriptFunc::Map_VerifyTrigger( Map* map, Critter* cr, uint16 hx,
     if( dir >= DIRS_COUNT )
         SCRIPT_ERROR_R0( "Invalid dir arg." );
     uint16 from_hx = hx, from_hy = hy;
-    MoveHexByDir( from_hx, from_hy, ReverseDir( dir ), map->GetMaxHexX(), map->GetMaxHexY() );
+    MoveHexByDir( from_hx, from_hy, static_cast<uint8>( ReverseDir( dir ) ), map->GetMaxHexX(), map->GetMaxHexY() );
     return VerifyTrigger( map, cr, from_hx, from_hy, hx, hy, dir );
 }
 
@@ -5046,11 +5067,11 @@ bool FOServer::SScriptFunc::Location_EventEnter( Location* loc, ScriptArray& gro
 uint FOServer::SScriptFunc::Global_GetCrittersDistantion( Critter* cr1, Critter* cr2 )
 {
     if( cr1->IsNotValid )
-        SCRIPT_ERROR_RX( "Critter1 arg nullptr.", -1 );
+        SCRIPT_ERROR_RX( "Critter1 arg nullptr.", UINT_MAX );
     if( cr2->IsNotValid )
-        SCRIPT_ERROR_RX( "Critter2 arg nullptr.", -1 );
+        SCRIPT_ERROR_RX( "Critter2 arg nullptr.", UINT_MAX );
     if( cr1->GetMap() != cr2->GetMap() )
-        SCRIPT_ERROR_RX( "Differernt maps.", -1 );
+        SCRIPT_ERROR_RX( "Differernt maps.", UINT_MAX );
     return DistGame( cr1->GetHexX(), cr1->GetHexY(), cr2->GetHexX(), cr2->GetHexY() );
 }
 
@@ -5061,12 +5082,12 @@ uint FOServer::SScriptFunc::Global_GetDistantion( uint16 hx1, uint16 hy1, uint16
 
 uint8 FOServer::SScriptFunc::Global_GetDirection( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy ) );
 }
 
 uint8 FOServer::SScriptFunc::Global_GetOffsetDir( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float offset )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy, offset );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy, offset ) );
 }
 
 void FOServer::SScriptFunc::Global_Log( ScriptString& text )
@@ -5215,7 +5236,9 @@ void FOServer::SScriptFunc::Global_DeleteNpc( Critter* npc )
 
 void FOServer::SScriptFunc::Global_RadioMessage( uint16 channel, ScriptString& text )
 {
-    ItemMngr.RadioSendTextEx( channel, RADIO_BROADCAST_FORCE_ALL, 0, 0, 0, text.c_str(), (uint)text.length(), 0, false, 0, 0, NULL );
+    if( text.c_std_str().size() > UINT16_MAX )
+        SCRIPT_ERROR_R( "Radio message too long." );
+    ItemMngr.RadioSendTextEx( channel, RADIO_BROADCAST_FORCE_ALL, 0, 0, 0, text.c_str(), static_cast<uint16>( text.c_std_str().size() ), 0, false, 0, 0, NULL );
 }
 
 void FOServer::SScriptFunc::Global_RadioMessageMsg( uint16 channel, uint16 text_msg, uint num_str )
@@ -5243,7 +5266,7 @@ uint FOServer::SScriptFunc::Global_GetFullSecond( uint16 year, uint16 month, uin
     else
     {
         uint month_day = Timer::GameTimeMonthDay( year, month );
-        day = CLAMP( day, 1, month_day );
+        day = static_cast<uint16>( CLAMP( day, 1, month_day ) );
     }
     if( hour > 23 )
         hour = 23;
@@ -5294,8 +5317,8 @@ uint FOServer::SScriptFunc::Global_CreateLocation( uint16 loc_pid, uint16 wx, ui
             if( loc->IsAutomaps() )
                 cl->Send_AutomapsInfo( NULL, loc );
 
-            uint16 zx = GM_ZONE( loc->Data.WX );
-            uint16 zy = GM_ZONE( loc->Data.WY );
+            const auto zx = static_cast<uint16>( GM_ZONE( loc->Data.WX ) );
+            const auto zy = static_cast<uint16>( GM_ZONE( loc->Data.WY ) );
             if( cl->GMapFog.Get2Bit( zx, zy ) == WORLDMAP_FOG_FULL )
             {
                 cl->GMapFog.Set2Bit( zx, zy, WORLDMAP_FOG_HALF );
@@ -5703,6 +5726,8 @@ uint FOServer::SScriptFunc::Global_GetBagItems( uint bag_id, ScriptArray* pids, 
             for( uint m = 0, n = (uint)bci.size(); m < n; m++ )
             {
                 NpcBagItem& item = bci[m];
+                if( item.ItemPid > UINT16_MAX )
+                    SCRIPT_ERROR_R0( "Bag item pid out of range." );
                 bag_data.push_back( item.ItemPid );
                 bag_data.push_back( item.MinCnt );
                 bag_data.push_back( item.MaxCnt );
@@ -5725,7 +5750,7 @@ uint FOServer::SScriptFunc::Global_GetBagItems( uint bag_id, ScriptArray* pids, 
         for( uint i = 0; i < count; i++ )
         {
             if( pids )
-                *(uint16*)pids->At( pids->GetSize() - count + i ) = bag_data[i * 4];
+                *(uint16*)pids->At( pids->GetSize() - count + i ) = static_cast<uint16>( bag_data[i * 4] );
             if( min_counts )
                 *(uint*)min_counts->At( min_counts->GetSize() - count + i ) = bag_data[i * 4 + 1];
             if( max_counts )
@@ -5797,7 +5822,8 @@ void FOServer::SScriptFunc::Global_SetSendParameterFunc( int index, bool enabled
     {
         if( it != vec.end() )
             SCRIPT_ERROR_R( "Index already enabled." );
-        vec.push_back( index );
+        static_assert( MAX_PARAMS <= UINT16_MAX );
+        vec.push_back( static_cast<uint16>( index ) );
         std::sort( vec.begin(), vec.end() );
         Critter::ParamsSendMsgLen += sizeof(uint16) + sizeof(int);
     }
@@ -5809,7 +5835,7 @@ void FOServer::SScriptFunc::Global_SetSendParameterFunc( int index, bool enabled
         Critter::ParamsSendMsgLen -= sizeof(uint16) + sizeof(int);
     }
 
-    count = (uint)vec.size();
+    count = static_cast<uint16>( vec.size() );
     Critter::ParamsSendEnabled[index] = enabled;
 }
 
@@ -5854,6 +5880,11 @@ uint FOServer::SScriptFunc::Global_GetAllPlayers( ScriptArray* players )
 
 uint FOServer::SScriptFunc::Global_GetRegisteredPlayers( ScriptArray* ids, ScriptArray* names )
 {
+    if( ClientsData.size() > UINT32_MAX )
+    {
+        WriteLogF( _FUNC_, " - Player count exceeds the script API limit.\n" );
+        return 0;
+    }
     if( ids || names )
     {
         UIntVec               ids_;
@@ -5873,10 +5904,10 @@ uint FOServer::SScriptFunc::Global_GetRegisteredPlayers( ScriptArray* ids, Scrip
         if( names )
             Script::AppendVectorToArrayRef<ScriptString*>( names_, names );
 
-        return ids_.size();
+        return static_cast<uint>( ids_.size() );
     }
 
-    return ClientsData.size();
+    return static_cast<uint>( ClientsData.size() );
 }
 
 uint FOServer::SScriptFunc::Global_GetAllNpc( uint16 pid, ScriptArray* npc )
@@ -6200,6 +6231,8 @@ ScriptString* FOServer::SScriptFunc::Global_GetCritterSoundName( uint cr_type )
     return new ScriptString( CritType::GetSoundName( cr_type ) );
 }
 
+extern "C" int ReadServerPng( png_structp png, png_infop info, const unsigned char* data, size_t size );
+
 struct ServerImage
 {
     UInt8Vec Data;
@@ -6208,7 +6241,7 @@ struct ServerImage
     uint     Depth;
 };
 vector<ServerImage*> ServerImages;
-bool FOServer::SScriptFunc::Global_LoadImage( uint index, ScriptString* image_name, uint image_depth, int path_type )
+bool FOServer::SScriptFunc::Global_LoadImage( uint index, ScriptString* image_name, uint image_depth, int path_type [[maybe_unused]] )
 {
     // Delete old
     if( index >= ServerImages.size() )
@@ -6223,8 +6256,6 @@ bool FOServer::SScriptFunc::Global_LoadImage( uint index, ScriptString* image_na
         return true;
 
     // Check depth
-    static uint image_depth_;
-    image_depth_ = image_depth; // Avoid GCC warning "argument 'image_depth' might be clobbered by 'longjmp' or 'vfork'"
     if( image_depth < 1 || image_depth > 4 )
         SCRIPT_ERROR_R0( "Wrong image depth arg." );
 
@@ -6239,111 +6270,39 @@ bool FOServer::SScriptFunc::Global_LoadImage( uint index, ScriptString* image_na
         SCRIPT_ERROR_R0( "File not found." );
 
     // Load PNG from memory
-    png_structp pp = png_create_read_struct( PNG_LIBPNG_VER_STRING, NULL, NULL, NULL );
-    png_infop   info = NULL;
-    if( pp )
-        info = png_create_info_struct( pp );
-    if( !pp || !info )
+    struct PngReader
     {
-        if( pp )
-            png_destroy_read_struct( &pp, NULL, NULL );
+        png_structp png = png_create_read_struct( PNG_LIBPNG_VER_STRING, NULL, NULL, NULL );
+        png_infop info = png ? png_create_info_struct( png ) : NULL;
+        ~PngReader() { png_destroy_read_struct( &png, &info, NULL ); }
+    } reader;
+    if( !reader.info )
         SCRIPT_ERROR_R0( "Cannot allocate memory to read PNG data." );
-    }
-
-    if( setjmp( png_jmpbuf( pp ) ) )
-    {
-        png_destroy_read_struct( &pp, &info, NULL );
+    if( !ReadServerPng( reader.png, reader.info, fm.GetBuf(), fm.GetFsize() ) )
         SCRIPT_ERROR_R0( "PNG data contains errors." );
-    }
 
-    struct png_mem_data_
-    {
-        png_structp          pp;
-        const unsigned char* current;
-        const unsigned char* last;
+    const uint width = png_get_image_width( reader.png, reader.info );
+    const uint height = png_get_image_height( reader.png, reader.info );
+    const uint channels = png_get_channels( reader.png, reader.info );
+    const auto rows = png_get_rows( reader.png, reader.info );
+    if( !rows || (channels != 3 && channels != 4) || !width || !height ||
+        width > (INT_MAX - 3u) / image_depth / height )
+        SCRIPT_ERROR_R0( "Unsupported PNG dimensions or format." );
 
-        static void          png_read_data_from_mem( png_structp png_ptr, png_bytep data, png_size_t length )
-        {
-            png_mem_data_* png_mem_data = (png_mem_data_*)png_get_io_ptr( png_ptr );
-            if( png_mem_data->current + length > png_mem_data->last )
-            {
-                png_error( png_mem_data->pp, "Invalid attempt to read row data." );
-                return;
-            }
-            memcpy( data, png_mem_data->current, length );
-            png_mem_data->current += length;
-        }
-    } png_mem_data;
-    png_mem_data.current = fm.GetBuf();
-    png_mem_data.last = fm.GetBuf() + fm.GetFsize();
-    png_mem_data.pp = pp;
-    png_set_read_fn( pp, (png_voidp) & png_mem_data, png_mem_data.png_read_data_from_mem );
-
-    png_read_info( pp, info );
-
-    if( png_get_color_type( pp, info ) == PNG_COLOR_TYPE_PALETTE )
-        png_set_expand( pp );
-
-    int channels = 1;
-    if( png_get_color_type( pp, info ) & PNG_COLOR_MASK_COLOR )
-        channels = 3;
-
-    int num_trans = 0;
-    png_get_tRNS( pp, info, 0, &num_trans, 0 );
-    if( (png_get_color_type( pp, info ) & PNG_COLOR_MASK_ALPHA) || (num_trans != 0) )
-        channels++;
-
-    int w = (int)png_get_image_width( pp, info );
-    int h = (int)png_get_image_height( pp, info );
-    int d = channels;
-
-    if( png_get_bit_depth( pp, info ) < 8 )
-    {
-        png_set_packing( pp );
-        png_set_expand( pp );
-    }
-    else if( png_get_bit_depth( pp, info ) == 16 )
-        png_set_strip_16( pp );
-
-    if( png_get_valid( pp, info, PNG_INFO_tRNS ) )
-        png_set_tRNS_to_alpha( pp );
-
-    uint8*     data = new uint8[w * h * d];
-    png_bytep* rows = new png_bytep[h];
-
-    for( int i = 0; i < h; i++ )
-        rows[i] = (png_bytep)(data + i * w * d);
-
-    for( int i = png_set_interlace_handling( pp ); i > 0; i-- )
-        png_read_rows( pp, rows, NULL, h );
-
-    delete[] rows;
-    png_read_end( pp, info );
-    png_destroy_read_struct( &pp, &info, NULL );
-
-    // Copy data
+    // Server pixels use BGR(A). Missing channels and the final padding stay zero.
     ServerImage* simg = new ServerImage();
-    simg->Width = w;
-    simg->Height = h;
-    simg->Depth = image_depth_;
-    simg->Data.resize( simg->Width * simg->Height * simg->Depth + 3 ); // +3 padding
-
-    const uint argb_offs[4] = { 2, 1, 0, 3 };
-    uint       min_depth = MIN( (uint)d, simg->Depth );
-    uint       data_index = 0;
-    uint       png_data_index = 0;
-    for( uint y = 0; y < simg->Height; y++ )
+    simg->Width = width;
+    simg->Height = height;
+    simg->Depth = image_depth;
+    simg->Data.resize( static_cast<size_t>( width ) * height * image_depth + 3 );
+    const size_t copy_size = MIN( channels, image_depth );
+    uint8* dest = simg->Data.data();
+    for( uint y = 0; y < height; y++ )
     {
-        for( uint x = 0; x < simg->Width; x++ )
-        {
-            memzero( &simg->Data[data_index], simg->Depth );
-            for( uint j = 0; j < min_depth; j++ )
-                simg->Data[data_index + j] = *(data + png_data_index + argb_offs[j]);
-            png_data_index += d;
-            data_index += simg->Depth;
-        }
+        const uint8* src = rows[y];
+        for( uint x = 0; x < width; x++, src += channels, dest += image_depth )
+            memcpy( dest, src, copy_size );
     }
-    delete[] data;
 
     ServerImages[index] = simg;
     MEMORY_PROCESS( MEMORY_IMAGE, (int)ServerImages[index]->Data.capacity() );

@@ -209,7 +209,9 @@ void QuestManager::OnQuest( uint questVar )
 {
 	
     // Split
-    uint16 questVarId = questVar / QUEST_MUL;
+    if( questVar / QUEST_MUL > UINT16_MAX )
+        return;
+    uint16 questVarId = static_cast<uint16>( questVar / QUEST_MUL );
     uint16 questVarValue = questVar % QUEST_MUL;
 
     // Check valid Name of Tab
@@ -293,11 +295,11 @@ Quest* QuestManager::GetQuest( uint tab_num, uint16 quest_num )
 
 Quest* QuestManager::GetQuest( uint num )
 {
-    if( !msg->Count( GET_QUEST_NAME_VAR( num / QUEST_MUL ) ) )
+    if( num / QUEST_MUL > UINT16_MAX || !msg->Count( GET_QUEST_NAME_VAR( num / QUEST_MUL ) ) )
         return NULL;
     string tab_name = string( msg->GetStr( GET_QUEST_NAME_VAR( num / QUEST_MUL ) ) );
     auto   it_tab = tabs.find( tab_name );
-    return it_tab != tabs.end() ? (*it_tab).second.GetQuest( num / QUEST_MUL ) : NULL;
+    return it_tab != tabs.end() ? (*it_tab).second.GetQuest( static_cast<uint16>( num / QUEST_MUL ) ) : NULL;
 }
 
 void QuestManager::updateQuestASCallback(std::string tabName, std::string tabText) {

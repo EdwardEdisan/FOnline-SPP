@@ -142,7 +142,7 @@ uint8 CritterCl::GetFadeAlpha()
         fadingEnable = false;
     }
 
-    return fadeUp == true ? (fading_proc * 0xFF) / 100 : ( (100 - fading_proc) * 0xFF ) / 100;
+    return static_cast<uint8>( (fadeUp ? fading_proc : 100 - fading_proc) * 255 / 100 );
 }
 
 void CritterCl::AddItem( Item* item )
@@ -734,8 +734,8 @@ bool CritterCl::NextRateItem( bool prev )
         {
             ProtoItem* old_unarmed = ItemSlotMain->Proto;
             ProtoItem* unarmed = ItemSlotMain->Proto;
-            uint8      tree = ItemSlotMain->Proto->Weapon_UnarmedTree;
-            uint8      priority = ItemSlotMain->Proto->Weapon_UnarmedPriority;
+            int        tree = ItemSlotMain->Proto->Weapon_UnarmedTree;
+            int        priority = ItemSlotMain->Proto->Weapon_UnarmedPriority;
             while( true )
             {
                 if( prev )
@@ -892,10 +892,10 @@ uint CritterCl::GetUseApCost( Item* item, uint8 rate )
     return GameOpt.GetUseApCost ? GameOpt.GetUseApCost( this, item, rate ) : 1;
 }
 
-ProtoItem* CritterCl::GetUnarmedItem( uint8 tree, uint8 priority )
+ProtoItem* CritterCl::GetUnarmedItem( int tree, int priority )
 {
     ProtoItem* best_unarmed = NULL;
-    for( int i = ITEM_SLOT_BEGIN; i <= ITEM_SLOT_END; i++ )
+    for( uint16 i = ITEM_SLOT_BEGIN; i <= ITEM_SLOT_END; i++ )
     {
         ProtoItem* unarmed = ItemMngr.GetProtoItem( i );
         if( !unarmed || !unarmed->IsWeapon() || !unarmed->Weapon_IsUnarmed )
@@ -952,7 +952,7 @@ void CritterCl::Move( int dir )
 {
     if( dir < 0 || dir >= DIRS_COUNT || !CritType::IsCanRotate( GetCrType() ) )
         dir = 0;
-    CrDir = dir;
+    CrDir = static_cast<uint8>( dir );
 
     uint crtype = GetCrType();
     int  time_move = 0;
@@ -1059,7 +1059,7 @@ void CritterCl::Move( int dir )
             {
                 int ox, oy;
                 GetWalkHexOffsets( dir, ox, oy );
-                ChangeOffs( ox, oy, true );
+                ChangeOffs( PrepPoint::Pixel( ox ), PrepPoint::Pixel( oy ), true );
             }
         }
         else
@@ -1091,7 +1091,7 @@ void CritterCl::Move( int dir )
 
             int ox, oy;
             GetWalkHexOffsets( dir, ox, oy );
-            ChangeOffs( ox, oy, true );
+            ChangeOffs( PrepPoint::Pixel( ox ), PrepPoint::Pixel( oy ), true );
         }
     }
     else
@@ -1112,11 +1112,11 @@ void CritterCl::Move( int dir )
 
         int ox, oy;
         GetWalkHexOffsets( dir, ox, oy );
-        ChangeOffs( ox, oy, true );
+        ChangeOffs( PrepPoint::Pixel( ox ), PrepPoint::Pixel( oy ), true );
     }
 }
 
-void CritterCl::Action( int action, int action_ext, Item* item, bool local_call /* = true */ )
+void CritterCl::Action( int action, int action_ext, Item* item [[maybe_unused]], bool local_call [[maybe_unused]] /* = true */ )
 {
     #ifdef FOCLASSIC_CLIENT
     if( Script::PrepareContext( ClientFunctions.CritterAction, _FUNC_, "CritterAction" ) )
@@ -1413,7 +1413,7 @@ uint CritterCl::GetAnim2()
     return ANIM2_IDLE;
 }
 
-void CritterCl::ProcessAnim( bool animate_stay, bool is2d, uint anim1, uint anim2, Item* item )
+void CritterCl::ProcessAnim( bool animate_stay [[maybe_unused]], bool is2d [[maybe_unused]], uint anim1 [[maybe_unused]], uint anim2 [[maybe_unused]], Item* item [[maybe_unused]] )
 {
     #ifdef FOCLASSIC_CLIENT
     if( Script::PrepareContext( is2d ? ClientFunctions.Animation2dProcess : ClientFunctions.Animation3dProcess, _FUNC_, "AnimationProcess" ) )
@@ -1435,10 +1435,11 @@ int* CritterCl::GetLayers3dData()
     ScriptArray* arr = (ScriptArray*)Layers3d;
     memcpy( layers, arr->At( 0 ), sizeof(layers) );
     return layers;
-    #endif
+    #else
 
     memcpy( Layers3d, &Params[ST_ANIM3D_LAYER_BEGIN], LAYERS3D_COUNT * sizeof(int) );
     return (int*)Layers3d;
+    #endif
 }
 
 bool CritterCl::IsAnimAviable( uint anim1, uint anim2 )
@@ -1497,7 +1498,7 @@ void CritterCl::SetDir( uint8 dir )
         dir = 0;
     if( CrDir == dir )
         return;
-    CrDir = dir;
+    CrDir = static_cast<uint8>( dir );
     if( Anim3d )
         Anim3d->SetDir( dir );
     if( !IsAnim() )
@@ -1525,8 +1526,8 @@ void CritterCl::Process()
             mul = 1.0f;
         OxExtF += OxExtSpeed * mul;
         OyExtF += OyExtSpeed * mul;
-        OxExtI = (int)OxExtF;
-        OyExtI = (int)OyExtF;
+        OxExtI = static_cast<short>( CLAMP( OxExtF, SHRT_MIN, SHRT_MAX ) );
+        OyExtI = static_cast<short>( CLAMP( OyExtF, SHRT_MIN, SHRT_MAX ) );
         if( DistSqrt( 0, 0, OxExtI, OyExtI ) > dist ) // End of work
         {
             OffsExtNextTick = 0;
@@ -1581,7 +1582,7 @@ void CritterCl::Process()
         {
             int ox, oy;
             GetWalkHexOffsets( cr_anim.DirOffs - 1, ox, oy );
-            SetOffs( ox - (ox * anim_proc / 100), oy - (oy * anim_proc / 100), true );
+            SetOffs( PrepPoint::Pixel( ox - (ox * anim_proc / 100) ), PrepPoint::Pixel( oy - (oy * anim_proc / 100) ), true );
 
             if( anim_proc >= 100 )
             {
@@ -1741,7 +1742,8 @@ void CritterCl::AddOffsExt( short ox, short oy )
 void CritterCl::GetWalkHexOffsets( int dir, int& ox, int& oy )
 {
     int hx = 1, hy = 1;
-    MoveHexByDirUnsafe( hx, hy, dir );
+    if( dir >= 0 && dir < DIRS_COUNT )
+        MoveHexByDirUnsafe( hx, hy, static_cast<uint8>( dir ) );
     GetHexInterval( hx, hy, 1, 1, ox, oy );
 }
 

@@ -187,7 +187,7 @@ public:
     uint16      GetTempVarId( const char* str );
 
 private:
-    DemandResult* LoadDemandResult( std::istrstream& input, bool is_demand );
+    DemandResult* LoadDemandResult( std::istringstream& input, bool is_demand );
     bool          CheckLockTime( int time );
     int           GetNotAnswerAction( const char* str, bool& ret_val );
     int           GetDRType( const char* str, bool& deprecated );

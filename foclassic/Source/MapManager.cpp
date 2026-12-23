@@ -18,6 +18,14 @@
 
 using namespace std;
 
+// World positions are interpolated in floats and persisted in 16-bit fields.
+static uint16 WorldCoordinate( float value )
+{
+    if( !(value > 0.0f) )
+        return 0;
+    return value >= UINT16_MAX ? UINT16_MAX : static_cast<uint16>( value );
+}
+
 MapManager MapMngr;
 
 /************************************************************************/
@@ -92,7 +100,7 @@ bool GlobalMapGroup::CheckForFollow( Critter* cr )
 
 void GlobalMapGroup::AddCrit( Critter* cr )
 {
-    uint id = cr->GetId();
+
     if( std::find( CritMove.begin(), CritMove.end(), cr ) == CritMove.end() )
         CritMove.push_back( cr );
 }
@@ -223,7 +231,7 @@ bool MapManager::LoadLocationsProtos()
         if( ConfigFile->GetBool( SECTION_SERVER, "VerboseInit", false ) )
             WriteLog( "Load location proto<%d:%s>\n", i, res );
 
-        if( !LoadLocationProto( city_txt, ploc, i ) )
+        if( !LoadLocationProto( city_txt, ploc, static_cast<uint16>( i ) ) )
         {
             errors++;
             WriteLog( "Load location proto<%u> fail.\n", i );
@@ -255,7 +263,10 @@ bool MapManager::LoadLocationProto( IniParser& city_txt, ProtoLocation& ploc, ui
     if( !ploc.Name.length() )
         ploc.Name = Str::FormatBuf( "Location %u", pid );
     ploc.MaxPlayers = city_txt.GetInt( key1, "max_players", 0 );
-    ploc.Radius = city_txt.GetInt( key1, "size", 24 );
+    const int radius = city_txt.GetInt( key1, "size", 24 );
+    if( radius < 0 || radius > UINT16_MAX )
+        return false;
+    ploc.Radius = static_cast<uint16>( radius );
 
     // Maps
     ploc.ProtoMapPids.clear();
@@ -544,7 +555,7 @@ bool MapManager::GenerateWorld( const char* fname, int path_type )
     char line[2048];
     while( fm.GetLine( line, 2048 ) )
     {
-        istrstream str( line );
+        istringstream str( line );
 
         char       c;
         str >> c;
@@ -946,17 +957,17 @@ void MapManager::LocationGarbager()
 
                 // Delete
                 mapLocker.Lock();
-                auto it = allLocations.find( loc->GetId() );
-                if( it != allLocations.end() )
-                    allLocations.erase( it );
+                auto locationIt = allLocations.find( loc->GetId() );
+                if( locationIt != allLocations.end() )
+                    allLocations.erase( locationIt );
                 mapLocker.Unlock();
 
                 // Delete maps
                 MapVec maps;
                 loc->GetMaps( maps, true );
-                for( auto it = maps.begin(), end = maps.end(); it != end; ++it )
+                for( auto entryIt = maps.begin(), entryEnd = maps.end(); entryIt != entryEnd; ++entryIt )
                 {
-                    Map* map = *it;
+                    Map* map = *entryIt;
 
                     // Transit players to global map
                     map->KickPlayersToGlobalMap();
@@ -1133,16 +1144,16 @@ void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type 
         group->CurY = cur_wy;
         group->Speed = speed;
 
-        int cur_wxi = (int)cur_wx;
-        int cur_wyi = (int)cur_wy;
+        const uint16 cur_wxi = WorldCoordinate( cur_wx );
+        const uint16 cur_wyi = WorldCoordinate( cur_wy );
         for( auto it = group->CritMove.begin(), end = group->CritMove.end(); it != end; ++it )
         {
-            Critter* cr = *it;
-            if( cur_wxi != cr->Data.WorldX || cur_wyi != cr->Data.WorldY )
+            Critter* member = *it;
+            if( cur_wxi != member->Data.WorldX || cur_wyi != member->Data.WorldY )
             {
-                cr->Data.WorldX = cur_wxi;
-                cr->Data.WorldY = cur_wyi;
-                cr->Send_GlobalInfo( GM_INFO_GROUP_PARAM );
+                member->Data.WorldX = cur_wxi;
+                member->Data.WorldY = cur_wyi;
+                member->Send_GlobalInfo( GM_INFO_GROUP_PARAM );
             }
         }
     }
@@ -1357,8 +1368,8 @@ void MapManager::GM_AddCritToGroup( Critter* cr, uint rule_id )
     group->SyncLockGroup();
 
     UNSETFLAG( cr->Flags, CRITTER_FLAG_RULEGROUP );
-    cr->Data.WorldX = (uint)group->CurX;
-    cr->Data.WorldY = (uint)group->CurY;
+    cr->Data.WorldX = WorldCoordinate( group->CurX );
+    cr->Data.WorldY = WorldCoordinate( group->CurY );
     cr->Data.HexX = (rule_id >> 16) & 0xFFFF;
     cr->Data.HexY = rule_id & 0xFFFF;
 
@@ -1399,13 +1410,13 @@ void MapManager::GM_LeaveGroup( Critter* cr )
         int      max_charisma = 0;
         for( auto it = group->CritMove.begin(), end = group->CritMove.end(); it != end; ++it )
         {
-            Critter* cr = *it;
-            if( cr == group->Rule )
+            Critter* member = *it;
+            if( member == group->Rule )
                 continue;
-            int charisma = cr->GetParam( ST_CHARISMA );
+            int charisma = member->GetParam( ST_CHARISMA );
             if( !max_charisma || charisma > max_charisma )
             {
-                new_rule = cr;
+                new_rule = member;
                 max_charisma = charisma;
             }
         }
@@ -1461,9 +1472,9 @@ bool MapManager::GM_GroupToMap( GlobalMapGroup* group, Map* map, uint entire, ui
     }
 
     Critter* rule = group->Rule;
-    uint16   hx, hy;
-    uint8    dir;
-    uint16   car_hx, car_hy;
+    uint16   hx = mx, hy = my;
+    uint8    dir = mdir;
+    uint16   car_hx = 0, car_hy = 0;
     Item*    car = group->GetCar();
     Critter* car_owner = NULL;
 
@@ -1477,37 +1488,23 @@ bool MapManager::GM_GroupToMap( GlobalMapGroup* group, Map* map, uint entire, ui
         }
     }
 
+    if( car && !map->GetStartCoordCar( car_hx, car_hy, car->Proto ) )
+    {
+        rule->Send_TextMsg( rule, STR_GLOBAL_CAR_PLACE_NOT_FOUND, SAY_NETMSG, TEXTMSG_GAME );
+        return false;
+    }
+
     if( mx >= map->GetMaxHexX() || my >= map->GetMaxHexY() || mdir >= DIRS_COUNT )
     {
         if( car )
         {
-            if( !map->GetStartCoordCar( car_hx, car_hy, car->Proto ) )
-            {
-                rule->Send_TextMsg( rule, STR_GLOBAL_CAR_PLACE_NOT_FOUND, SAY_NETMSG, TEXTMSG_GAME );
-                return false;
-            }
             hx = car_hx;
             hy = car_hy;
-            if( mdir < DIRS_COUNT )
-                dir = mdir;
+            dir = mdir < DIRS_COUNT ? mdir : rule->GetDir();
         }
-        else
+        else if( !map->GetStartCoord( hx, hy, dir, entire ) )
         {
-            if( !map->GetStartCoord( hx, hy, dir, entire ) )
-            {
-                rule->Send_TextMsg( rule, STR_GLOBAL_PLACE_NOT_FOUND, SAY_NETMSG, TEXTMSG_GAME );
-                return false;
-            }
-        }
-    }
-    else
-    {
-        hx = mx;
-        hy = my;
-        dir = mdir;
-        if( car && !map->GetStartCoordCar( car_hx, car_hy, car->Proto ) )
-        {
-            rule->Send_TextMsg( rule, STR_GLOBAL_CAR_PLACE_NOT_FOUND, SAY_NETMSG, TEXTMSG_GAME );
+            rule->Send_TextMsg( rule, STR_GLOBAL_PLACE_NOT_FOUND, SAY_NETMSG, TEXTMSG_GAME );
             return false;
         }
     }
@@ -1517,8 +1514,8 @@ bool MapManager::GM_GroupToMap( GlobalMapGroup* group, Map* map, uint entire, ui
     CrVec transit_cr = group->CritMove;
 
     // Transit rule
-    rule->Data.WorldX = (uint)rule->GroupSelf->CurX;
-    rule->Data.WorldY = (uint)rule->GroupSelf->CurY;
+    rule->Data.WorldX = WorldCoordinate( rule->GroupSelf->CurX );
+    rule->Data.WorldY = WorldCoordinate( rule->GroupSelf->CurY );
     if( car )
         map->SetCritterCar( car_hx, car_hy, car_owner, car );
     if( !Transit( rule, map, hx, hy, dir, car ? 3 : 2, true ) )
@@ -1531,8 +1528,8 @@ bool MapManager::GM_GroupToMap( GlobalMapGroup* group, Map* map, uint entire, ui
         if( cr == rule )
             continue;
 
-        cr->Data.WorldX = (uint)group->CurX;
-        cr->Data.WorldY = (uint)group->CurY;
+        cr->Data.WorldX = WorldCoordinate( group->CurX );
+        cr->Data.WorldY = WorldCoordinate( group->CurY );
 
         if( !Transit( cr, map, hx, hy, dir, car ? 3 : 2, true ) )
         {
@@ -1640,7 +1637,7 @@ bool MapManager::GM_GroupToLoc( Critter* rule, uint loc_id, uint8 entrance, bool
         return false;
     }
 
-    return GM_GroupToMap( rule->GroupMove, map, entire, -1, -1, -1 );
+    return GM_GroupToMap( rule->GroupMove, map, entire, UINT16_MAX, UINT16_MAX, UINT8_MAX );
 }
 
 void MapManager::GM_GroupSetMove( GlobalMapGroup* group, float to_x, float to_y, float speed )
@@ -1712,7 +1709,7 @@ void MapManager::TraceBullet( TraceData& trace )
         else
         {
             line_tracer.GetNextSquare( cx, cy );
-            dir = GetNearDir( old_cx, old_cy, cx, cy );
+            dir = static_cast<uint8>( GetNearDir( old_cx, old_cy, cx, cy ) );
         }
 
         if( trace.HexCallback )
@@ -1775,14 +1772,15 @@ void MapManager::TraceBullet( TraceData& trace )
 
 int THREAD           MapGridOffsX = 0;
 int THREAD           MapGridOffsY = 0;
-static THREAD short* Grid = NULL;
+static_assert( FPATH_MAX_PATH < 0x3FFF ); // The top two bits mark obstacles, 0xFFFF is blocked.
+static THREAD uint16* Grid = NULL;
 #define GRID( x, y )    Grid[( (FPATH_MAX_PATH + 1) + (y) - MapGridOffsY ) * (FPATH_MAX_PATH * 2 + 2) + ( (FPATH_MAX_PATH + 1) + (x) - MapGridOffsX )]
 int MapManager::FindPath( PathFindData& pfd )
 {
     // Allocate temporary grid
     if( !Grid )
     {
-        Grid = new short[(FPATH_MAX_PATH * 2 + 2) * (FPATH_MAX_PATH * 2 + 2)];
+        Grid = new uint16[(FPATH_MAX_PATH * 2 + 2) * (FPATH_MAX_PATH * 2 + 2)];
         if( !Grid )
             return FPATH_ALLOC_FAIL;
     }
@@ -1862,8 +1860,8 @@ int MapManager::FindPath( PathFindData& pfd )
        }*/
 
     // Prepare
-    int numindex = 1;
-    memzero( Grid, (FPATH_MAX_PATH * 2 + 2) * (FPATH_MAX_PATH * 2 + 2) * sizeof(short) );
+    uint16 numindex = 1;
+    memzero( Grid, (FPATH_MAX_PATH * 2 + 2) * (FPATH_MAX_PATH * 2 + 2) * sizeof(uint16) );
     MapGridOffsX = from_hx;
     MapGridOffsY = from_hy;
     GRID( from_hx, from_hy ) = numindex;
@@ -1902,7 +1900,7 @@ int MapManager::FindPath( PathFindData& pfd )
                 if( nx < 0 || ny < 0 || nx >= maxhx || ny >= maxhy )
                     continue;
 
-                short& g = GRID( nx, ny );
+                uint16& g = GRID( nx, ny );
                 if( g )
                     continue;
 
@@ -1917,16 +1915,16 @@ int MapManager::FindPath( PathFindData& pfd )
                     else if( check_gag_items && FLAG( flags, HEX_FLAG_GAG_ITEM << 8 ) )
                     {
                         gag_coords.push_back( PAIR( nx, ny ) );
-                        g = numindex | 0x4000;
+                        g = static_cast<uint16>( numindex | 0x4000 );
                     }
                     else if( check_cr && FLAG( flags, HEX_FLAG_CRITTER << 8 ) )
                     {
                         cr_coords.push_back( PAIR( nx, ny ) );
-                        g = numindex | 0x8000;
+                        g = static_cast<uint16>( numindex | 0x8000 );
                     }
                     else
                     {
-                        g = -1;
+                        g = UINT16_MAX;
                     }
                 }
                 else
@@ -1962,14 +1960,14 @@ int MapManager::FindPath( PathFindData& pfd )
                        }
                      */
 
-                    if( map->IsMovePassed( nx, ny, j, multihex ) )
+                    if( map->IsMovePassed( nx, ny, static_cast<uint8>( j ), multihex ) )
                     {
                         coords.push_back( PAIR( nx, ny ) );
                         g = numindex;
                     }
                     else
                     {
-                        g = -1;
+                        g = UINT16_MAX;
                     }
                 }
             }
@@ -1978,9 +1976,9 @@ int MapManager::FindPath( PathFindData& pfd )
         // Add gag hex after some distance
         if( gag_coords.size() )
         {
-            short       last_index = GRID( coords.back().first, coords.back().second );
+            uint16      last_index = GRID( coords.back().first, coords.back().second );
             UInt16Pair& xy = gag_coords.front();
-            short       gag_index = GRID( xy.first, xy.second ) ^ 0x4000;
+            uint16      gag_index = GRID( xy.first, xy.second ) ^ 0x4000;
             if( gag_index + 10 < last_index )       // Todo: if path finding not be reworked than migrate magic number to scripts
             {
                 GRID( xy.first, xy.second ) = gag_index;
@@ -2068,9 +2066,9 @@ label_FindOk:
         ps.HexX = cx;
         ps.HexY = cy;
         int dir = FindPathGrid( cx, cy, numindex, smooth_switcher );
-        if( dir == -1 )
+        if( dir < 0 || dir >= DIRS_COUNT )
             return FPATH_ERROR;
-        ps.Dir = dir;
+        ps.Dir = static_cast<uint8>( dir );
 
         smooth_iteration++;
     }

@@ -1,4 +1,5 @@
 #include "Core.h"
+#include <limits>
 
 #include "CraftManager.h"
 #include "ConstantsManager.h"
@@ -164,7 +165,13 @@ void SetStrMetadata( T& v, const char*& str )
             return;
         for( str++; *str && *str != ' '; str++ )
             ;
-        v.push_back( val );
+        using Value = typename T::value_type;
+        if constexpr( sizeof(Value) < sizeof(int) )
+        {
+            if( val < 0 || val > (std::numeric_limits<Value>::max)() )
+                return;
+        }
+        v.push_back( static_cast<Value>( val ) );
     }
 }
 
@@ -377,7 +384,7 @@ int CraftItem::SetStrItem( const char*& pstr_in, UInt16Vec& pid_vec, UIntVec& co
             *pstr = '\0';
 
             item_pid = ConstantsManager::GetItemPid( str );
-            if( item_pid == -1 )
+            if( item_pid < 0 || item_pid > UINT16_MAX )
                 return -2;
 
             pstr = str;
@@ -391,7 +398,7 @@ int CraftItem::SetStrItem( const char*& pstr_in, UInt16Vec& pid_vec, UIntVec& co
             if( !item_count )
                 return -3;
 
-            pid_vec.push_back( item_pid );
+            pid_vec.push_back( static_cast<uint16>( item_pid ) );
             count_vec.push_back( item_count );
 
             if( *pstr_in == MRFIXIT_AND )
@@ -1101,7 +1108,7 @@ int CraftManager::ProcessCraft( Critter* cr, uint num )
             }
             else
             {
-                for( uint j = 0; j < count; j++ )
+                for( uint partIndex = 0; partIndex < count; partIndex++ )
                 {
                     Item* item = ItemMngr.AddItemCritter( cr, pid, 1 );
                     if( item )

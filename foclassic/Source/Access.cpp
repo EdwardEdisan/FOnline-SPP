@@ -123,20 +123,20 @@ void PackCommand( const char* str, BufferManager& buf, void (*logcb)( const char
         }
         case COMMAND_CRITID:
         {
-            char name[MAX_FOTEXT];
-            if( sscanf( args, "%s", name ) != 1 )
+            char targetName[MAX_FOTEXT];
+            if( sscanf( args, "%s", targetName ) != 1 )
             {
                 logcb( "Invalid arguments. Example: <~id name>." );
                 break;
             }
             uint name_size_utf8 = UTF8_BUF_SIZE( MAX_NAME );
-            name[name_size_utf8 - 1] = 0;
+            targetName[name_size_utf8 - 1] = 0;
             msg_len += name_size_utf8;
 
             buf << msg;
             buf << msg_len;
             buf << cmd;
-            buf.Push( name, name_size_utf8 );
+            buf.Push( targetName, name_size_utf8 );
             break;
         }
         case COMMAND_MOVECRIT:
@@ -565,24 +565,24 @@ void PackCommand( const char* str, BufferManager& buf, void (*logcb)( const char
         }
         case COMMAND_BAN:
         {
-            istrstream str_( args );
+            istringstream str_( args );
             char       params[128] = { 0 };
-            char       name[128] = { 0 };
+            char       targetName[128] = { 0 };
             uint       ban_hours = 0;
             char       info[128] = { 0 };
             str_ >> params;
             if( !str_.fail() )
-                str_ >> name;
+                str_ >> targetName;
             if( !str_.fail() )
                 str_ >> ban_hours;
             if( !str_.fail() )
-                Str::Copy( info, str_.str() );
+                Str::Copy( info, str_.str().c_str() );
             if( !Str::CompareCase( params, "add" ) && !Str::CompareCase( params, "add+" ) && !Str::CompareCase( params, "delete" ) && !Str::CompareCase( params, "list" ) )
             {
                 logcb( "Invalid arguments. Example: <~ban [add,add+,delete,list] [user] [hours] [comment]>." );
                 break;
             }
-            Str::Replacement( name, '*', ' ' );
+            Str::Replacement( targetName, '*', ' ' );
             Str::Replacement( info, '$', '*' );
             while( info[0] == ' ' )
                 Str::CopyBack( info );
@@ -590,7 +590,7 @@ void PackCommand( const char* str, BufferManager& buf, void (*logcb)( const char
             uint name_size_utf8 = UTF8_BUF_SIZE( MAX_NAME );
             uint params_size_utf8 = UTF8_BUF_SIZE( MAX_NAME );
             uint info_size_utf8 = UTF8_BUF_SIZE( MAX_CHAT_MESSAGE );
-            name[name_size_utf8 - 1] = 0;
+            targetName[name_size_utf8 - 1] = 0;
             params[params_size_utf8 - 1] = 0;
             info[info_size_utf8 - 1] = 0; // FIXME Array 'info[128]' accessed at index 399, which is out of bounds.
 
@@ -599,7 +599,7 @@ void PackCommand( const char* str, BufferManager& buf, void (*logcb)( const char
             buf << msg;
             buf << msg_len;
             buf << cmd;
-            buf.Push( name, name_size_utf8 );
+            buf.Push( targetName, name_size_utf8 );
             buf.Push( params, params_size_utf8 );
             buf << ban_hours;
             buf.Push( info, info_size_utf8 );

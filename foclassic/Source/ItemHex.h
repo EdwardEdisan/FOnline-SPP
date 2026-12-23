@@ -14,12 +14,12 @@ struct AnyFrames;
 class ItemHex : public Item
 {
 public:
-    ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, int hx, int hy, int dir, short scr_x, short scr_y, int* hex_scr_x, int* hex_scr_y, int cut );
+    ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, uint16 hx, uint16 hy, int dir, short scr_x, short scr_y, int* hex_scr_x, int* hex_scr_y, int cut );
     bool operator==( const uint16& _right ) { return GetProtoId() == _right;  }
 
 public:
     uint              SprId;
-    int               HexX, HexY;
+    uint16            HexX, HexY;
     short             ScrX, ScrY;
     int*              HexScrX, * HexScrY;
     int               SpriteCut;

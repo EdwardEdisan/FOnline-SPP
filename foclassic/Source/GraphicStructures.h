@@ -297,7 +297,7 @@ struct MeshSubset
     Vertex3DVec    VerticesTransformed;
     bool           VerticesTransformedValid;
     uint           FacesCount;
-    UInt16Vec      Indicies;
+    UIntVec        Indicies;
     std::string    DiffuseTexture;
     float          DiffuseColor[4];
     float          AmbientColor[4];

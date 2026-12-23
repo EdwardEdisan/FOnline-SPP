@@ -1,5 +1,8 @@
 #include "Core.h"
 
+#include <limits>
+#include <type_traits>
+
 #include "FL/Fl.H"
 
 #include "App.h"
@@ -209,7 +212,7 @@ bool FOMapper::Init()
     else
         lang_name = ConfigFile->GetStr( SECTION_SERVER, "Language_0", DEFAULT_LANGUAGE );
 
-    transform( lang_name.begin(), lang_name.end(), lang_name.begin(), ::tolower );
+    transform( lang_name.begin(), lang_name.end(), lang_name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
 
     if( lang_name.size() != 4 )
         lang_name = DEFAULT_LANGUAGE;
@@ -663,8 +666,8 @@ void FOMapper::AnimRun( uint anim_id, uint flags )
     flags >>= 16;
 
     // Set frm
-    uint8 cur_frm = flags & 0xFF;
-    if( cur_frm > 0 )
+    uint cur_frm = flags & 0xFF;
+    if( cur_frm > 0 && anim->Frames->CntFrm > 0 )
     {
         cur_frm--;
         if( cur_frm >= anim->Frames->CntFrm )
@@ -2103,15 +2106,15 @@ void FOMapper::ObjDraw()
 
         if( proto->IsItem() )
         {
-            AnyFrames* anim = ResMngr.GetInvAnim( o->MItem.PicInvHash ? o->MItem.PicInvHash : proto->PicInv );
-            if( anim )
-                SprMngr.DrawSpriteSize( anim->GetCurSprId(), x + w - ProtoWidth, y + ProtoWidth, (float)ProtoWidth, (float)ProtoWidth, false, true );
+            AnyFrames* itemAnim = ResMngr.GetInvAnim( o->MItem.PicInvHash ? o->MItem.PicInvHash : proto->PicInv );
+            if( itemAnim )
+                SprMngr.DrawSpriteSize( itemAnim->GetCurSprId(), x + w - ProtoWidth, y + ProtoWidth, (float)ProtoWidth, (float)ProtoWidth, false, true );
         }
     }
 
     int  step = DRAW_NEXT_HEIGHT;
     uint col = COLOR_TEXT;
-    int  dummy = 0;
+
 
 // ====================================================================================
     #define DRAW_COMPONENT( name, val, unsign, cnst )                                                                     \
@@ -2547,6 +2550,13 @@ void FOMapper::ObjKeyDownA( MapObject* o, uint8 dik, const char* dik_text )
             break;
     }
 
+    // Keep the old value when a digit or a sign change exceeds the field width.
+    auto setNumber = []( auto* dest, int64 value )
+    {
+        using T = std::remove_reference_t<decltype(*dest)>;
+        if( value >= (std::numeric_limits<T>::min)() && value <= (std::numeric_limits<T>::max)() )
+            *dest = static_cast<T>( value );
+    };
     int add = 0;
 
     switch( dik )
@@ -2611,11 +2621,11 @@ void FOMapper::ObjKeyDownA( MapObject* o, uint8 dik, const char* dik_text )
         case DIK_MINUS:
         case DIK_SUBTRACT:
             if( val_c )
-                *val_c = -*val_c;
+                setNumber( val_c, -static_cast<int64>( *val_c ) );
             if( val_s )
-                *val_s = -*val_s;
+                setNumber( val_s, -static_cast<int64>( *val_s ) );
             if( val_i )
-                *val_i = -*val_i;
+                setNumber( val_i, -static_cast<int64>( *val_i ) );
             if( val_bool )
                 *val_bool = !*val_bool;
             return;
@@ -2625,22 +2635,22 @@ void FOMapper::ObjKeyDownA( MapObject* o, uint8 dik, const char* dik_text )
 
     if( val_b == &o->MCritter.Cond )
     {
-        *val_b = add;
+        *val_b = static_cast<uint8>( add );
         return;
     }
 
     if( val_c )
-        *val_c = *val_c * 10 + add;
+        setNumber( val_c, static_cast<int64>( *val_c ) * 10 + add );
     if( val_b )
-        *val_b = *val_b * 10 + add;
+        setNumber( val_b, static_cast<int64>( *val_b ) * 10 + add );
     if( val_s )
-        *val_s = *val_s * 10 + add;
+        setNumber( val_s, static_cast<int64>( *val_s ) * 10 + add );
     if( val_w )
-        *val_w = *val_w * 10 + add;
+        setNumber( val_w, static_cast<int64>( *val_w ) * 10 + add );
     if( val_dw )
-        *val_dw = *val_dw * 10 + add;
+        setNumber( val_dw, static_cast<int64>( *val_dw ) * 10 + add );
     if( val_i )
-        *val_i = *val_i * 10 + add;
+        setNumber( val_i, static_cast<int64>( *val_i ) * 10 + add );
     if( val_bool )
         *val_bool = (add ? true : false);
 }
@@ -2664,7 +2674,7 @@ void FOMapper::IntLMouseDown()
                 if( i - 1 < TabsScroll[SubTabsActiveTab] )
                     continue;
 
-                const string& name = (*it).first;
+
                 SubTab&       stab = (*it).second;
 
                 Rect          r = Rect( SubTabsRect.L + SubTabsX + 5, SubTabsRect.T + SubTabsY + posy,
@@ -2886,8 +2896,8 @@ void FOMapper::IntLMouseDown()
                 else if( Keyb::ShiftDwn && InContObject && SelectedObj[0].MapNpc )
                 {
                     ProtoItem* proto_item = ItemMngr.GetProtoItem( InContObject->ProtoId );
-                    uint8      crtype = SelectedObj[0].MapNpc->GetCrType();
-                    uint8      anim1 = (proto_item->IsWeapon() ? proto_item->Weapon_Anim1 : 0);
+                    const uint crtype = SelectedObj[0].MapNpc->GetCrType();
+                    const uint anim1 = (proto_item->IsWeapon() ? proto_item->Weapon_Anim1 : 0);
 
                     if( proto_item->IsArmor() && CritType::IsCanArmor( crtype ) )
                     {
@@ -2958,7 +2968,7 @@ void FOMapper::IntLMouseDown()
                         if( child->MItem.ItemSlot == SLOT_HAND1 )
                         {
                             pitem_main = ItemMngr.GetProtoItem( child->ProtoId );
-                            uint8 anim1 = (pitem_main->IsWeapon() ? pitem_main->Weapon_Anim1 : 0);
+                            const uint anim1 = (pitem_main->IsWeapon() ? pitem_main->Weapon_Anim1 : 0);
                             if( anim1 && !CritType::IsAnim1( SelectedObj[0].MapNpc->GetCrType(), anim1 ) )
                             {
                                 pitem_main = NULL;
@@ -3199,7 +3209,7 @@ void FOMapper::IntLMouseUp()
                     {
                         for( int j = fy; j <= ty; j++ )
                         {
-                            h.push_back( PAIR( i, j ) );
+                            h.emplace_back( static_cast<uint16>( i ), static_cast<uint16>( j ) );
                         }
                     }
                 }
@@ -3468,7 +3478,7 @@ void FOMapper::IntSetMode( int mode )
     }
 }
 
-MapObject* FOMapper::FindMapObject( ProtoMap& pmap, uint16 hx, uint16 hy, uint8 mobj_type, uint16 pid, uint skip )
+MapObject* FOMapper::FindMapObject( ProtoMap& pmap, uint16 hx, uint16 hy, int mobj_type, uint16 pid, uint skip )
 {
     for( uint i = 0, j = (uint)pmap.MObjects.size(); i < j; i++ )
     {
@@ -3485,7 +3495,7 @@ MapObject* FOMapper::FindMapObject( ProtoMap& pmap, uint16 hx, uint16 hy, uint8 
     return NULL;
 }
 
-void FOMapper::FindMapObjects( ProtoMap& pmap, uint16 hx, uint16 hy, uint radius, uint8 mobj_type, uint16 pid, MapObjectPtrVec& objects )
+void FOMapper::FindMapObjects( ProtoMap& pmap, uint16 hx, uint16 hy, uint radius, int mobj_type, uint16 pid, MapObjectPtrVec& objects )
 {
     for( uint i = 0, j = (uint)pmap.MObjects.size(); i < j; i++ )
     {
@@ -3498,7 +3508,7 @@ void FOMapper::FindMapObjects( ProtoMap& pmap, uint16 hx, uint16 hy, uint radius
     }
 }
 
-MapObject* FOMapper::FindMapObject( uint16 hx, uint16 hy, uint8 mobj_type, uint16 pid, bool skip_selected )
+MapObject* FOMapper::FindMapObject( uint16 hx, uint16 hy, uint8 mobj_type, uint pid, bool skip_selected )
 {
     for( uint i = 0, j = (uint)CurProtoMap->MObjects.size(); i < j; i++ )
     {
@@ -3768,7 +3778,7 @@ void FOMapper::SelectAdd( MapObject* mobj, bool select_childs /* = true */ )
                 // Childs
                 if( select_childs && (mobj->UID || mobj->ParentUID) )
                 {
-                    SelMapObj* sobj = &SelectedObj[SelectedObj.size() - 1];
+
                     for( uint i = 0, j = (uint)CurProtoMap->MObjects.size(); i < j; i++ )
                     {
                         MapObject* mobj_ = CurProtoMap->MObjects[i];
@@ -3822,9 +3832,9 @@ void FOMapper::SelectAll()
 {
     SelectClear();
 
-    for( uint i = 0; i < HexMngr.GetMaxHexX(); i++ )
+    for( uint16 i = 0; i < HexMngr.GetMaxHexX(); i++ )
     {
-        for( uint j = 0; j < HexMngr.GetMaxHexY(); j++ )
+        for( uint16 j = 0; j < HexMngr.GetMaxHexY(); j++ )
         {
             if( IsSelectTile && GameOpt.ShowTile )
                 SelectAddTile( i, j, false );
@@ -3960,10 +3970,10 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
             if( Keyb::AltDwn )
                 ox = oy = 0;
 
-            obj->MapObj->MItem.OffsetX = ox;
-            obj->MapObj->MItem.OffsetY = oy;
-            obj->MapItem->Data.OffsetX = ox;
-            obj->MapItem->Data.OffsetY = oy;
+            obj->MapObj->MItem.OffsetX = static_cast<short>( ox );
+            obj->MapObj->MItem.OffsetY = static_cast<short>( oy );
+            obj->MapItem->Data.OffsetX = static_cast<short>( ox );
+            obj->MapItem->Data.OffsetY = static_cast<short>( oy );
             obj->MapItem->RefreshAnim();
         }
         else
@@ -3985,21 +3995,21 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
             }
             hx = CLAMP( hx, 0, HexMngr.GetMaxHexX() - 1 );
             hy = CLAMP( hy, 0, HexMngr.GetMaxHexY() - 1 );
-            obj->MapObj->MapX = hx;
-            obj->MapObj->MapY = hy;
+            obj->MapObj->MapX = static_cast<uint16>( hx );
+            obj->MapObj->MapY = static_cast<uint16>( hy );
 
             if( obj->IsItem() )
             {
                 HexMngr.DeleteItem( obj->MapItem, false );
-                obj->MapItem->HexX = hx;
-                obj->MapItem->HexY = hy;
+                obj->MapItem->HexX = static_cast<uint16>( hx );
+                obj->MapItem->HexY = static_cast<uint16>( hy );
                 HexMngr.PushItem( obj->MapItem );
             }
             else if( obj->IsNpc() )
             {
                 HexMngr.RemoveCrit( obj->MapNpc );
-                obj->MapNpc->HexX = hx;
-                obj->MapNpc->HexY = hy;
+                obj->MapNpc->HexX = static_cast<uint16>( hx );
+                obj->MapNpc->HexY = static_cast<uint16>( hy );
                 HexMngr.SetCrit( obj->MapNpc );
             }
             else
@@ -4010,8 +4020,8 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
             for( uint k = 0, m = (uint)obj->Childs.size(); k < m; k++ )
             {
                 MapObject* mobj = obj->Childs[k];
-                mobj->MapX = hx;
-                mobj->MapY = hy;
+                mobj->MapX = static_cast<uint16>( hx );
+                mobj->MapY = static_cast<uint16>( hy );
             }
         }
     }
@@ -4041,10 +4051,10 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
                     if( Keyb::AltDwn )
                         ox = oy = 0;
 
-                    tiles[k].OffsX = ox;
-                    tiles[k].OffsY = oy;
-                    ftiles[k].OffsX = ox;
-                    ftiles[k].OffsY = oy;
+                    tiles[k].OffsX = static_cast<char>( ox );
+                    tiles[k].OffsY = static_cast<char>( oy );
+                    ftiles[k].OffsX = tiles[k].OffsX;
+                    ftiles[k].OffsY = tiles[k].OffsY;
                 }
             }
         }
@@ -4078,8 +4088,8 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
             {
                 if( tiles[k].IsSelected )
                 {
-                    tiles[k].HexX = hx;
-                    tiles[k].HexY = hy;
+                    tiles[k].HexX = static_cast<uint16>( hx );
+                    tiles[k].HexY = static_cast<uint16>( hy );
                     tiles_to_move.push_back( TileToMove( &HexMngr.GetField( hx, hy ), ftiles[k], &CurProtoMap->GetTiles( hx, hy, stile.IsRoof ), tiles[k], stile.IsRoof ) );
                     tiles.erase( tiles.begin() + k );
                     ftiles.erase( ftiles.begin() + k );
@@ -4087,8 +4097,8 @@ void FOMapper::SelectMove( int offs_hx, int offs_hy, int offs_x, int offs_y )
                 else
                     k++;
             }
-            stile.HexX = hx;
-            stile.HexY = hy;
+            stile.HexX = static_cast<uint16>( hx );
+            stile.HexY = static_cast<uint16>( hy );
         }
     }
 
@@ -4169,6 +4179,8 @@ MapObject* FOMapper::ParseProto( uint16 pid, uint16 hx, uint16 hy, MapObject* ow
     ProtoItem* proto_item = ItemMngr.GetProtoItem( pid );
     if( !proto_item )
         return NULL;
+    if( proto_item->Dir < SHRT_MIN || proto_item->Dir > SHRT_MAX )
+        return NULL;
     if( owner && !proto_item->IsCanPickUp() )
         return NULL;
     if( hx >= HexMngr.GetMaxHexX() || hy >= HexMngr.GetMaxHexY() )
@@ -4188,7 +4200,7 @@ MapObject* FOMapper::ParseProto( uint16 pid, uint16 hx, uint16 hy, MapObject* ow
     mobj->ProtoId = pid;
     mobj->MapX = hx;
     mobj->MapY = hy;
-    mobj->Dir = proto_item->Dir;
+    mobj->Dir = static_cast<short>( proto_item->Dir );
     mobj->LightDistance = proto_item->LightDistance;
     mobj->LightIntensity = proto_item->LightIntensity;
 
@@ -4303,9 +4315,13 @@ void FOMapper::ParseNpc( uint16 pid, uint16 hx, uint16 hy )
     for( int i = 0; i < MAPOBJ_CRITTER_PARAMS; i++ )
     {
         int param = DefaultCritterParam[i];
-        mobj->MCritter.ParamIndex[i] = param;
+        mobj->MCritter.ParamIndex[i] = -1;
         if( param >= 0 && param < MAX_PARAMS )
+        {
+            static_assert( MAX_PARAMS - 1 <= SHRT_MAX );
+            mobj->MCritter.ParamIndex[i] = static_cast<short>( param );
             mobj->MCritter.ParamValue[i] = cr->Params[param];
+        }
     }
 
     HexMngr.AddCrit( cr );
@@ -4393,8 +4409,6 @@ void FOMapper::BufferCopy()
     {
         uint16             hx = SelectedTile[i].HexX;
         uint16             hy = SelectedTile[i].HexY;
-        Field&             f = HexMngr.GetField( hx, hy );
-        Field::TileVec&    ftiles = (SelectedTile[i].IsRoof ? f.Roofs : f.Tiles);
         ProtoMap::TileVec& tiles = CurProtoMap->GetTiles( hx, hy, SelectedTile[i].IsRoof );
 
         for( uint k = 0, l = (uint)tiles.size(); k < l; k++ )
@@ -4424,7 +4438,7 @@ void FOMapper::BufferCut()
     SelectDelete();
 }
 
-void FOMapper::BufferPaste( int hx, int hy )
+void FOMapper::BufferPaste( int hx [[maybe_unused]], int hy [[maybe_unused]] )
 {
     if( !CurProtoMap )
         return;
@@ -4467,9 +4481,9 @@ void FOMapper::BufferPaste( int hx, int hy )
 
             // Select helper
             bool sel_added = false;
-            for( uint i = 0, j = (uint)SelectedTile.size(); i < j; i++ )
+            for( uint tileIndex = 0, tileCount = (uint)SelectedTile.size(); tileIndex < tileCount; tileIndex++ )
             {
-                SelMapTile& stile = SelectedTile[i];
+                SelMapTile& stile = SelectedTile[tileIndex];
                 if( stile.HexX == tb.HexX && stile.HexY == tb.HexY && stile.IsRoof == tb.IsRoof )
                 {
                     sel_added = true;
@@ -4641,8 +4655,8 @@ void FOMapper::CurMMouseDown()
                 int dir = o->MapNpc->GetDir() + 1;
                 if( dir >= DIRS_COUNT )
                     dir = 0;
-                o->MapNpc->SetDir(dir);
-                o->MapObj->Dir = dir;
+                o->MapNpc->SetDir( static_cast<uint8>( dir ) );
+                o->MapObj->Dir = static_cast<short>( dir );
             }
         }
     }
@@ -4714,7 +4728,7 @@ void FOMapper::ConsoleKeyDown(uint8 dik, const char* dik_text)
                     if( ConsoleHistory[i] == ConsoleHistory[ConsoleHistory.size() - 1] )
                     {
                         ConsoleHistory.erase( ConsoleHistory.begin() + i );
-                        i = -1;
+                        i = UINT_MAX;
                     }
                 }
                 ConsoleHistoryCur = (int)ConsoleHistory.size();
@@ -4779,7 +4793,7 @@ void FOMapper::ConsoleKeyDown(uint8 dik, const char* dik_text)
     }
 }
 
-void FOMapper::ConsoleKeyUp( uint8 key )
+void FOMapper::ConsoleKeyUp( uint8 key [[maybe_unused]] )
 {
     ConsoleLastKey = 0;
     ConsoleLastKeyText = "";
@@ -5018,9 +5032,9 @@ void FOMapper::ParseCommand( const char* cmd )
         {
             AddMess( "Find duplicates." );
 
-            for( int hx = 0; hx < HexMngr.GetMaxHexX(); hx++ )
+            for( uint16 hx = 0; hx < HexMngr.GetMaxHexX(); hx++ )
             {
-                for( int hy = 0; hy < HexMngr.GetMaxHexY(); hy++ )
+                for( uint16 hy = 0; hy < HexMngr.GetMaxHexY(); hy++ )
                 {
                     Field&    f = HexMngr.GetField( hx, hy );
                     UInt16Vec pids;
@@ -5045,16 +5059,16 @@ void FOMapper::ParseCommand( const char* cmd )
         {
             AddMess( "Find alone scroll blockers." );
 
-            for( int hx = 0; hx < HexMngr.GetMaxHexX(); hx++ )
+            for( uint16 hx = 0; hx < HexMngr.GetMaxHexX(); hx++ )
             {
-                for( int hy = 0; hy < HexMngr.GetMaxHexY(); hy++ )
+                for( uint16 hy = 0; hy < HexMngr.GetMaxHexY(); hy++ )
                 {
                     if( !HexMngr.GetField( hx, hy ).ScrollBlock )
                         continue;
                     uint16 hx_ = hx, hy_ = hy;
                     int    count = 0;
                     MoveHexByDir( hx_, hy_, 4, HexMngr.GetMaxHexX(), HexMngr.GetMaxHexY() );
-                    for( int i = 0; i < 5; i++ )
+                    for( uint8 i = 0; i < 5; i++ )
                     {
                         if( HexMngr.GetField( hx_, hy_ ).ScrollBlock )
                             count++;
@@ -5110,8 +5124,8 @@ void FOMapper::ParseCommand( const char* cmd )
                 CurProtoMap->Header.WorkHexX = maxhx - 1;
             if( CurProtoMap->Header.WorkHexY >= maxhy )
                 CurProtoMap->Header.WorkHexY = maxhy - 1;
-            CurProtoMap->Header.MaxHexX = maxhx;
-            CurProtoMap->Header.MaxHexY = maxhy;
+            CurProtoMap->Header.MaxHexX = static_cast<uint16>( maxhx );
+            CurProtoMap->Header.MaxHexY = static_cast<uint16>( maxhy );
 
             // Delete truncated map objects
             if( maxhx < old_maxhx || maxhy < old_maxhy )
@@ -5526,11 +5540,11 @@ void FOMapper::SScriptFunc::MapperObject_MoveToHexOffset( MapObject& mobj, int x
     if( mobj.ContainerUID )
         return;
 
-    int hx = (int)mobj.MapX + x;
-    int hy = (int)mobj.MapY + y;
+    int64 hx = static_cast<int64>( mobj.MapX ) + x;
+    int64 hy = static_cast<int64>( mobj.MapY ) + y;
     hx = CLAMP( hx, 0, pmap->Header.MaxHexX - 1 );
     hy = CLAMP( hy, 0, pmap->Header.MaxHexY - 1 );
-    Self->MoveMapObject( &mobj, hx, hy );
+    Self->MoveMapObject( &mobj, static_cast<uint16>( hx ), static_cast<uint16>( hy ) );
 }
 
 void FOMapper::SScriptFunc::MapperObject_MoveToDir( MapObject& mobj, uint8 dir )
@@ -5546,7 +5560,7 @@ void FOMapper::SScriptFunc::MapperObject_MoveToDir( MapObject& mobj, uint8 dir )
     MoveHexByDirUnsafe( hx, hy, dir );
     hx = CLAMP( hx, 0, pmap->Header.MaxHexX - 1 );
     hy = CLAMP( hy, 0, pmap->Header.MaxHexY - 1 );
-    Self->MoveMapObject( &mobj, hx, hy );
+    Self->MoveMapObject( &mobj, static_cast<uint16>( hx ), static_cast<uint16>( hy ) );
 }
 
 MapObject* FOMapper::SScriptFunc::MapperMap_AddObject( ProtoMap& pmap, uint16 hx, uint16 hy, int mobj_type, uint16 pid )
@@ -5580,7 +5594,7 @@ MapObject* FOMapper::SScriptFunc::MapperMap_AddObject( ProtoMap& pmap, uint16 hx
     if( !mobj )
         return NULL;
     mobj->RunTime.FromMap = &pmap;
-    mobj->MapObjType = mobj_type;
+    mobj->MapObjType = static_cast<uint8>( mobj_type );
     mobj->ProtoId = pid;
     mobj->MapX = hx;
     mobj->MapY = hy;
@@ -5639,8 +5653,8 @@ void FOMapper::SScriptFunc::MapperMap_Resize( ProtoMap& pmap, uint16 width, uint
         pmap.Header.WorkHexX = maxhx - 1;
     if( pmap.Header.WorkHexY >= maxhy )
         pmap.Header.WorkHexY = maxhy - 1;
-    pmap.Header.MaxHexX = maxhx;
-    pmap.Header.MaxHexY = maxhy;
+    pmap.Header.MaxHexX = static_cast<uint16>( maxhx );
+    pmap.Header.MaxHexY = static_cast<uint16>( maxhy );
 
     if( maxhx < old_maxhx || maxhy < old_maxhy )
     {
@@ -5751,16 +5765,16 @@ void FOMapper::SScriptFunc::MapperMap_AddTileHash( ProtoMap& pmap, uint16 hx, ui
         SCRIPT_ERROR_R( "Invalid hex y arg." );
     if( !pic_hash )
         return;
-    ox = CLAMP( ox, -MAX_MOVE_OX, MAX_MOVE_OX );
-    oy = CLAMP( oy, -MAX_MOVE_OY, MAX_MOVE_OY );
-    layer = CLAMP( layer, DRAW_ORDER_TILE, DRAW_ORDER_TILE_END );
+    const auto x = static_cast<char>( CLAMP( ox, -MAX_MOVE_OX, MAX_MOVE_OX ) );
+    const auto y = static_cast<char>( CLAMP( oy, -MAX_MOVE_OY, MAX_MOVE_OY ) );
+    const auto tile_layer = static_cast<uint8>( CLAMP( layer, DRAW_ORDER_TILE, DRAW_ORDER_TILE_END ) );
 
     if( Self->CurProtoMap == &pmap )
-        Self->HexMngr.SetTile( pic_hash, hx, hy, ox, oy, layer, roof, false );
+        Self->HexMngr.SetTile( pic_hash, hx, hy, x, y, tile_layer, roof, false );
     else
     {
         ProtoMap::TileVec& tiles = pmap.GetTiles( hx, hy, roof );
-        tiles.push_back( ProtoMap::Tile( pic_hash, hx, hy, ox, oy, layer, roof ) );
+        tiles.push_back( ProtoMap::Tile( pic_hash, hx, hy, x, y, tile_layer, roof ) );
         tiles.back().IsSelected = false;
     }
 }
@@ -5787,19 +5801,7 @@ void FOMapper::SScriptFunc::MapperMap_AddTileName( ProtoMap& pmap, uint16 hx, ui
         SCRIPT_ERROR_R( "Invalid hex y arg." );
     if( !pic_name || !pic_name->length() )
         return;
-    ox = CLAMP( ox, -MAX_MOVE_OX, MAX_MOVE_OX );
-    oy = CLAMP( oy, -MAX_MOVE_OY, MAX_MOVE_OY );
-    layer = CLAMP( layer, DRAW_ORDER_TILE, DRAW_ORDER_TILE_END );
-
-    uint pic_hash = Str::GetHash( pic_name->c_str() );
-    if( Self->CurProtoMap == &pmap )
-        Self->HexMngr.SetTile( pic_hash, hx, hy, ox, oy, layer, roof, false );
-    else
-    {
-        ProtoMap::TileVec& tiles = pmap.GetTiles( hx, hy, roof );
-        tiles.push_back( ProtoMap::Tile( pic_hash, hx, hy, ox, oy, layer, roof ) );
-        tiles.back().IsSelected = false;
-    }
+    MapperMap_AddTileHash( pmap, hx, hy, ox, oy, layer, roof, Str::GetHash( pic_name->c_str() ) );
 }
 
 uint FOMapper::SScriptFunc::MapperMap_GetDayTime( ProtoMap& pmap, uint day_part )
@@ -6350,12 +6352,8 @@ void FOMapper::SScriptFunc::Global_MoveHexByDir( uint16& hx, uint16& hy, uint8 d
     {
         MoveHexByDirUnsafe( hx_, hy_, dir );
     }
-    if( hx_ < 0 )
-        hx_ = 0;
-    if( hy_ < 0 )
-        hy_ = 0;
-    hx = hx_;
-    hy = hy_;
+    hx = static_cast<uint16>( CLAMP( hx_, 0, UINT16_MAX ) );
+    hy = static_cast<uint16>( CLAMP( hy_, 0, UINT16_MAX ) );
 }
 
 ScriptString* FOMapper::SScriptFunc::Global_GetIfaceIniStr( ScriptString& key )
@@ -6462,7 +6460,7 @@ bool FOMapper::SScriptFunc::Global_IsMsgStr( int text_msg, uint str_num )
     return Self->CurLang.Msg[text_msg].Count( str_num ) > 0;
 }
 
-ScriptString* FOMapper::SScriptFunc::Global_ReplaceTextStr( ScriptString& text, ScriptString& replace, ScriptString& str )
+ScriptString* FOMapper::SScriptFunc::Global_ReplaceTextStr( ScriptString& text, ScriptString& replace, ScriptString& str [[maybe_unused]] )
 {
     size_t pos = text.c_std_str().find( replace.c_std_str(), 0 );
     if( pos == std::string::npos )
@@ -6489,12 +6487,12 @@ uint FOMapper::SScriptFunc::Global_GetDistantion( uint16 hex_x1, uint16 hex_y1, 
 
 uint8 FOMapper::SScriptFunc::Global_GetDirection( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy ) );
 }
 
 uint8 FOMapper::SScriptFunc::Global_GetOffsetDir( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float offset )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy, offset );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy, offset ) );
 }
 
 void FOMapper::SScriptFunc::Global_GetHexInPath( uint16 from_hx, uint16 from_hy, uint16& to_hx, uint16& to_hy, float angle, uint dist )
@@ -6535,7 +6533,7 @@ bool FOMapper::SScriptFunc::Global_GetHexPos( uint16 hx, uint16 hy, int& x, int&
     return false;
 }
 
-bool FOMapper::SScriptFunc::Global_GetMonitorHex( int x, int y, uint16& hx, uint16& hy, bool ignore_interface )
+bool FOMapper::SScriptFunc::Global_GetMonitorHex( int x [[maybe_unused]], int y [[maybe_unused]], uint16& hx, uint16& hy, bool ignore_interface )
 {
     uint16 hx_ = 0, hy_ = 0;
     if( Self->GetCurHex( hx_, hy_, ignore_interface ) )
@@ -6547,7 +6545,7 @@ bool FOMapper::SScriptFunc::Global_GetMonitorHex( int x, int y, uint16& hx, uint
     return false;
 }
 
-MapObject* FOMapper::SScriptFunc::Global_GetMonitorObject( int x, int y, bool ignore_interface )
+MapObject* FOMapper::SScriptFunc::Global_GetMonitorObject( int x [[maybe_unused]], int y [[maybe_unused]], bool ignore_interface )
 {
     if( !Self->HexMngr.IsMapLoaded() )
         SCRIPT_ERROR_R0( "Map not loaded." );
@@ -6833,7 +6831,7 @@ void FOMapper::SScriptFunc::Global_DrawSpritePattern( uint spr_id, int spr_index
     SprMngr.DrawSpritePattern( spr_index < 0 ? anim->GetCurSprId() : anim->GetSprId( spr_index ), x, y, w, h, spr_width, spr_height, color );
 }
 
-void FOMapper::SScriptFunc::Global_DrawSpriteSize( uint spr_id, int spr_index, int x, int y, int w, int h, bool scratch, bool center, uint color )
+void FOMapper::SScriptFunc::Global_DrawSpriteSize( uint spr_id, int spr_index, int x, int y, int w, int h, bool scratch, bool center [[maybe_unused]], uint color )
 {
     if( !SpritesCanDraw || !spr_id )
         return;
@@ -6843,7 +6841,7 @@ void FOMapper::SScriptFunc::Global_DrawSpriteSize( uint spr_id, int spr_index, i
     SprMngr.DrawSpriteSize( spr_index < 0 ? anim->GetCurSprId() : anim->GetSprId( spr_index ), x, y, (float)w, (float)h, scratch, true, color );
 }
 
-void FOMapper::SScriptFunc::Global_DrawSpriteSizeOffs( uint spr_id, int spr_index, int x, int y, int w, int h, bool scratch, bool center, uint color, bool offs )
+void FOMapper::SScriptFunc::Global_DrawSpriteSizeOffs( uint spr_id, int spr_index, int x, int y, int w, int h, bool scratch, bool center [[maybe_unused]], uint color, bool offs )
 {
     if( !SpritesCanDraw || !spr_id )
         return;
@@ -6888,8 +6886,8 @@ void FOMapper::SScriptFunc::Global_DrawPrimitive( int primitive_type, ScriptArra
     for( int i = 0; i < size; i++ )
     {
         PrepPoint& pp = points[i];
-        pp.PointX = *(int*)data.At( i * 3 );
-        pp.PointY = *(int*)data.At( i * 3 + 1 );
+        pp.PointX = PrepPoint::Pixel( *(int*)data.At( i * 3 ) );
+        pp.PointY = PrepPoint::Pixel( *(int*)data.At( i * 3 + 1 ) );
         pp.PointColor = *(int*)data.At( i * 3 + 2 );
         pp.PointOffsX = NULL;
         pp.PointOffsY = NULL;
@@ -6912,7 +6910,7 @@ void FOMapper::SScriptFunc::Global_DrawMapSprite( uint16 hx, uint16 hy, uint16 p
     ProtoItem* proto_item = ItemMngr.GetProtoItem( proto_id );
     bool       is_flat = (proto_item ? FLAG( proto_item->Flags, ITEM_FLAG_FLAT ) : false);
     bool       is_item = (proto_item ? proto_item->IsItem() : false);
-    bool       is_wall = (proto_item ? proto_item->IsWall() : false);
+
     bool       no_light = (is_flat && !is_item);
 
     Field&     f = Self->HexMngr.GetField( hx, hy );

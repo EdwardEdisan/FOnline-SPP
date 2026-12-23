@@ -513,7 +513,7 @@ void IniParser::GetAppLines( StrVec& lines )
         if( i > 0 && bufPtr[i - 1] != '\n' )
             break;
 
-    istrstream str( &bufPtr[lastAppPos], len );
+    istringstream str( string( &bufPtr[lastAppPos], len ) );
     char       line[MAX_FOTEXT];
     while( !str.eof() )
     {
@@ -527,7 +527,7 @@ void IniParser::CacheApps()
     if( !bufPtr )
         return;
 
-    istrstream str( bufPtr, bufLen );
+    istringstream str( string( bufPtr, bufLen ) );
     char       line[MAX_FOTEXT];
     while( !str.eof() )
     {
@@ -559,7 +559,7 @@ void IniParser::CacheKeys()
     if( !bufPtr )
         return;
 
-    istrstream str( bufPtr, bufLen );
+    istringstream str( string( bufPtr, bufLen ) );
     char       line[MAX_FOTEXT];
     while( !str.eof() )
     {

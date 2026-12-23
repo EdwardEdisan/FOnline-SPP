@@ -15,7 +15,7 @@ namespace Script
 
     bool RegisterObjectType( asIScriptEngine* engine, const std::string& object, int byteSize, asDWORD flags );
     bool RegisterObjectBehaviour( asIScriptEngine* engine, const std::string& object, asEBehaviours behaviour, const std::string& declaration, const asSFuncPtr& function, asDWORD callConv, void* objForThisCall = 0 );
-    bool RegisterObjectProperty( asIScriptEngine* engine, const std::string& object, const std::string& declaration, int byteOffset );
+    bool RegisterObjectProperty( asIScriptEngine* engine, const std::string& object, const std::string& declaration, size_t byteOffset );
     bool RegisterObjectMethod( asIScriptEngine* engine, const std::string& object, const std::string& declaration, const asSFuncPtr& function, asDWORD callConv );
 
     bool RegisterAll( asIScriptEngine* engine, const uint8& app );
@@ -31,7 +31,7 @@ namespace Script
 
         bool RegisterObjectType( asIScriptEngine* engine, const std::string& object, int byteSize, asDWORD flags );
         bool RegisterObjectBehaviour( asIScriptEngine* engine, const std::string& object, asEBehaviours behaviour, const std::string& declaration, const asSFuncPtr& function, asDWORD callConv, void* objForThisCall = 0 );
-        bool RegisterObjectProperty( asIScriptEngine* engine, const std::string& object, const std::string& declaration, int byteOffset );
+        bool RegisterObjectProperty( asIScriptEngine* engine, const std::string& object, const std::string& declaration, size_t byteOffset );
         bool RegisterObjectMethod( asIScriptEngine* engine, const std::string& object, const std::string& declaration, const asSFuncPtr& function, asDWORD callConv );
 
         bool RegisterAll( asIScriptEngine* engine, const uint8& app );

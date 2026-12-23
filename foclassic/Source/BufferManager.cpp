@@ -188,7 +188,7 @@ void BufferManager::CopyBuf( const char* from, char* to, const char* mask, uint 
     {
         if( len % sizeof(size_t) )
             for( uint i = 0; i < len; i++, to++, from++, mask++ )
-                *to = (*from & *mask) ^ crypt_key;
+                *to = static_cast<char>( (*from & *mask) ^ crypt_key );
         else
             for( uint i = 0, j = sizeof(size_t); i < len; i += j, to += j, from += j, mask += j )
                 *(size_t*)to = (*(size_t*)from & *(size_t*)mask) ^ crypt_key;
@@ -197,7 +197,7 @@ void BufferManager::CopyBuf( const char* from, char* to, const char* mask, uint 
     {
         if( len % sizeof(size_t) )
             for( uint i = 0; i < len; i++, to++, from++ )
-                *to = *from ^ crypt_key;
+                *to = static_cast<char>( *from ^ crypt_key );
         else
             for( uint i = 0, j = sizeof(size_t); i < len; i += j, to += j, from += j )
                 *(size_t*)to = *(size_t*)from ^ crypt_key;
@@ -262,7 +262,7 @@ BufferManager& BufferManager::operator<<( uint16 i )
         return *this;
     if( bufEndPos + 2 >= bufLen )
         GrowBuf( 2 );
-    *(uint16*)(bufData + bufEndPos) = i ^ EncryptKey( 2 );
+    *(uint16*)(bufData + bufEndPos) = static_cast<uint16>( i ^ EncryptKey( 2 ) );
     bufEndPos += 2;
     return *this;
 }
@@ -277,7 +277,7 @@ BufferManager& BufferManager::operator>>( uint16& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(uint16*)(bufData + bufReadPos) ^ EncryptKey( 2 );
+    i = static_cast<uint16>( *(uint16*)(bufData + bufReadPos) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
@@ -288,7 +288,7 @@ BufferManager& BufferManager::operator<<( short i )
         return *this;
     if( bufEndPos + 2 >= bufLen )
         GrowBuf( 2 );
-    *(short*)(bufData + bufEndPos) = i ^ EncryptKey( 2 );
+    *(short*)(bufData + bufEndPos) = static_cast<short>( i ^ EncryptKey( 2 ) );
     bufEndPos += 2;
     return *this;
 }
@@ -303,7 +303,7 @@ BufferManager& BufferManager::operator>>( short& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(short*)(bufData + bufReadPos) ^ EncryptKey( 2 );
+    i = static_cast<short>( *(short*)(bufData + bufReadPos) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
@@ -314,7 +314,7 @@ BufferManager& BufferManager::operator<<( uint8 i )
         return *this;
     if( bufEndPos + 1 >= bufLen )
         GrowBuf( 1 );
-    *(uint8*)(bufData + bufEndPos) = i ^ EncryptKey( 1 );
+    *(uint8*)(bufData + bufEndPos) = static_cast<uint8>( i ^ EncryptKey( 1 ) );
     bufEndPos += 1;
     return *this;
 }
@@ -329,7 +329,7 @@ BufferManager& BufferManager::operator>>( uint8& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(uint8*)(bufData + bufReadPos) ^ EncryptKey( 1 );
+    i = static_cast<uint8>( *(uint8*)(bufData + bufReadPos) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
@@ -340,7 +340,7 @@ BufferManager& BufferManager::operator<<( char i )
         return *this;
     if( bufEndPos + 1 >= bufLen )
         GrowBuf( 1 );
-    *(char*)(bufData + bufEndPos) = i ^ EncryptKey( 1 );
+    *(char*)(bufData + bufEndPos) = static_cast<char>( i ^ EncryptKey( 1 ) );
     bufEndPos += 1;
     return *this;
 }
@@ -355,7 +355,7 @@ BufferManager& BufferManager::operator>>( char& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = *(char*)(bufData + bufReadPos) ^ EncryptKey( 1 );
+    i = static_cast<char>( *(char*)(bufData + bufReadPos) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
@@ -605,7 +605,7 @@ bool BufferManager::NeedProcess()
             # endif
     }
 
-    return false;
+
 }
 
 void BufferManager::SkipMsg( uint msg )

@@ -477,8 +477,8 @@ public:
     bool IsLight() { return FLAG( Data.Flags, ITEM_FLAG_LIGHT ); }
     uint LightGetHash();
     int  LightGetIntensity() { return Data.LightIntensity ? Data.LightIntensity : Proto->LightIntensity; }
-    int  LightGetDistance()  { return Data.LightDistance ? Data.LightDistance : Proto->LightDistance; }
-    int  LightGetFlags()     { return Data.LightFlags ? Data.LightFlags : Proto->LightFlags; }
+    uint8 LightGetDistance()  { return Data.LightDistance ? Data.LightDistance : Proto->LightDistance; }
+    uint8 LightGetFlags()     { return Data.LightFlags ? Data.LightFlags : Proto->LightFlags; }
     uint LightGetColor()     { return (Data.LightColor ? Data.LightColor : Proto->LightColor) & 0xFFFFFF; }
 
     // Radio
@@ -500,7 +500,7 @@ public:
 
     // Trap
     bool IsTrap()                { return FLAG( Data.Flags, ITEM_FLAG_TRAP ); }
-    void TrapSetValue( int val ) { Data.TrapValue = val; }
+    void TrapSetValue( int val ) { Data.TrapValue = static_cast<short>( CLAMP( val, SHRT_MIN, SHRT_MAX ) ); }
     int  TrapGetValue()          { return Data.TrapValue; }
 };
 
@@ -525,7 +525,8 @@ public:
             MoveHexByDirUnsafe( hx__, hy__, dir__ );                         \
             if( hx__ < 0 || hy__ < 0 || hx__ >= maxhx__ || hy__ >= maxhy__ ) \
                 continue;                                                    \
-            hx = hx__, hy = hy__;                                            \
+            hx = static_cast<uint16>( hx__ );                                \
+            hy = static_cast<uint16>( hy__ );                                \
             work                                                             \
         }                                                                    \
     }

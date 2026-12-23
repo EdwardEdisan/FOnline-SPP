@@ -247,7 +247,9 @@ uint Critter::GetTalkDistance( Critter* talker )
 
 uint Critter::GetAttackDist( Item* weap, int use )
 {
-    return GameOpt.GetAttackDistantion ? GameOpt.GetAttackDistantion( this, weap, use ) : 1;
+    if( use < 0 || use > UINT8_MAX || !GameOpt.GetAttackDistantion )
+        return 1;
+    return GameOpt.GetAttackDistantion( this, weap, static_cast<uint8>( use ) );
 }
 
 uint Critter::GetUseDist()
@@ -2939,12 +2941,23 @@ void Critter::SendA_GlobalInfo( GlobalMapGroup* group, uint8 info_flags )
     }
 }
 
+static bool GetMessageLength( const char* text, uint16& length )
+{
+    const size_t bytes = text ? strlen( text ) : 0;
+    if( bytes > UINT16_MAX )
+        return false;
+    length = static_cast<uint16>( bytes );
+    return true;
+}
+
 void Critter::SendAA_Text( CrVec& to_cr, const char* str, uint8 how_say, bool unsafe_text )
 {
     if( !str || !str[0] )
         return;
 
-    uint16 str_len = Str::Length( str );
+    uint16 str_len;
+    if( !GetMessageLength( str, str_len ) )
+        return;
     uint   from_id = GetId();
     uint16 intellect = (how_say >= SAY_NORM && how_say <= SAY_RADIO ? IntellectCacheValue : 0);
 
@@ -3271,7 +3284,9 @@ void Critter::ProcessChangedParams()
         CallChange.clear();
         for( uint i = 0, j = (uint)ParamsChanged.size(); i < j; i += 2 )
         {
-            int index = ParamsChanged[i];
+            if( ParamsChanged[i] < 0 || ParamsChanged[i] >= MAX_PARAMS )
+                continue;
+            const auto index = static_cast<uint16>( ParamsChanged[i] );
             int old_val = ParamsChanged[i + 1];
             if( Data.Params[index] != old_val )
             {
@@ -3296,7 +3311,7 @@ void Critter::ProcessChangedParams()
         {
             for( uint i = 0, j = (uint)CallChange.size(); i < j; i += 3 )
             {
-                uint index = CallChange[i + 1];
+                const auto index = static_cast<uint16>( CallChange[i + 1] );
                 ParamLocked = index;
                 if( Script::PrepareContext( CallChange[i], _FUNC_, GetInfo() ) )
                 {
@@ -3726,7 +3741,7 @@ uint Client::GetIp()
 
 const char* Client::GetIpStr()
 {
-    return inet_ntoa( From.sin_addr );
+    return FormatIPv4( From.sin_addr );
 }
 
 uint16 Client::GetPort()
@@ -4241,9 +4256,8 @@ void Client::Send_ContainerInfo( Critter* cr_cont, uint8 transfer_type, bool ope
     uint16     barter_k = 0;
     if( transfer_type == TRANSFER_CRIT_BARTER )
     {
-        if( cr_cont->GetRawParam( SK_BARTER ) > GetRawParam( SK_BARTER ) )
-            barter_k = cr_cont->GetRawParam( SK_BARTER ) - GetRawParam( SK_BARTER );
-        barter_k = CLAMP( barter_k, 5, 95 );
+        const int64 difference = static_cast<int64>( cr_cont->GetRawParam( SK_BARTER ) ) - GetRawParam( SK_BARTER );
+        barter_k = static_cast<uint16>( CLAMP( difference, 5, 95 ) );
         if( cr_cont->Data.Params[ST_FREE_BARTER_PLAYER] == (int)GetId() )
             barter_k = 0;
     }
@@ -4561,7 +4575,9 @@ void Client::Send_Text( Critter* from_cr, const char* s_str, uint8 how_say )
         return;
     if( !s_str || !s_str[0] )
         return;
-    uint16 s_len = Str::Length( s_str );
+    uint16 s_len;
+    if( !GetMessageLength( s_str, s_len ) )
+        return;
     uint   from_id = (from_cr ? from_cr->GetId() : 0);
     uint16 intellect = (from_cr && how_say >= SAY_NORM && how_say <= SAY_RADIO ? from_cr->IntellectCacheValue : 0);
     Send_TextEx( from_id, s_str, s_len, how_say, intellect, false );
@@ -4627,8 +4643,8 @@ void Client::Send_TextMsgLex( Critter* from_cr, uint num_str, uint8 how_say, uin
     if( !num_str )
         return;
 
-    uint16 lex_len = Str::Length( lexems );
-    if( !lex_len || lex_len > MAX_DLG_LEXEMS_TEXT )
+    uint16 lex_len;
+    if( !GetMessageLength( lexems, lex_len ) || !lex_len || lex_len > MAX_DLG_LEXEMS_TEXT )
     {
         Send_TextMsg( from_cr, num_str, how_say, num_msg );
         return;
@@ -4656,8 +4672,8 @@ void Client::Send_TextMsgLex( uint from_id, uint num_str, uint8 how_say, uint16 
     if( !num_str )
         return;
 
-    uint16 lex_len = Str::Length( lexems );
-    if( !lex_len || lex_len > MAX_DLG_LEXEMS_TEXT )
+    uint16 lex_len;
+    if( !GetMessageLength( lexems, lex_len ) || !lex_len || lex_len > MAX_DLG_LEXEMS_TEXT )
     {
         Send_TextMsg( from_id, num_str, how_say, num_msg );
         return;
@@ -4946,7 +4962,9 @@ void Client::Send_CritterLexems( Critter* cr )
         return;
 
     uint   critter_id = cr->GetId();
-    uint16 lexems_len = Str::Length( cr->Data.Lexems );
+    uint16 lexems_len;
+    if( !GetMessageLength( cr->Data.Lexems, lexems_len ) )
+        return;
     uint   msg_len = sizeof(uint) + sizeof(msg_len) + sizeof(critter_id) + sizeof(lexems_len) + lexems_len;
 
     BOUT_BEGIN( this );
@@ -5006,9 +5024,10 @@ void Client::Send_RunClientScript( const char* func_name, int p0, int p1, int p2
     if( IsSendDisabled() || IsOffline() )
         return;
 
-    uint16 func_name_len = Str::Length( func_name );
-    uint16 p3len = (p3 ? Str::Length( p3 ) : 0);
-    uint16 p4size = (uint)p4.size();
+    uint16 func_name_len, p3len;
+    if( !GetMessageLength( func_name, func_name_len ) || !GetMessageLength( p3, p3len ) || p4.size() > UINT16_MAX )
+        return;
+    const auto p4size = static_cast<uint16>( p4.size() );
     uint   msg_len = sizeof(uint) + sizeof(msg_len) + sizeof(func_name_len) + func_name_len + sizeof(p0) + sizeof(p1) + sizeof(p2) + sizeof(p3len) + p3len + sizeof(p4size) + p4size * sizeof(uint);
 
     BOUT_BEGIN( this );
@@ -5058,7 +5077,9 @@ void Client::Send_ItemLexems( Item* item ) // Already checks for client offline 
         return;
 
     uint   item_id = item->GetId();
-    uint16 lexems_len = Str::Length( item->PLexems );
+    uint16 lexems_len;
+    if( !GetMessageLength( item->PLexems, lexems_len ) )
+        return;
     uint   msg_len = sizeof(uint) + sizeof(msg_len) + sizeof(item_id) + sizeof(lexems_len) + lexems_len;
 
     BOUT_BEGIN( this );
@@ -5094,8 +5115,8 @@ void Client::Send_CheckUIDS()
 
     const uint uid_msg[5] = { NETMSG_CHECK_UID0, NETMSG_CHECK_UID1, NETMSG_CHECK_UID2, NETMSG_CHECK_UID3, NETMSG_CHECK_UID4 };
     uint       msg = uid_msg[Random( 0, 4 )];
-    uint8      rnd_count = Random( 1, 21 );
-    uint8      rnd_count2 = Random( 2, 12 );
+    const auto rnd_count = static_cast<uint8>( Random( 1, 21 ) );
+    const auto rnd_count2 = static_cast<uint8>( Random( 2, 12 ) );
     uint       uidxor[5] = { (uint)Random( 1, 0x6FFFFFFF ), (uint)Random( 1, 0x6FFFFFFF ), (uint)Random( 1, 0x6FFFFFFF ), (uint)Random( 1, 0x6FFFFFFF ), (uint)Random( 1, 0x6FFFFFFF ) };
     uint       uid[5] = { UID[0] ^ uidxor[0], UID[1] ^ uidxor[1], UID[2] ^ uidxor[2], UID[3] ^ uidxor[3], UID[4] ^ uidxor[4] };
     uint       msg_len = sizeof(msg) + sizeof(msg_len) + sizeof(uid) + sizeof(uidxor) + sizeof(rnd_count) * 2 + rnd_count + rnd_count2;
@@ -5494,7 +5515,8 @@ void Npc::RefreshBag()
     {
         // Erase not grouped items
         uint need_count = Random( 2, 4 );
-        for( uint i = 0; i < MAX_PROTO_ITEMS; i++ )
+        static_assert( MAX_PROTO_ITEMS <= UINT16_MAX );
+        for( uint16 i = 0; i < MAX_PROTO_ITEMS; i++ )
         {
             if( pids[i] <= need_count )
                 continue;
@@ -5521,11 +5543,11 @@ void Npc::RefreshBag()
         {
             NpcBagItem& item = Data.Bag[k];
             uint        count = item.MinCnt;
-            if( pids[item.ItemPid] > count )
+            if( item.ItemPid >= MAX_PROTO_ITEMS || pids[item.ItemPid] > count )
                 continue;
             if( item.MinCnt != item.MaxCnt )
                 count = Random( item.MinCnt, item.MaxCnt );
-            ItemMngr.SetItemCritter( this, item.ItemPid, count );
+            ItemMngr.SetItemCritter( this, static_cast<uint16>( item.ItemPid ), count );
             drop_last_weapon = true;
         }
     }
@@ -5547,18 +5569,18 @@ void Npc::RefreshBag()
                 for( uint l = 0; l < items.size(); l++ )
                 {
                     NpcBagItem& item = items[l];
-                    if( pids[item.ItemPid] > 0 )
+                    if( item.ItemPid < MAX_PROTO_ITEMS && pids[item.ItemPid] > 0 )
                     {
                         // Update cur items
                         for( uint k = 0; k < items.size(); k++ )
                         {
                             NpcBagItem& item_ = items[k];
                             uint        count = item_.MinCnt;
-                            if( pids[item_.ItemPid] > count )
+                            if( item_.ItemPid >= MAX_PROTO_ITEMS || pids[item_.ItemPid] > count )
                                 continue;
                             if( item_.MinCnt != item_.MaxCnt )
                                 count = Random( item_.MinCnt, item_.MaxCnt );
-                            ItemMngr.SetItemCritter( this, item_.ItemPid, count );
+                            ItemMngr.SetItemCritter( this, static_cast<uint16>( item_.ItemPid ), count );
                             drop_last_weapon = true;
                         }
 
@@ -5573,25 +5595,32 @@ label_EndCycles:
             if( create && comb.size() )
             {
                 int          rnd = Random( 0, (int)comb.size() - 1 );
-                Data.BagCurrentSet[i] = rnd;
+                if( i < MAX_NPC_BAGS_PACKS && rnd <= UINT8_MAX )
+                    Data.BagCurrentSet[i] = static_cast<uint8>( rnd );
                 NpcBagItems& items = comb[rnd];
                 for( uint k = 0; k < items.size(); k++ )
                 {
                     NpcBagItem& bag_item = items[k];
+                    if( bag_item.ItemPid >= MAX_PROTO_ITEMS )
+                        continue;
+                    const auto pid = static_cast<uint16>( bag_item.ItemPid );
                     uint        count = bag_item.MinCnt;
                     if( bag_item.MinCnt != bag_item.MaxCnt )
                         count = Random( bag_item.MinCnt, bag_item.MaxCnt );
                     // if(pids[bag_item.ItemPid]<count) TODO: need???
-                    if( ItemMngr.SetItemCritter( this, bag_item.ItemPid, count ) )
+                    if( ItemMngr.SetItemCritter( this, pid, count ) )
                     {
                         // Move bag_item
-                        if( bag_item.ItemSlot != SLOT_INV )
+                        if( bag_item.ItemSlot != SLOT_INV && bag_item.ItemSlot <= UINT8_MAX )
                         {
                             if( !GetItemSlot( bag_item.ItemSlot ) )
                             {
-                                Item* item = GetItemByPid( bag_item.ItemPid );
-                                if( item && MoveItem( SLOT_INV, bag_item.ItemSlot, item->GetId(), item->GetCount() ) )
-                                    Data.FavoriteItemPid[bag_item.ItemSlot] = bag_item.ItemPid;
+                                Item* item = GetItemByPid( pid );
+                                if( item && MoveItem( SLOT_INV, static_cast<uint8>( bag_item.ItemSlot ), item->GetId(), item->GetCount() ) )
+                                {
+                                    if( bag_item.ItemSlot < sizeof(Data.FavoriteItemPid) / sizeof(Data.FavoriteItemPid[0]) )
+                                        Data.FavoriteItemPid[bag_item.ItemSlot] = pid;
+                                }
                             }
                         }
                         drop_last_weapon = true;
@@ -5731,7 +5760,7 @@ void Npc::NextPlane( int reason, Critter* some_cr, Item* some_item )
 
 bool Npc::RunPlane( int reason, uint& r0, uint& r1, uint& r2 )
 {
-    AIDataPlane* cur = aiPlanes[0];
+
     AIDataPlane* last = aiPlanes[0]->GetCurPlane();
 //	aiPlanes.erase(aiPlanes.begin());
 

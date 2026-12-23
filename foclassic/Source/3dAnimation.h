@@ -52,7 +52,7 @@ public:
         return animName.c_str();
     }
 
-    uint GetOutputCount()
+    size_t GetOutputCount() const
     {
         return outputs.size();
     }
@@ -119,10 +119,10 @@ public:
     AnimController* Clone();
     void            RegisterAnimationOutput( const char* frame_name, Matrix& output_matrix );
     void            RegisterAnimationSet( AnimSet* animation );
-    AnimSet*        GetAnimationSet( uint index );
+    AnimSet*        GetAnimationSet( size_t index );
     AnimSet*        GetAnimationSetByName( const char* name );
     float           GetTrackPosition( uint track );
-    uint            GetMaxNumAnimationSets();
+    size_t          GetMaxNumAnimationSets() const;
 
     void SetTrackAnimationSet( uint track, AnimSet* anim );
 
@@ -143,7 +143,7 @@ private:
     template<class T>
     void FindSRTValue( float time, FloatVec& times, std::vector<T>& values, T& result )
     {
-        for( uint n = 0, m = times.size(); n < m; n++ )
+        for( size_t n = 0, m = times.size(); n < m; n++ )
         {
             if( n + 1 < m )
             {

@@ -19,7 +19,7 @@
 uint UIDDUMMY0 = 0xF145668A;
 uint UIDDUMMY1 = 321125;
 uint UIDCACHE2[5];
-uint UIDDUMMY2 = -1;
+uint UIDDUMMY2 = UINT_MAX;
 uint UIDXOR = 0xF145668A;
 uint UIDDUMMY3[33];
 uint UIDCALC = 0x45012345;
@@ -27,11 +27,11 @@ uint UIDDUMMY4[13];
 uint UIDOR = 0;
 uint UIDDUMMY5 = 23423111;
 uint UIDDUMMY6[17];
-uint UIDDUMMY7 = -1;
+uint UIDDUMMY7 = UINT_MAX;
 uint UIDCACHE[5];
 uint UIDDUMMY8 = 23423111;
 uint UIDDUMMY9[55];
-uint UIDDUMMY10 = -1;
+uint UIDDUMMY10 = UINT_MAX;
 
 #define CHECK_UID0( uid )                  (uid[0] != *UID0 || uid[1] != *UID1 || uid[2] != *UID2 || uid[3] != *UID3 || uid[4] != *UID4)
 #define CHECK_UID1( uid )                  (uid[0] != UIDCACHE[0] || uid[1] != UIDCACHE[1] || uid[2] != UIDCACHE[2] || uid[3] != UIDCACHE[3] || uid[4] != UIDCACHE[4])
@@ -122,12 +122,11 @@ uint UIDDUMMY10 = -1;
 #if defined (FO_WINDOWS)
 # define GET_UID1( result )                                                     \
     PIP_ADAPTER_INFO d_ainfo = NULL;                                            \
-    uint d_retv = 0;                                                            \
     d_ainfo = (IP_ADAPTER_INFO*)malloc( sizeof(IP_ADAPTER_INFO) );              \
     UID_DUMMY_CALCS5;                                                           \
     DWORD d_buf_len = sizeof(IP_ADAPTER_INFO);                                  \
     UID_DUMMY_CALCS6;                                                           \
-    uint  d_retval = -1;                                                        \
+    uint  d_retval = UINT_MAX;                                                        \
     if( (d_retval = GetAdaptersInfo( d_ainfo, &d_buf_len ) ) != ERROR_SUCCESS ) \
     {                                                                           \
         free( d_ainfo );                                                        \

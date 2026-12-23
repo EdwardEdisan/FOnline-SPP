@@ -175,7 +175,7 @@ void FOClient::AppendIfaceIni( uint8* data, uint len )
         end = Str::Substring( begin, "\nresolution " );
     }
 
-    for( auto it = sections.begin(), end = sections.end(); it != end; ++it )
+    for( auto it = sections.begin(), entryEnd = sections.end(); it != entryEnd; ++it )
         IfaceIni.AppendPtrToBegin( (*it).second.first, (*it).second.second );
 }
 
@@ -444,8 +444,8 @@ int FOClient::InitIface()
     LMenuNodes.push_back( LMENU_NODE_BREAK );
 
     // Minimap
-    LmapX = IfaceIni.GetInt( "LmapX", 100 );
-    LmapY = IfaceIni.GetInt( "LmapY", 100 );
+    LmapX = PrepPoint::Pixel( IfaceIni.GetInt( "LmapX", 100 ) );
+    LmapY = PrepPoint::Pixel( IfaceIni.GetInt( "LmapY", 100 ) );
     LmapVectX = 0;
     LmapVectY = 0;
     LmapZoom = 2;
@@ -1590,11 +1590,11 @@ void FOClient::ProcessItemsCollection( int collection, ItemVec& init_items, Item
     }
 }
 
-void FOClient::UpdateContLexems( ItemVec& cont, uint item_id, const char* lexems )
+void FOClient::UpdateContLexems( ItemVec& cont, uint item_id, const char* messageLexems )
 {
     auto it = std::find( cont.begin(), cont.end(), item_id );
     if( it != cont.end() )
-        (*it).Lexems = lexems;
+        (*it).Lexems = messageLexems;
 }
 
 // ==============================================================================================================================
@@ -2308,7 +2308,7 @@ void FOClient::ConsoleKeyDown( uint8 dik, const char* dik_text )
             if( ConsoleHistory[i] == ConsoleHistory[ConsoleHistory.size() - 1] )
             {
                 ConsoleHistory.erase( ConsoleHistory.begin() + i );
-                i = -1;
+                i = UINT_MAX;
             }
         }
         ConsoleHistoryCur = (int)ConsoleHistory.size();
@@ -2361,7 +2361,7 @@ void FOClient::ConsoleKeyDown( uint8 dik, const char* dik_text )
     }
 }
 
-void FOClient::ConsoleKeyUp( uint8 key )
+void FOClient::ConsoleKeyUp( uint8 key [[maybe_unused]] )
 {
     ConsoleLastKey = 0;
 }
@@ -2482,7 +2482,7 @@ void FOClient::GameDraw()
     }
 }
 
-void FOClient::GameKeyDown( uint8 dik, const char* dik_text )
+void FOClient::GameKeyDown( uint8 dik, const char* dik_text [[maybe_unused]] )
 {
     if( ConsoleActive )
         return;
@@ -4309,7 +4309,7 @@ void FOClient::LMenuMouseUp()
                 case LMENU_NODE_UNLOAD:
                     if( !inv_item )
                         break;
-                    SetAction( CHOSEN_USE_ITEM, cont_item->GetId(), 0, TARGET_SELF_ITEM, -1, USE_RELOAD );
+                    SetAction( CHOSEN_USE_ITEM, cont_item->GetId(), 0, TARGET_SELF_ITEM, UINT_MAX, USE_RELOAD );
                     break;
                 case LMENU_NODE_USE:
                     if( !inv_item )
@@ -4950,16 +4950,16 @@ void FOClient::LmapMouseMove()
 {
     if( IfaceHold == IFACE_LMAP_MAIN )
     {
-        LmapX = GameOpt.MouseX - LmapVectX;
-        LmapY = GameOpt.MouseY - LmapVectY;
+        LmapX = PrepPoint::Pixel( GameOpt.MouseX - LmapVectX );
+        LmapY = PrepPoint::Pixel( GameOpt.MouseY - LmapVectY );
         if( LmapX < 0 )
             LmapX = 0;
         if( LmapX + LmapMain[2] > MODE_WIDTH )
-            LmapX = MODE_WIDTH - LmapMain[2];
+            LmapX = PrepPoint::Pixel( MODE_WIDTH - LmapMain[2] );
         if( LmapY < 0 )
             LmapY = 0;
         if( LmapY + LmapMain[3] > MODE_HEIGHT )
-            LmapY = MODE_HEIGHT - LmapMain[3];
+            LmapY = PrepPoint::Pixel( MODE_HEIGHT - LmapMain[3] );
     }
 }
 
@@ -5249,9 +5249,9 @@ void FOClient::GmapDraw()
         if( WorldmapGroupSpeed != 0.0f )
         {
             SpriteInfo* si;
-            if( si = SprMngr.GetSpriteInfo( WorldmapPGr->GetCurSprId() ) )
+            if( (si = SprMngr.GetSpriteInfo( WorldmapPGr->GetCurSprId() )) != NULL )
                 SprMngr.DrawSprite( WorldmapPGr, (int)(WorldmapGroupCurX / WorldmapZoom) + WorldmapOffsetX - si->Width / 2, (int)(WorldmapGroupCurY / WorldmapZoom) + WorldmapOffsetY - si->Height / 2 );
-            if( si = SprMngr.GetSpriteInfo( WorldmapPTarg->GetCurSprId() ) )
+            if( (si = SprMngr.GetSpriteInfo( WorldmapPTarg->GetCurSprId() )) != NULL )
                 SprMngr.DrawSprite( WorldmapPTarg, (int)(WorldmapGroupToX / WorldmapZoom) + WorldmapOffsetX - si->Width / 2, (int)(WorldmapGroupToY / WorldmapZoom) + WorldmapOffsetY - si->Height / 2 );
         }
         else
@@ -5259,12 +5259,12 @@ void FOClient::GmapDraw()
             SpriteInfo* si;
             if( IfaceHold == IFACE_GMAP_TOLOC )
             {
-                if( si = SprMngr.GetSpriteInfo( WorldmapPStayDn->GetCurSprId() ) )
+                if( (si = SprMngr.GetSpriteInfo( WorldmapPStayDn->GetCurSprId() )) != NULL )
                     SprMngr.DrawSprite( WorldmapPStayDn, (int)(WorldmapGroupCurX / WorldmapZoom) + WorldmapOffsetX - si->Width / 2, (int)(WorldmapGroupCurY / WorldmapZoom) + WorldmapOffsetY - si->Height / 2 );
             }
             else
             {
-                if( si = SprMngr.GetSpriteInfo( WorldmapPStay->GetCurSprId() ) )
+                if( (si = SprMngr.GetSpriteInfo( WorldmapPStay->GetCurSprId() )) != NULL )
                     SprMngr.DrawSprite( WorldmapPStay, (int)(WorldmapGroupCurX / WorldmapZoom) + WorldmapOffsetX - si->Width / 2, (int)(WorldmapGroupCurY / WorldmapZoom) + WorldmapOffsetY - si->Height / 2 );
             }
         }
@@ -5419,7 +5419,7 @@ void FOClient::GmapDraw()
 
     // Time
     SprMngr.DrawStr( Rect( WorldmapWTime ), Str::FormatBuf( "%02d", GameOpt.Day ), 0, COLOR_IFACE, FONT_TYPE_NUM );                              // Day
-    char mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                  // Month
+    const int mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                  // Month
     SprMngr.DrawStr( Rect( WorldmapWTime, 26, 1 ), Str::FormatBuf( "%c", mval ), 0, COLOR_IFACE, FONT_TYPE_NUM );                                // Month
     SprMngr.DrawStr( Rect( WorldmapWTime, 62, 0 ), Str::FormatBuf( "%04d", GameOpt.Year ), 0, COLOR_IFACE, FONT_TYPE_NUM );                      // Year
     SprMngr.DrawStr( Rect( WorldmapWTime, 107, 0 ), Str::FormatBuf( "%02d%02d", GameOpt.Hour, GameOpt.Minute ), 0, COLOR_IFACE, FONT_TYPE_NUM ); // Hour,Minute
@@ -5433,7 +5433,7 @@ void FOClient::GmapTownDraw()
         return;
     }
 
-    uint16 loc_pid = GmapTownLoc.LocPid;
+
 
     if( DistSqrt( GmapTownLoc.LocWx, GmapTownLoc.LocWy, WorldmapGroupCurX, WorldmapGroupCurY ) > GmapTownLoc.Radius )
     {
@@ -5538,7 +5538,7 @@ void FOClient::GmapLMouseDown()
         int pos = 0;
         for( auto it = HexMngr.GetCritters().begin(); it != HexMngr.GetCritters().end(); it++, pos++ )
         {
-            CritterCl* cr = (*it).second;
+
             if( !IsCurInRect( Rect( WorldmapWName, WorldmapWNameStepX * pos, WorldmapWNameStepY * pos ) ) )
                 continue;
             LMenuTryActivate();
@@ -5736,7 +5736,7 @@ void FOClient::GmapMouseMove()
     }
 }
 
-void FOClient::GmapKeyDown( uint8 dik, const char* dik_text )
+void FOClient::GmapKeyDown( uint8 dik, const char* dik_text [[maybe_unused]] )
 {
     if( ConsoleActive )
         return;
@@ -6371,7 +6371,7 @@ void FOClient::ChaDraw( bool is_reg )
     if( !is_reg )
     {
         int sw = (ChaBSwitch[2] - ChaBSwitch[0]) / 3;
-        int sh = ChaBSwitch[3] - ChaBSwitch[1];
+
         SprMngr.DrawStr( Rect( Rect( ChaBSwitch[0], ChaBSwitch[1], ChaBSwitch[0] + sw, ChaBSwitch[3] ), ChaX, ChaY - (ChaCurSwitch == CHA_SWITCH_PERKS ? 2 : 0) ), MsgGame->GetStr( STR_SWITCH_PERKS_NAME ), FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
         SprMngr.DrawStr( Rect( Rect( ChaBSwitch[0] + sw, ChaBSwitch[1], ChaBSwitch[0] + sw + sw, ChaBSwitch[3] ), ChaX, ChaY - (ChaCurSwitch == CHA_SWITCH_KARMA ? 2 : 0) ), MsgGame->GetStr( STR_SWITCH_KARMA_NAME ), FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
         SprMngr.DrawStr( Rect( Rect( ChaBSwitch[0] + sw + sw, ChaBSwitch[1], ChaBSwitch[2], ChaBSwitch[3] ), ChaX, ChaY - (ChaCurSwitch == CHA_SWITCH_KILLS ? 2 : 0) ), MsgGame->GetStr( STR_SWITCH_KILLS_NAME ), FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
@@ -7334,7 +7334,7 @@ void FOClient::ChaMouseMove( bool is_reg )
 	//	disable active tooltip when mouse not over anything interesting
 	if (!tooltipFound) {
 		if (Script::PrepareContext(ClientFunctions.IfaceShowCharacterDetail, _FUNC_, "Game")) {
-			Script::SetArgUInt(-1);
+			Script::SetArgUInt(UINT_MAX);
 			Script::SetArgUInt(0);
 			Script::SetArgUInt(0);
 			Script::RunPrepared();
@@ -7605,8 +7605,8 @@ void FOClient::PerkPrepare()
         {
             Script::SetArgObject( Chosen );
             Script::SetArgUInt( i - (GameOpt.AbsoluteOffsets ? 0 : PERK_BEGIN) );
-            if( Script::RunPrepared() && Script::GetReturnedBool() )
-                PerkCollection.push_back( i );
+            if( Script::RunPrepared() && Script::GetReturnedBool() && i <= UINT16_MAX )
+                PerkCollection.push_back( static_cast<uint16>( i ) );
         }
     }
 }
@@ -7727,8 +7727,8 @@ void FOClient::PerkLMouseUp()
             if( !IsCurInRect( PerkBOk, PerkX, PerkY ) )
                 break;
             ShowScreen( CLIENT_SCREEN_NONE );
-            if( PerkCurPerk >= 0 )
-                Net_SendLevelUp( PerkCurPerk );
+            if( PerkCurPerk >= 0 && PerkCurPerk <= UINT16_MAX )
+                Net_SendLevelUp( static_cast<uint16>( PerkCurPerk ) );
             break;
         case IFACE_PERK_CANCEL:
             if( !IsCurInRect( PerkBCancel, PerkX, PerkY ) )
@@ -7775,7 +7775,7 @@ void FOClient::PerkMouseMove()
 	//	disable active tooltip when mouse not over anything interesting
 	if (!tooltipFound) {
 		if (Script::PrepareContext(ClientFunctions.IfaceShowCharacterDetail, _FUNC_, "Game")) {
-			Script::SetArgUInt(-1);
+			Script::SetArgUInt(UINT_MAX);
 			Script::SetArgUInt(0);
 			Script::SetArgUInt(0);
 			Script::RunPrepared();
@@ -8153,7 +8153,7 @@ void FOClient::PipDraw()
 
     // Time
     SprMngr.DrawStr( Rect( PipWTime, PipX, PipY ), Str::FormatBuf( "%02d", GameOpt.Day ), 0, COLOR_IFACE, FONT_TYPE_NUM );                            // Day
-    char mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                       // Month
+    const int mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                       // Month
     SprMngr.DrawStr( Rect( PipWTime, PipX + 26, PipY + 1 ), Str::FormatBuf( "%c", mval ), 0, COLOR_IFACE, FONT_TYPE_NUM );                            // Month
     SprMngr.DrawStr( Rect( PipWTime, PipX + 63, PipY ), Str::FormatBuf( "%04d", GameOpt.Year ), 0, COLOR_IFACE, FONT_TYPE_NUM );                      // Year
     SprMngr.DrawStr( Rect( PipWTime, PipX + 135, PipY ), Str::FormatBuf( "%02d%02d", GameOpt.Hour, GameOpt.Minute ), 0, COLOR_IFACE, FONT_TYPE_NUM ); // Hour,Minute
@@ -9045,7 +9045,7 @@ void FOClient::CurDraw()
     // Wait
     if( IsCurMode( CURSOR_WAIT ) )
     {
-        if( si = SprMngr.GetSpriteInfo( CurPWait->GetCurSprId() ) )
+        if( (si = SprMngr.GetSpriteInfo( CurPWait->GetCurSprId() )) != NULL )
         {
             x = GameOpt.MouseX - (si->Width / 2) + si->OffsX;
             y = GameOpt.MouseY - si->Height + si->OffsY;
@@ -9131,7 +9131,7 @@ void FOClient::CurDraw()
         AnyFrames* anim = IntPBScrDnDn;
         if( IsCurInRect( Rect( rmb.L, rmb.T, rmb.R, rmb.CY() ) ) )
             anim = IntPBScrUpDn;
-        if( si = SprMngr.GetSpriteInfo( anim->GetCurSprId() ) )
+        if( (si = SprMngr.GetSpriteInfo( anim->GetCurSprId() )) != NULL )
             SprMngr.DrawSprite( anim, GameOpt.MouseX - si->Width / 2, GameOpt.MouseY - si->Height / 2 );
         return;
     }
@@ -9372,7 +9372,7 @@ void FOClient::DlgboxLMouseUp()
             if( DlgboxSelectedButton == DlgboxButtonsCount - 1 )
             {
                 if( DlgboxType >= DIALOGBOX_ENCOUNTER_ANY && DlgboxType <= DIALOGBOX_ENCOUNTER_TB )
-                    Net_SendRuleGlobal( GM_CMD_ANSWER, -1 );
+                    Net_SendRuleGlobal( GM_CMD_ANSWER, UINT_MAX );
                 // if(DlgboxType==DIALOGBOX_BARTER) Net_SendPlayersBarter(BARTER_END,PBarterPlayerId,true);
                 DlgboxType = DIALOGBOX_NONE;
                 ShowScreen( CLIENT_SCREEN_NONE );
@@ -9893,7 +9893,7 @@ void FOClient::SplitDraw()
     SprMngr.DrawStr( Rect( SplitWValue, SplitX, SplitY ), Str::FormatBuf( "%05d", SplitValue ), FONT_FLAG_NOBREAK, COLOR_IFACE, FONT_TYPE_BIG_NUM );
 }
 
-void FOClient::SplitKeyDown( uint8 dik, const char* dik_text )
+void FOClient::SplitKeyDown( uint8 dik, const char* dik_text [[maybe_unused]] )
 {
     int add = 0;
 
@@ -10118,7 +10118,7 @@ void FOClient::TimerDraw()
     SprMngr.DrawStr( Rect( TimerWValue, TimerX, TimerY ), Str::FormatBuf( "%d%c%02d", TimerValue / 60, '9' + 3, TimerValue % 60 ), FONT_FLAG_NOBREAK, COLOR_IFACE, FONT_TYPE_BIG_NUM );
 }
 
-void FOClient::TimerKeyDown( uint8 dik, const char* dik_text )
+void FOClient::TimerKeyDown( uint8 dik, const char* dik_text [[maybe_unused]] )
 {
     switch( dik )
     {
@@ -10919,7 +10919,7 @@ void FOClient::IboxKeyDown( uint8 dik, const char* dik_text )
     Timer::StartAccelerator( ACCELERATE_IBOX );
 }
 
-void FOClient::IboxKeyUp( uint8 dik )
+void FOClient::IboxKeyUp( uint8 dik [[maybe_unused]] )
 {
     IboxLastKey = 0;
     IboxLastKeyText = "";
@@ -11195,7 +11195,7 @@ void FOClient::SaveLoadShowDraft()
     {
         // Get surface from image data
         SaveLoadDataSlot& slot = SaveLoadDataSlots[SaveLoadSlotIndex];
-        if( !slot.PicData.empty() )
+        if( !slot.PicData.empty() && slot.PicData.size() <= UINT32_MAX )
         {
             #ifdef FO_D3D
             if( SUCCEEDED( D3DXLoadSurfaceFromFileInMemory( SaveLoadDraft, NULL, NULL, &slot.PicData[0], (uint)slot.PicData.size(), NULL, D3DX_FILTER_LINEAR, 0, NULL ) ) )
@@ -11205,7 +11205,7 @@ void FOClient::SaveLoadShowDraft()
             ILuint img = 0;
             ilGenImages( 1, &img );
             ilBindImage( img );
-            if( ilLoadL( IL_BMP, &slot.PicData[0], slot.PicData.size() ) )
+            if( ilLoadL( IL_BMP, slot.PicData.data(), static_cast<ILuint>( slot.PicData.size() ) ) )
             {
                 // Copy to texture
                 GL( glBindTexture( GL_TEXTURE_2D, SaveLoadDraft.TargetTexture->Id ) );

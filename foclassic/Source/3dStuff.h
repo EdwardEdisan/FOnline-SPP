@@ -54,7 +54,7 @@ typedef std::vector<AnimParams> AnimParamsVec;
 struct MeshOptions
 {
     Frame*    FramePtr;
-    uint      SubsetsCount;
+    size_t    SubsetsCount;
     bool*     DisabledSubsets;
     Texture** TexSubsets;
     Texture** DefaultTexSubsets;
@@ -73,7 +73,7 @@ private:
     Animation3dEntity*    animEntity;
     AnimController*       animController;
     int                   currentLayers[LAYERS3D_COUNT + 1];       // +1 for actions
-    uint                  numAnimationSets;
+    size_t                numAnimationSets;
     uint                  currentTrack;
     uint                  lastTick;
     uint                  endTick;
@@ -174,7 +174,7 @@ private:
     std::string                 pathName;
     Animation3dXFile*           xFile;
     AnimController*             animController;
-    uint                        numAnimationSets;
+    size_t                      numAnimationSets;
     IntMap                      anim1Equals, anim2Equals;
     IntMap                      animIndexes;
     IntFloatMap                 animSpeed;

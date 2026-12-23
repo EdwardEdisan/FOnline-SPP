@@ -29,8 +29,8 @@
 
 using namespace std;
 
-void* zlib_alloc( void* opaque, unsigned int items, unsigned int size ) { return calloc( items, size ); }
-void  zlib_free( void* opaque, void* address )                          { free( address ); }
+void* zlib_alloc( void* opaque [[maybe_unused]], unsigned int items, unsigned int size ) { return calloc( items, size ); }
+void  zlib_free( void* opaque [[maybe_unused]], void* address )                          { free( address ); }
 
 #define MAX_CLIENTS_IN_GAME    (3000)
 
@@ -279,7 +279,7 @@ string FOServer::GetIngamePlayersStatistics()
     for( uint i = 0, j = (uint)players.size(); i < j; i++ )
     {
         Client*     cl = players[i];
-        const char* name = cl->GetName();
+
         Map*        map = MapMngr.GetMap( cl->GetMap(), false );
         Location*   loc = (map ? map->GetLocation( false ) : NULL);
 
@@ -522,7 +522,7 @@ void FOServer::MainLoop()
         if( LogicThreadSetAffinity )
         {
             #if defined (FO_WINDOWS)
-            SetThreadAffinityMask( LogicThreads[i].GetWindowsHandle(), 1 << (i % CpuCount) );
+            SetThreadAffinityMask( LogicThreads[i].GetWindowsHandle(), DWORD_PTR{ 1 } << (i % CpuCount) );
             #elif defined (FO_LINUX)
             cpu_set_t mask;
             CPU_ZERO( &mask );
@@ -676,7 +676,7 @@ void FOServer::ResynchronizeLogicThreads()
     LogicThreadSync.Resynchronize();
 }
 
-void FOServer::Logic_Work( void* data )
+void FOServer::Logic_Work( void* data [[maybe_unused]] )
 {
     Thread::Sleep( 10 );
 
@@ -1498,7 +1498,7 @@ void FOServer::Process( ClientPtr& cl )
         {
             cl->Bin >> msg;
 
-            uint tick = Timer::FastTick();
+
             switch( msg )
             {
                 case 0xFFFFFFFF:
@@ -1571,7 +1571,7 @@ void FOServer::Process( ClientPtr& cl )
         {
             cl->Bin >> msg;
 
-            uint tick = Timer::FastTick();
+
             switch( msg )
             {
                 case NETMSG_PING:
@@ -1635,7 +1635,7 @@ void FOServer::Process( ClientPtr& cl )
             }
             cl->Bin >> msg;
 
-            uint tick = Timer::FastTick();
+
             switch( msg )
             {
                 case NETMSG_PING:
@@ -2039,8 +2039,8 @@ void FOServer::Process_Text( Client* cl )
 			{
 				Critter* player_ = *it;
 				if (!player_->IsNotValid && player_->IsPlayer() &&
-					( player_->GetParam(ST_FOLLOW_CRIT) == cl->GetId()
-						|| player_->GetId() == cl->GetParam(ST_FOLLOW_CRIT)) ) {
+					( static_cast<uint>( player_->GetParam(ST_FOLLOW_CRIT) ) == cl->GetId()
+						|| player_->GetId() == static_cast<uint>( cl->GetParam(ST_FOLLOW_CRIT) )) ) {
 					players__.push_back(player_);
 				}
 			}
@@ -2067,53 +2067,23 @@ void FOServer::Process_Text( Client* cl )
             }
             break;
         }
-		case SAY_RADIO_0:
-		{
-			ClVec players_;
-			CrMngr.GetCopyPlayers(players_, true);
-			for (auto it = players_.begin(), end = players_.end(); it != end; ++it)
-			{
-				Critter* player_ = *it;
-				if (!player_->IsNotValid && player_->IsPlayer()) {
-					const char* text2;
-					std::string textStr;
-					textStr.append(std::to_string((unsigned long long)(cl->GetId())));
-					textStr.append(": ");
-					textStr.append(cl->GetName());
-					textStr.append(": ");
-					textStr.append(str);
-					text2 = textStr.c_str();
-					uint len = textStr.length();
-					uint   from_id = player_->GetId();
-					player_->Send_TextEx(from_id, text2, len, SAY_RADIO_0, 10, true);
-				}
-			}
-			break;
-		}
-		case SAY_RADIO_2:
-		{
-			ClVec players_;
-			CrMngr.GetCopyPlayers(players_, true);
-			for (auto it = players_.begin(), end = players_.end(); it != end; ++it)
-			{
-				Critter* player_ = *it;
-				if (!player_->IsNotValid && player_->IsPlayer()) {
-					const char* text2;
-					std::string textStr;
-					textStr.append(std::to_string((unsigned long long)(cl->GetId())));
-					textStr.append(": ");
-					textStr.append(cl->GetName());
-					textStr.append(": ");
-					textStr.append(str);
-					text2 = textStr.c_str();
-					uint len = textStr.length();
-					uint   from_id = player_->GetId();
-					player_->Send_TextEx(from_id, text2, len, SAY_RADIO_2, 10, true);
-				}
-			}
-			break;
-		}
-		default:
+        case SAY_RADIO_0:
+        case SAY_RADIO_2:
+        {
+            const std::string text = std::to_string( cl->GetId() ) + ": " + cl->GetName() + ": " + str;
+            if( text.size() > UINT16_MAX )
+                return;
+
+            ClVec players;
+            CrMngr.GetCopyPlayers( players, true );
+            for( Critter* player : players )
+            {
+                if( !player->IsNotValid && player->IsPlayer() )
+                    player->Send_TextEx( player->GetId(), text.c_str(), static_cast<uint16>( text.size() ), how_say, 10, true );
+            }
+            break;
+        }
+        default:
             return;
     }
 
@@ -2288,7 +2258,7 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
 
             const char* ptext = result.c_str();
             uint        text_begin = 0;
-            char        buf[MAX_FOTEXT];
+            char        lineBuffer[MAX_FOTEXT];
             for( uint i = 0, j = (uint)result.length(); i < j; i++ )
             {
                 if( result[i] == '\n' )
@@ -2298,9 +2268,9 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
                     {
                         if( len >= MAX_FOTEXT )
                             len = MAX_FOTEXT - 1;
-                        memcpy( buf, &ptext[text_begin], len );
-                        buf[len] = 0;
-                        logcb( buf );
+                        memcpy( lineBuffer, &ptext[text_begin], len );
+                        lineBuffer[len] = 0;
+                        logcb( lineBuffer );
                     }
                     text_begin = i + 1;
                 }
@@ -2546,7 +2516,7 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
                 break;
             }
 
-            cl_->Access = wanted_access;
+            cl_->Access = static_cast<uint8>( wanted_access );
             logcb( "Access changed." );
             break;
         }
@@ -2829,7 +2799,7 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
             SynchronizeLogicThreads();
 
             int fails = 0;
-            for( int map_pid = 0; map_pid < MAX_PROTO_MAPS; map_pid++ )
+            for( uint16 map_pid = 0; map_pid < MAX_PROTO_MAPS; map_pid++ )
             {
                 if( MapMngr.ProtoMaps[map_pid].IsInit() )
                 {
@@ -3121,19 +3091,19 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
             SynchronizeLogicThreads();
 
             if( multiplier >= 1 && multiplier <= 50000 )
-                GameOpt.TimeMultiplier = multiplier;
-            if( year >= GameOpt.YearStart && year <= GameOpt.YearStart + 130 )
-                GameOpt.Year = year;
+                GameOpt.TimeMultiplier = static_cast<uint16>( multiplier );
+            if( year <= UINT16_MAX && year >= GameOpt.YearStart && year <= GameOpt.YearStart + 130 )
+                GameOpt.Year = static_cast<uint16>( year );
             if( month >= 1 && month <= 12 )
-                GameOpt.Month = month;
+                GameOpt.Month = static_cast<uint16>( month );
             if( day >= 1 && day <= 31 )
-                GameOpt.Day = day;
+                GameOpt.Day = static_cast<uint16>( day );
             if( hour >= 0 && hour <= 23 )
-                GameOpt.Hour = hour;
+                GameOpt.Hour = static_cast<uint16>( hour );
             if( minute >= 0 && minute <= 59 )
-                GameOpt.Minute = minute;
+                GameOpt.Minute = static_cast<uint16>( minute );
             if( second >= 0 && second <= 59 )
-                GameOpt.Second = second;
+                GameOpt.Second = static_cast<uint16>( second );
             GameOpt.FullSecond = Timer::GetFullSecond( GameOpt.Year, GameOpt.Month, GameOpt.Day, GameOpt.Hour, GameOpt.Minute, GameOpt.Second );
             GameOpt.FullSecondStart = GameOpt.FullSecond;
             GameOpt.GameTimeTick = Timer::GameTick();
@@ -3141,9 +3111,9 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
             ConnectedClientsLocker.Lock();
             for( auto it = ConnectedClients.begin(), end = ConnectedClients.end(); it != end; ++it )
             {
-                Client* cl_ = *it;
-                if( cl_->IsOnline() )
-                    cl_->Send_GameInfo( MapMngr.GetMap( cl_->GetMap(), false ) );
+                Client* recipient = *it;
+                if( recipient->IsOnline() )
+                    recipient->Send_GameInfo( MapMngr.GetMap( recipient->GetMap(), false ) );
             }
             ConnectedClientsLocker.Unlock();
 
@@ -3711,6 +3681,13 @@ bool FOServer::InitReal()
     Statistics.ServerStartTick = Timer::FastTick();
 
     // Net
+    const int configured_port = Singleplayer ? 0 : ConfigFile->GetInt( "Server", "Port", 4000 );
+    if( configured_port < 0 || configured_port > UINT16_MAX )
+    {
+        WriteLog( "Invalid server port<%d>.\n", configured_port );
+        return false;
+    }
+
     #ifdef FO_WINDOWS
     WSADATA wsa;
     if( WSAStartup( MAKEWORD( 2, 2 ), &wsa ) )
@@ -3721,7 +3698,7 @@ bool FOServer::InitReal()
     #endif
 
     #ifdef FO_WINDOWS
-    ListenSock = WSASocket( AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, WSA_FLAG_OVERLAPPED );
+    ListenSock = WSASocketW( AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, WSA_FLAG_OVERLAPPED );
     #else
     ListenSock = socket( AF_INET, SOCK_STREAM, 0 );
     #endif
@@ -3729,7 +3706,8 @@ bool FOServer::InitReal()
     uint16 port;
     if( !Singleplayer )
     {
-        port = ConfigFile->GetInt( "Server", "Port", 4000 );
+        port = static_cast<uint16>( configured_port );
+
         WriteLog( "Starting server on port<%u>.\n", port );
     }
     else
@@ -3975,7 +3953,7 @@ bool FOServer::InitLangPacks( LangPackVec& lang_packs )
         LanguagePack& lang = *it;
         string        name = string( lang.NameStr );
 
-        transform( name.begin(), name.end(), name.begin(), ::tolower );
+        transform( name.begin(), name.end(), name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
         names.push_back( name );
     }
 
@@ -3990,7 +3968,7 @@ bool FOServer::InitLangPacks( LangPackVec& lang_packs )
     for( auto it = langs.begin(); it != langs.end(); ++it, idx++ )
     {
         string& name = *it;
-        transform( name.begin(), name.end(), name.begin(), ::tolower );
+        transform( name.begin(), name.end(), name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
 
         if( name.length() != 4 )
         {
@@ -4123,7 +4101,7 @@ bool FOServer::InitLangCrTypes( LangPackVec& lang_packs )
 #pragma MESSAGE("Clients logging may be not thread safe.")
 void FOServer::LogToClients( const char* str )
 {
-    uint16 str_len = Str::Length( str );
+    uint str_len = Str::Length( str );
     if( str_len && str[str_len - 1] == '\n' )
         str_len--;
     if( str_len )
@@ -4133,7 +4111,7 @@ void FOServer::LogToClients( const char* str )
             Client* cl = *it;
             if( cl->IsOnline() )
             {
-                cl->Send_TextEx( 0, str, str_len, SAY_NETMSG, 10, false );
+                cl->Send_TextEx( 0, str, static_cast<uint16>( MIN( str_len, UINT16_MAX ) ), SAY_NETMSG, 10, false );
                 ++it;
             }
             else
@@ -4302,7 +4280,7 @@ bool FOServer::LoadClientsData()
     }
 
     // Get cache for clients
-    istrstream* cache_str = NULL;
+    istringstream* cache_str = NULL;
     char*       cache_buf = NULL;
     char        cache_fname[MAX_FOPATH];
     Str::Format( cache_fname, "%sclients_list.txt", clients_path );
@@ -4317,12 +4295,12 @@ bool FOServer::LoadClientsData()
     if( cache_file )
     {
         uint  fsize = FileGetSize( cache_file );
-        char* cache_buf = new char[fsize + 1];
+        cache_buf = new char[fsize + 1];
         if( fsize > 0 && FileRead( cache_file, cache_buf, fsize ) )
         {
             FileClose( cache_file );
             cache_buf[fsize] = 0;
-            cache_str = new istrstream( cache_buf );
+            cache_str = new istringstream( cache_buf );
             cache_str->getline( client_name, sizeof(client_name) );
             Str::EraseFrontBackSpecificChars( client_name );
             if( !client_name[0] )
@@ -5037,32 +5015,41 @@ void FOServer::UnloadWorld()
 
 void FOServer::AddWorldSaveData( void* data, size_t size )
 {
-    if( !WorldSaveManager )
+    // FileWrite accepts a 32-bit length. Keep both paths within one save buffer per iteration.
+    static_assert( WORLD_SAVE_DATA_BUFFER_SIZE > 0 && WORLD_SAVE_DATA_BUFFER_SIZE <= UINT32_MAX );
+    const auto* src = static_cast<const uint8*>( data );
+    while( size )
     {
-        FileWrite( DumpFile, data, size );
-        return;
-    }
-
-    if( !WorldSaveDataBufFreeSize )
-    {
-        WorldSaveDataBufCount++;
-        WorldSaveDataBufFreeSize = WORLD_SAVE_DATA_BUFFER_SIZE;
-
-        if( WorldSaveDataBufCount >= WorldSaveData.size() )
+        if( !WorldSaveManager )
         {
-            MEMORY_PROCESS( MEMORY_SAVE_DATA, WORLD_SAVE_DATA_BUFFER_SIZE );
-            WorldSaveData.push_back( new uint8[WORLD_SAVE_DATA_BUFFER_SIZE] );
+            const size_t chunk = size < WORLD_SAVE_DATA_BUFFER_SIZE ? size : WORLD_SAVE_DATA_BUFFER_SIZE;
+            if( !FileWrite( DumpFile, src, static_cast<uint>( chunk ) ) )
+            {
+                WriteLog( "Failed to write world save data.\n" );
+                return;
+            }
+            src += chunk;
+            size -= chunk;
+            continue;
         }
-    }
 
-    size_t flush = (size <= WorldSaveDataBufFreeSize ? size : WorldSaveDataBufFreeSize);
-    if( flush )
-    {
-        uint8* ptr = WorldSaveData[WorldSaveDataBufCount - 1];
-        memcpy( &ptr[WORLD_SAVE_DATA_BUFFER_SIZE - WorldSaveDataBufFreeSize], data, flush );
-        WorldSaveDataBufFreeSize -= flush;
         if( !WorldSaveDataBufFreeSize )
-            AddWorldSaveData( ( (uint8*)data ) + flush, size - flush );
+        {
+            if( WorldSaveDataBufCount == WorldSaveData.size() )
+            {
+                MEMORY_PROCESS( MEMORY_SAVE_DATA, WORLD_SAVE_DATA_BUFFER_SIZE );
+                WorldSaveData.push_back( new uint8[WORLD_SAVE_DATA_BUFFER_SIZE] );
+            }
+            ++WorldSaveDataBufCount;
+            WorldSaveDataBufFreeSize = WORLD_SAVE_DATA_BUFFER_SIZE;
+        }
+
+        const size_t chunk = size < WorldSaveDataBufFreeSize ? size : WorldSaveDataBufFreeSize;
+        uint8* ptr = WorldSaveData[WorldSaveDataBufCount - 1];
+        memcpy( ptr + (WORLD_SAVE_DATA_BUFFER_SIZE - WorldSaveDataBufFreeSize), src, chunk );
+        WorldSaveDataBufFreeSize -= chunk;
+        src += chunk;
+        size -= chunk;
     }
 }
 
@@ -5084,7 +5071,7 @@ void FOServer::AddClientSaveData( Client* cl )
     ClientsSaveDataCount++;
 }
 
-void FOServer::Dump_Work( void* data )
+void FOServer::Dump_Work( void* data [[maybe_unused]] )
 {
     char fname[MAX_FOPATH];
 
@@ -5104,13 +5091,13 @@ void FOServer::Dump_Work( void* data )
         void* fworld = FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 ), true );
         if( fworld )
         {
-            for( uint i = 0; i < WorldSaveDataBufCount; i++ )
+            for( size_t i = 0; i < WorldSaveDataBufCount; i++ )
             {
                 uint8* ptr = WorldSaveData[i];
                 size_t flush = WORLD_SAVE_DATA_BUFFER_SIZE;
                 if( i == WorldSaveDataBufCount - 1 )
                     flush -= WorldSaveDataBufFreeSize;
-                FileWrite( fworld, ptr, flush );
+                FileWrite( fworld, ptr, static_cast<uint>( flush ) );
                 Thread::Sleep( 1 );
             }
             FileClose( fworld );
@@ -5128,12 +5115,12 @@ void FOServer::Dump_Work( void* data )
         {
             ClientSaveData& csd = ClientsSaveData[i];
 
-            char            fname[MAX_FOPATH];
-            Str::Format( fname, "%s%s.client", clients_path, csd.Name );
-            void*           fc = FileOpen( fname, true );
+            char            fileName[MAX_FOPATH];
+            Str::Format( fileName, "%s%s.client", clients_path, csd.Name );
+            void*           fc = FileOpen( fileName, true );
             if( !fc )
             {
-                WriteLogF( _FUNC_, " - Unable to open client save file<%s>.\n", fname );
+                WriteLogF( _FUNC_, " - Unable to open client save file<%s>.\n", fileName );
                 continue;
             }
 

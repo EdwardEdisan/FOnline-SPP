@@ -217,7 +217,7 @@ public:
     UIntVec*      CurTileHashes;
     StrVec*       CurTileNames;
     CritDataVec*  CurNpcProtos;
-    int           NpcDir;
+    uint8         NpcDir;
     int*          CurProtoScroll;
     uint          ProtoWidth;
     uint          ProtosOnScreen;
@@ -226,7 +226,7 @@ public:
     int           ListScroll;
     MapObject*    InContObject;
     bool          DrawRoof;
-    int           TileLayer;
+    uint8         TileLayer;
 
     uint GetTabIndex();
     void SetTabIndex( uint index );
@@ -290,9 +290,9 @@ public:
     SelMapTileVec SelectedTile;
 
     // Select methods
-    MapObject* FindMapObject( ProtoMap& pmap, uint16 hx, uint16 hy, uint8 mobj_type, uint16 pid, uint skip );
-    void       FindMapObjects( ProtoMap& pmap, uint16 hx, uint16 hy, uint radius, uint8 mobj_type, uint16 pid, MapObjectPtrVec& objects );
-    MapObject* FindMapObject( uint16 hx, uint16 hy, uint8 mobj_type, uint16 pid, bool skip_selected );
+    MapObject* FindMapObject( ProtoMap& pmap, uint16 hx, uint16 hy, int mobj_type, uint16 pid, uint skip );
+    void       FindMapObjects( ProtoMap& pmap, uint16 hx, uint16 hy, uint radius, int mobj_type, uint16 pid, MapObjectPtrVec& objects );
+    MapObject* FindMapObject( uint16 hx, uint16 hy, uint8 mobj_type, uint pid, bool skip_selected );
     void       UpdateMapObject( MapObject* mobj );
     void       MoveMapObject( MapObject* mobj, uint16 hx, uint16 hy );
     void       DeleteMapObject( MapObject* mobj );
@@ -360,7 +360,7 @@ public:
 
     #define CONSOLE_KEY_TICK          (500)
     #define CONSOLE_MAX_ACCELERATE    (460)
-    int         ConsoleLastKey;
+    uint8       ConsoleLastKey;
     std::string ConsoleLastKeyText;
     uint        ConsoleKeyTick;
     int         ConsoleAccelerate;

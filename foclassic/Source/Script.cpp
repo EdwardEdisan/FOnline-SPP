@@ -1365,7 +1365,7 @@ void CollectGarbage( asDWORD flags )
     #endif
 }
 
-void RunTimeout( void* data )
+void RunTimeout( void* data [[maybe_unused]] )
 {
     while( RunTimeoutSuspend )
     {
@@ -1391,7 +1391,7 @@ void RunTimeout( void* data )
                     if( ctx->GetState() == asEXECUTION_ACTIVE )
                     {
                         asIScriptFunction* func;
-                        int                line, column = 0;
+                        int line;
                         uint               stack_size = ctx->GetCallstackSize();
 
                         // Add new entry
@@ -1431,8 +1431,8 @@ void RunTimeout( void* data )
 
                 for( auto it = Stacks.begin(), end = Stacks.end(); it != end; ++it )
                 {
-                    CallStack* stack = *it;
-                    for( auto it2 = stack->begin(), end2 = stack->end(); it2 != end2; ++it2 )
+                    CallStack* sampleStack = *it;
+                    for( auto it2 = sampleStack->begin(), end2 = sampleStack->end(); it2 != end2; ++it2 )
                     {
                         FileWrite( ProfilerFileHandle, &(it2->Id), 4 );
                         FileWrite( ProfilerFileHandle, &(it2->Line), 4 );
@@ -1891,7 +1891,12 @@ public:
 
         FileManager file_prep;
         FormatPreprocessorOutput( result.String );
-        file_prep.SetData( (void*)result.String.c_str(), result.String.length() );
+        if( result.String.size() > UINT32_MAX )
+        {
+            WriteLogF( _FUNC_, " - Preprocessed script<%s> exceeds the file buffer limit.\n", module_real );
+            return false;
+        }
+        file_prep.SetData( result.String.data(), static_cast<uint>( result.String.size() ) );
         if( !file_prep.SaveOutBufToFile( Str::FormatBuf( "%sp", fname_script ), ScriptsPath ) )
         {
             WriteLogF( _FUNC_, " - Can't write preprocessed file<%sp>, script<%s>.\n", fname_script, module_real );
@@ -2388,7 +2393,7 @@ void Script::EndExecution()
     #endif
 }
 
-void Script::AddEndExecutionCallback( EndExecutionCallback func )
+void Script::AddEndExecutionCallback( EndExecutionCallback func [[maybe_unused]] )
 {
     #ifdef SCRIPT_MULTITHREADING
     if( !LogicMT )
@@ -2957,7 +2962,7 @@ void Script::SetLogDebugInfo( bool enabled )
     LogDebugInfo = enabled;
 }
 
-void Script::CallbackMessage( const asSMessageInfo* msg, void* param )
+void Script::CallbackMessage( const asSMessageInfo* msg, void* param [[maybe_unused]] )
 {
     const char* type = "Error";
     if( msg->type == asMSGTYPE_WARNING )
@@ -2967,7 +2972,7 @@ void Script::CallbackMessage( const asSMessageInfo* msg, void* param )
     LogA( Str::FormatBuf( "Script message: %s : %s : %s : %d, %d.\n", msg->section, type, msg->message, msg->row, msg->col ) );
 }
 
-void Script::CallbackException( asIScriptContext* ctx, void* param )
+void Script::CallbackException( asIScriptContext* ctx, void* param [[maybe_unused]] )
 {
     int                line, column;
     line = ctx->GetExceptionLineNumber( &column );

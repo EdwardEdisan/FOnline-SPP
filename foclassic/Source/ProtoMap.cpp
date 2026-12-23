@@ -1,5 +1,8 @@
 #include "Core.h"
 
+#include <limits>
+#include <type_traits>
+
 #include "ConstantsManager.h"
 #include "Debugger.h"
 #include "Deprecated.h"
@@ -499,10 +502,14 @@ bool ProtoMap::ReadTiles( FileManager& fm, int version )
             {
                 uint16 tile = (ptr[y * (Header.MaxHexX / 2) + x] >> 16);
                 uint16 roof = (ptr[y * (Header.MaxHexX / 2) + x] & 0xFFFF);
-                if( tile > 1 && (tile = Deprecated_GetPicHash( -2, 0, tile ) ) )
-                    Tiles.push_back( Tile( tile, x * 2, y * 2, 0, 0, 0, false ) );
-                if( roof > 1 && (roof = Deprecated_GetPicHash( -2, 0, roof ) ) )
-                    Tiles.push_back( Tile( tile, x * 2, y * 2, 0, 0, 0, true ) );
+                const uint tile_hash = tile > 1 ? Deprecated_GetPicHash( -2, 0, tile ) : 0;
+                const uint roof_hash = roof > 1 ? Deprecated_GetPicHash( -2, 0, roof ) : 0;
+                const auto hx = static_cast<uint16>( x * 2 );
+                const auto hy = static_cast<uint16>( y * 2 );
+                if( tile_hash )
+                    Tiles.emplace_back( tile_hash, hx, hy, char{}, char{}, uint8{}, false );
+                if( roof_hash )
+                    Tiles.emplace_back( roof_hash, hx, hy, char{}, char{}, uint8{}, true );
             }
         }
         delete[] ptr;
@@ -521,9 +528,9 @@ bool ProtoMap::ReadTiles( FileManager& fm, int version )
             uint tile = tiles[ty * (Header.MaxHexX / 2) * 2 + tx * 2];
             uint roof = tiles[ty * (Header.MaxHexX / 2) * 2 + tx * 2 + 1];
             if( tile )
-                Tiles.push_back( Tile( tile, tx * 2, ty * 2, 0, 0, 0, false ) );
+                Tiles.push_back( Tile( tile, static_cast<uint16>( tx * 2 ), static_cast<uint16>( ty * 2 ), 0, 0, 0, false ) );
             if( roof )
-                Tiles.push_back( Tile( roof, tx * 2, ty * 2, 0, 0, 0, true ) );
+                Tiles.push_back( Tile( roof, static_cast<uint16>( tx * 2 ), static_cast<uint16>( ty * 2 ), 0, 0, 0, true ) );
         }
     }
     delete[] tiles;
@@ -580,7 +587,7 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
             obj_v6.LightDay = obj_v5.LightDay;
             obj_v6.LightDirOff = obj_v5.LightDirOff;
             obj_v6.LightDistance = obj_v5.LightDistance;
-            obj_v6.LightIntensity = (obj_v5.LightIntensity > 100 ? 50 : (obj_v5.LightIntensity < -100 ? -50 : obj_v5.LightIntensity) );
+            obj_v6.LightIntensity = static_cast<char>( obj_v5.LightIntensity > 100 ? 50 : (obj_v5.LightIntensity < -100 ? -50 : obj_v5.LightIntensity) );
             Str::Copy( obj_v6.ScriptName, obj_v5.ScriptName );
             Str::Copy( obj_v6.FuncName, obj_v5.FuncName );
 
@@ -668,7 +675,9 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
                 if( proto->Type == ITEM_TYPE_GRID )
                 {
                     obj_v6.MScenery.ToEntire = obj_v5.GRID.ToEntire;
-                    obj_v6.MScenery.ToMapPid = obj_v5.GRID.ToMapPid;
+                    if( obj_v5.GRID.ToMapPid > UINT16_MAX )
+                        return false;
+                    obj_v6.MScenery.ToMapPid = static_cast<uint16>( obj_v5.GRID.ToMapPid );
                     obj_v6.MScenery.ToDir = obj_v5.GRID.ToDir;
                 }
                 else if( proto->Type == ITEM_TYPE_GENERIC )
@@ -712,18 +721,18 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
             mobj->LightIntensity = mobj_v9.LightIntensity;
             Str::Copy( mobj->ScriptName, mobj_v9.ScriptName );
             Str::Copy( mobj->FuncName, mobj_v9.FuncName );
-            for( int i = 0; i < 10; i++ )
-                mobj->UserData[i] = mobj_v9.UserData[i];
+            for( int fieldIndex = 0; fieldIndex < 10; fieldIndex++ )
+                mobj->UserData[fieldIndex] = mobj_v9.UserData[fieldIndex];
             mobj->MapObjType = mobj_v9.MapObjType;
 
             if( mobj->MapObjType == MAP_OBJECT_CRITTER )
             {
                 mobj->MCritter.Cond = mobj_v9.MCritter.Cond;
                 Deprecated_CondExtToAnim2( mobj_v9.MCritter.Cond, mobj_v9.MCritter.CondExt, mobj->MCritter.Anim2, mobj->MCritter.Anim2 );
-                for( int i = 0; i < 15; i++ )
-                    mobj->MCritter.ParamIndex[i] = mobj_v9.MCritter.ParamIndex[i];
-                for( int i = 0; i < 15; i++ )
-                    mobj->MCritter.ParamValue[i] = mobj_v9.MCritter.ParamValue[i];
+                for( int fieldIndex = 0; fieldIndex < 15; fieldIndex++ )
+                    mobj->MCritter.ParamIndex[fieldIndex] = mobj_v9.MCritter.ParamIndex[fieldIndex];
+                for( int fieldIndex = 0; fieldIndex < 15; fieldIndex++ )
+                    mobj->MCritter.ParamValue[fieldIndex] = mobj_v9.MCritter.ParamValue[fieldIndex];
             }
             else if( mobj->MapObjType == MAP_OBJECT_ITEM )
             {
@@ -747,8 +756,8 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
                 mobj->MItem.LockerCondition = mobj_v9.MItem.LockerCondition;
                 mobj->MItem.LockerComplexity = mobj_v9.MItem.LockerComplexity;
                 mobj->MItem.TrapValue = mobj_v9.MItem.TrapValue;
-                for( int i = 0; i < 10; i++ )
-                    mobj->MItem.Val[i] = mobj_v9.MItem.Val[i];
+                for( int fieldIndex = 0; fieldIndex < 10; fieldIndex++ )
+                    mobj->MItem.Val[fieldIndex] = mobj_v9.MItem.Val[fieldIndex];
             }
             else if( mobj->MapObjType == MAP_OBJECT_SCENERY )
             {
@@ -764,8 +773,8 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
                 mobj->MScenery.CanTalk = mobj_v9.MScenery.CanTalk;
                 mobj->MScenery.TriggerNum = mobj_v9.MScenery.TriggerNum;
                 mobj->MScenery.ParamsCount = mobj_v9.MScenery.ParamsCount;
-                for( int i = 0; i < 5; i++ )
-                    mobj->MScenery.Param[i] = mobj_v9.MScenery.Param[i];
+                for( int fieldIndex = 0; fieldIndex < 5; fieldIndex++ )
+                    mobj->MScenery.Param[fieldIndex] = mobj_v9.MScenery.Param[fieldIndex];
                 mobj->MScenery.ToMapPid = mobj_v9.MScenery.ToMapPid;
                 mobj->MScenery.ToEntire = mobj_v9.MScenery.ToEntire;
                 mobj->MScenery.ToDir = mobj_v9.MScenery.ToDir;
@@ -781,6 +790,19 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
 
 bool ProtoMap::LoadTextFormat( const char* buf )
 {
+    bool valid = true;
+    auto storeField = [&]( auto& dest, int value, const string& key )
+    {
+        using T = std::remove_reference_t<decltype(dest)>;
+        if( value < (std::numeric_limits<T>::min)() || value > (std::numeric_limits<T>::max)() )
+        {
+            WriteLogF( _FUNC_, " - Map field<%s> out of range<%d>.\n", key.c_str(), value );
+            valid = false;
+            return;
+        }
+        dest = static_cast<T>( value );
+    };
+
     IniParser map_ini;
     map_ini.LoadFilePtr( buf, Str::Length( buf ) );
 
@@ -789,7 +811,7 @@ bool ProtoMap::LoadTextFormat( const char* buf )
     char* header_str = map_ini.GetApp( APP_HEADER );
     if( header_str )
     {
-        istrstream istr( header_str );
+        istringstream istr( header_str );
         string     field, value;
         int        ivalue;
         while( !istr.eof() && !istr.fail() )
@@ -825,9 +847,9 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     }
                 }
                 if( field == "MaxHexX" )
-                    Header.MaxHexX = ivalue;
+                    storeField( Header.MaxHexX, ivalue, field );
                 if( field == "MaxHexY" )
-                    Header.MaxHexY = ivalue;
+                    storeField( Header.MaxHexY, ivalue, field );
                 if( field == "WorkHexX" || field == "CenterX" )
                     Header.WorkHexX = ivalue;
                 if( field == "WorkHexY" || field == "CenterY" )
@@ -847,43 +869,24 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     istr >> Header.DayTime[2];
                     istr >> Header.DayTime[3];
                 }
-                if( field == "DayColor0" )
+                if( field.size() == 9 && field.compare( 0, 8, "DayColor" ) == 0 && field[8] >= '0' && field[8] <= '3' )
                 {
-                    Header.DayColor[0] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[4] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[8] = ivalue;
-                }
-                if( field == "DayColor1" )
-                {
-                    Header.DayColor[1] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[5] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[9] = ivalue;
-                }
-                if( field == "DayColor2" )
-                {
-                    Header.DayColor[2] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[6] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[10] = ivalue;
-                }
-                if( field == "DayColor3" )
-                {
-                    Header.DayColor[3] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[7] = ivalue;
-                    istr >> ivalue;
-                    Header.DayColor[11] = ivalue;
+                    const int index = field[8] - '0';
+                    int green, blue;
+                    if( !(istr >> green >> blue) )
+                    {
+                        valid = false;
+                        break;
+                    }
+                    storeField( Header.DayColor[index], ivalue, field );
+                    storeField( Header.DayColor[index + 4], green, field );
+                    storeField( Header.DayColor[index + 8], blue, field );
                 }
             }
         }
         delete[] header_str;
     }
-    if( (Header.Version != FO_MAP_VERSION_TEXT1 && Header.Version != FO_MAP_VERSION_TEXT2 &&
+    if( !valid || (Header.Version != FO_MAP_VERSION_TEXT1 && Header.Version != FO_MAP_VERSION_TEXT2 &&
          Header.Version != FO_MAP_VERSION_TEXT3 && Header.Version != FO_MAP_VERSION_TEXT4) ||
         Header.MaxHexX < 1 || Header.MaxHexY < 1 )
         return false;
@@ -892,7 +895,7 @@ bool ProtoMap::LoadTextFormat( const char* buf )
     char* tiles_str = map_ini.GetApp( APP_TILES );
     if( tiles_str )
     {
-        istrstream istr( tiles_str );
+        istringstream istr( tiles_str );
         string     type;
         if( Header.Version == FO_MAP_VERSION_TEXT1 )
         {
@@ -905,17 +908,19 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                 istr >> type >> hx >> hy >> name;
                 if( !istr.fail() && hx >= 0 && hx < Header.MaxHexX && hy >= 0 && hy < Header.MaxHexY )
                 {
-                    hx *= 2;
-                    hy *= 2;
+                    if( hx * 2 >= Header.MaxHexX || hy * 2 >= Header.MaxHexY )
+                        continue;
+                    const auto tile_x = static_cast<uint16>( hx * 2 );
+                    const auto tile_y = static_cast<uint16>( hy * 2 );
                     if( type == "tile" )
-                        Tiles.push_back( Tile( Str::GetHash( name.c_str() ), hx, hy, 0, 0, 0, false ) );
+                        Tiles.push_back( Tile( Str::GetHash( name.c_str() ), tile_x, tile_y, 0, 0, 0, false ) );
                     else if( type == "roof" )
-                        Tiles.push_back( Tile( Str::GetHash( name.c_str() ), hx, hy, 0, 0, 0, true ) );
+                        Tiles.push_back( Tile( Str::GetHash( name.c_str() ), tile_x, tile_y, 0, 0, 0, true ) );
                     // else if(type=="terr" || type=="terrain") Tiles.push_back(Tile(Str::GetHash(name.c_str()),hx,hy,0,0,0,));
                     else if( type == "0" )
-                        Tiles.push_back( Tile( Str::AtoUI( name.c_str() ), hx, hy, 0, 0, 0, false ) );
+                        Tiles.push_back( Tile( Str::AtoUI( name.c_str() ), tile_x, tile_y, 0, 0, 0, false ) );
                     else if( type == "1" )
-                        Tiles.push_back( Tile( Str::AtoUI( name.c_str() ), hx, hy, 0, 0, 0, true ) );
+                        Tiles.push_back( Tile( Str::AtoUI( name.c_str() ), tile_x, tile_y, 0, 0, 0, true ) );
                 }
             }
         }
@@ -973,7 +978,15 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     istr.getline( name, MAX_FOTEXT );
                     Str::EraseFrontBackSpecificChars( name );
 
-                    Tiles.push_back( Tile( Str::GetHash( name ), hx, hy, ox, oy, layer, is_roof ) );
+                    if( istr.fail() || ox < CHAR_MIN || ox > CHAR_MAX || oy < CHAR_MIN || oy > CHAR_MAX ||
+                        layer < 0 || layer > UINT8_MAX )
+                    {
+                        WriteLogF( _FUNC_, " - Invalid tile at <%d,%d>.\n", hx, hy );
+                        valid = false;
+                        break;
+                    }
+                    Tiles.emplace_back( Str::GetHash( name ), static_cast<uint16>( hx ), static_cast<uint16>( hy ),
+                                        static_cast<char>( ox ), static_cast<char>( oy ), static_cast<uint8>( layer ), is_roof );
                 }
             }
         }
@@ -984,7 +997,7 @@ bool ProtoMap::LoadTextFormat( const char* buf )
     char* objects_str = map_ini.GetApp( APP_OBJECTS );
     if( objects_str )
     {
-        istrstream istr( objects_str );
+        istringstream istr( objects_str );
         string     field;
         char       svalue[MAX_FOTEXT];
         int        ivalue;
@@ -999,18 +1012,15 @@ bool ProtoMap::LoadTextFormat( const char* buf )
 
                 if( field == "MapObjType" )
                 {
+                    if( ivalue != MAP_OBJECT_CRITTER && ivalue != MAP_OBJECT_ITEM && ivalue != MAP_OBJECT_SCENERY )
+                        continue;
                     MapObject* mobj = new MapObject();
-
-                    mobj->MapObjType = ivalue;
+                    mobj->MapObjType = static_cast<uint8>( ivalue );
                     if( ivalue == MAP_OBJECT_CRITTER )
                     {
                         mobj->MCritter.Cond = CRITTER_CONDITION_LIFE;
                         for( int i = 0; i < MAPOBJ_CRITTER_PARAMS; i++ )
                             mobj->MCritter.ParamIndex[i] = -1;
-                    }
-                    else if( ivalue != MAP_OBJECT_ITEM && ivalue != MAP_OBJECT_SCENERY )
-                    {
-                        continue;
                     }
 
                     MObjects.push_back( mobj );
@@ -1020,13 +1030,13 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     MapObject& mobj = *MObjects.back();
                     // Shared
                     if( field == "ProtoId" )
-                        mobj.ProtoId = ivalue;
+                        storeField( mobj.ProtoId, ivalue, field );
                     else if( field == "MapX" )
-                        mobj.MapX = ivalue;
+                        storeField( mobj.MapX, ivalue, field );
                     else if( field == "MapY" )
-                        mobj.MapY = ivalue;
+                        storeField( mobj.MapY, ivalue, field );
                     else if( field == "Dir" )
-                        mobj.Dir = ivalue;
+                        storeField( mobj.Dir, ivalue, field );
                     else if( field == "UID" )
                         mobj.UID = ivalue;
                     else if( field == "ContainerUID" )
@@ -1038,13 +1048,13 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     else if( field == "LightColor" )
                         mobj.LightColor = ivalue;
                     else if( field == "LightDay" )
-                        mobj.LightDay = ivalue;
+                        storeField( mobj.LightDay, ivalue, field );
                     else if( field == "LightDirOff" )
-                        mobj.LightDirOff = ivalue;
+                        storeField( mobj.LightDirOff, ivalue, field );
                     else if( field == "LightDistance" )
-                        mobj.LightDistance = ivalue;
+                        storeField( mobj.LightDistance, ivalue, field );
                     else if( field == "LightIntensity" )
-                        mobj.LightIntensity = ivalue;
+                        storeField( mobj.LightIntensity, ivalue, field );
                     else if( field == "ScriptName" )
                         Str::Copy( mobj.ScriptName, Str::EraseFrontBackSpecificChars( svalue ) );
                     else if( field == "FuncName" )
@@ -1073,20 +1083,24 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     else if( mobj.MapObjType == MAP_OBJECT_CRITTER )
                     {
                         if( field == "Critter_Cond" )
-                            mobj.MCritter.Cond = ivalue;
+                            storeField( mobj.MCritter.Cond, ivalue, field );
                         else if( field == "Critter_Anim1" )
                             mobj.MCritter.Anim1 = ivalue;
                         else if( field == "Critter_Anim2" )
                             mobj.MCritter.Anim2 = ivalue;
                         else if( field == "Critter_CondExt" )
-                            Deprecated_CondExtToAnim2( mobj.MCritter.Cond, ivalue, mobj.MCritter.Anim2, mobj.MCritter.Anim2 );                                                  // Deprecated
+                        {
+                            uint8 cond_ext = 0;
+                            storeField( cond_ext, ivalue, field );
+                            Deprecated_CondExtToAnim2( mobj.MCritter.Cond, cond_ext, mobj.MCritter.Anim2, mobj.MCritter.Anim2 );
+                        }
                         else
                         {
                             for( int i = 0; i < MAPOBJ_CRITTER_PARAMS; i++ )
                             {
                                 char str[128];
                                 if( field == Str::Format( str, "Critter_ParamIndex%d", i ) )
-                                    mobj.MCritter.ParamIndex[i] = ConstantsManager::GetParamId( Str::EraseFrontBackSpecificChars( svalue ) );
+                                    storeField( mobj.MCritter.ParamIndex[i], ConstantsManager::GetParamId( Str::EraseFrontBackSpecificChars( svalue ) ), field );
                                 else if( field == Str::Format( str, "Critter_ParamValue%d", i ) )
                                     mobj.MCritter.ParamValue[i] = ivalue;
                                 else
@@ -1100,15 +1114,15 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                     {
                         // Shared parameters
                         if( field == "OffsetX" )
-                            mobj.MItem.OffsetX = ivalue;
+                            storeField( mobj.MItem.OffsetX, ivalue, field );
                         else if( field == "OffsetY" )
-                            mobj.MItem.OffsetY = ivalue;
+                            storeField( mobj.MItem.OffsetY, ivalue, field );
                         else if( field == "AnimStayBegin" )
-                            mobj.MItem.AnimStayBegin = ivalue;
+                            storeField( mobj.MItem.AnimStayBegin, ivalue, field );
                         else if( field == "AnimStayEnd" )
-                            mobj.MItem.AnimStayEnd = ivalue;
+                            storeField( mobj.MItem.AnimStayEnd, ivalue, field );
                         else if( field == "AnimWait" )
-                            mobj.MItem.AnimWait = ivalue;
+                            storeField( mobj.MItem.AnimWait, ivalue, field );
                         else if( field == "PicMapName" )
                         {
                             #ifdef FOCLASSIC_MAPPER
@@ -1124,34 +1138,34 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                             mobj.MItem.PicInvHash = Str::GetHash( Str::EraseFrontBackSpecificChars( svalue ) );
                         }
                         else if( field == "InfoOffset" )
-                            mobj.MItem.InfoOffset = ivalue;
+                            storeField( mobj.MItem.InfoOffset, ivalue, field );
                         // Item
                         else if( mobj.MapObjType == MAP_OBJECT_ITEM )
                         {
                             if( field == "Item_InfoOffset" )
-                                mobj.MItem.InfoOffset = ivalue;
+                                storeField( mobj.MItem.InfoOffset, ivalue, field );
                             else if( field == "Item_Count" )
                                 mobj.MItem.Count = ivalue;
                             else if( field == "Item_BrokenFlags" )
-                                mobj.MItem.BrokenFlags = ivalue;
+                                storeField( mobj.MItem.BrokenFlags, ivalue, field );
                             else if( field == "Item_BrokenCount" )
-                                mobj.MItem.BrokenCount = ivalue;
+                                storeField( mobj.MItem.BrokenCount, ivalue, field );
                             else if( field == "Item_Deterioration" )
-                                mobj.MItem.Deterioration = ivalue;
+                                storeField( mobj.MItem.Deterioration, ivalue, field );
                             else if( field == "Item_ItemSlot" )
-                                mobj.MItem.ItemSlot = ivalue;
+                                storeField( mobj.MItem.ItemSlot, ivalue, field );
                             else if( field == "Item_AmmoPid" )
-                                mobj.MItem.AmmoPid = ivalue;
+                                storeField( mobj.MItem.AmmoPid, ivalue, field );
                             else if( field == "Item_AmmoCount" )
                                 mobj.MItem.AmmoCount = ivalue;
                             else if( field == "Item_LockerDoorId" )
                                 mobj.MItem.LockerDoorId = ivalue;
                             else if( field == "Item_LockerCondition" )
-                                mobj.MItem.LockerCondition = ivalue;
+                                storeField( mobj.MItem.LockerCondition, ivalue, field );
                             else if( field == "Item_LockerComplexity" )
-                                mobj.MItem.LockerComplexity = ivalue;
+                                storeField( mobj.MItem.LockerComplexity, ivalue, field );
                             else if( field == "Item_TrapValue" )
-                                mobj.MItem.TrapValue = ivalue;
+                                storeField( mobj.MItem.TrapValue, ivalue, field );
                             else if( field == "Item_Val0" )
                                 mobj.MItem.Val[0] = ivalue;
                             else if( field == "Item_Val1" )
@@ -1174,11 +1188,11 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                                 mobj.MItem.Val[9] = ivalue;
                             // Deprecated
                             else if( field == "Item_DeteorationFlags" )
-                                mobj.MItem.BrokenFlags = ivalue;
+                                storeField( mobj.MItem.BrokenFlags, ivalue, field );
                             else if( field == "Item_DeteorationCount" )
-                                mobj.MItem.BrokenCount = ivalue;
+                                storeField( mobj.MItem.BrokenCount, ivalue, field );
                             else if( field == "Item_DeteorationValue" )
-                                mobj.MItem.Deterioration = ivalue;
+                                storeField( mobj.MItem.Deterioration, ivalue, field );
                             else if( field == "Item_InContainer" )
                                 mobj.ContainerUID = ivalue;
                         }
@@ -1192,7 +1206,7 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                             else if( field == "Scenery_TriggerNum" )
                                 mobj.MScenery.TriggerNum = ivalue;
                             else if( field == "Scenery_ParamsCount" )
-                                mobj.MScenery.ParamsCount = ivalue;
+                                storeField( mobj.MScenery.ParamsCount, ivalue, field );
                             else if( field == "Scenery_Param0" )
                                 mobj.MScenery.Param[0] = ivalue;
                             else if( field == "Scenery_Param1" )
@@ -1204,13 +1218,13 @@ bool ProtoMap::LoadTextFormat( const char* buf )
                             else if( field == "Scenery_Param4" )
                                 mobj.MScenery.Param[4] = ivalue;
                             else if( field == "Scenery_ToMapPid" )
-                                mobj.MScenery.ToMapPid = ivalue;
+                                storeField( mobj.MScenery.ToMapPid, ivalue, field );
                             else if( field == "Scenery_ToEntire" )
                                 mobj.MScenery.ToEntire = ivalue;
                             else if( field == "Scenery_ToDir" )
-                                mobj.MScenery.ToDir = ivalue;
+                                storeField( mobj.MScenery.ToDir, ivalue, field );
                             else if( field == "Scenery_SpriteCut" )
-                                mobj.MScenery.SpriteCut = ivalue;
+                                storeField( mobj.MScenery.SpriteCut, ivalue, field );
                         }
                     }
                 }
@@ -1219,7 +1233,7 @@ bool ProtoMap::LoadTextFormat( const char* buf )
         delete[] objects_str;
     }
 
-    return true;
+    return valid;
 }
 
 #ifdef FOCLASSIC_MAPPER
@@ -1578,7 +1592,7 @@ bool ProtoMap::LoadCache( FileManager& fm )
 
 void ProtoMap::SaveCache( FileManager& fm )
 {
-    uint16 version = BINARY_SIGNATURE_VERSION( MapSaveSignature );
+
     fm.SetData( (uint8*)MapSaveSignature, sizeof(MapSaveSignature) );
 
     // Header
@@ -2035,7 +2049,7 @@ bool ProtoMap::Refresh()
                 if( pid == SP_MISC_SCRBLOCK )
                 {
                     // Block around
-                    for( int k = 0; k < 6; k++ )
+                    for( uint8 k = 0; k < 6; k++ )
                     {
                         uint16 hx_ = hx, hy_ = hy;
                         MoveHexByDir( hx_, hy_, k, Header.MaxHexX, Header.MaxHexY );

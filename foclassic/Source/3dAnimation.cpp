@@ -59,7 +59,7 @@ void AnimController::RegisterAnimationSet( AnimSet* animation )
     sets->push_back( animation );
 }
 
-AnimSet* AnimController::GetAnimationSet( uint index )
+AnimSet* AnimController::GetAnimationSet( size_t index )
 {
     if( index >= sets->size() )
         return NULL;
@@ -81,7 +81,7 @@ float AnimController::GetTrackPosition( uint track )
     return tracks[track].position;
 }
 
-uint AnimController::GetMaxNumAnimationSets()
+size_t AnimController::GetMaxNumAnimationSets() const
 {
     return sets->size();
 }
@@ -90,13 +90,13 @@ void AnimController::SetTrackAnimationSet( uint track, AnimSet* anim )
 {
     // Set and link animation
     tracks[track].anim = anim;
-    uint count = anim->GetOutputCount();
+    const size_t count = anim->GetOutputCount();
     tracks[track].animOutput.resize( count );
-    for( uint i = 0; i < count; i++ )
+    for( size_t i = 0; i < count; i++ )
     {
         const string& link_name = anim->outputs[i].name;
         Output*       output = NULL;
-        for( uint j = 0; j < outputs->size(); j++ )
+        for( size_t j = 0; j < outputs->size(); j++ )
         {
             if( (*outputs)[j].name == link_name )
             {
@@ -111,7 +111,7 @@ void AnimController::SetTrackAnimationSet( uint track, AnimSet* anim )
 void AnimController::Reset()
 {
     curTime = 0.0f;
-    for( uint i = 0; i < tracks.size(); i++ )
+    for( size_t i = 0; i < tracks.size(); i++ )
         tracks[i].events.clear();
 }
 
@@ -151,7 +151,7 @@ void AnimController::AdvanceTime( float time )
     curTime += time;
 
     // Track events
-    for( uint i = 0, j = tracks.size(); i < j; i++ )
+    for( size_t i = 0, j = tracks.size(); i < j; i++ )
     {
         Track& track = tracks[i];
 
@@ -206,34 +206,34 @@ void AnimController::AdvanceTime( float time )
     }
 
     // Track animation
-    for( uint i = 0, j = tracks.size(); i < j; i++ )
+    for( size_t i = 0, j = tracks.size(); i < j; i++ )
     {
         Track& track = tracks[i];
 
-        for( uint k = 0, l = outputs->size(); k < l; k++ )
+        for( size_t k = 0, l = outputs->size(); k < l; k++ )
             (*outputs)[k].valid[i] = false;
 
         if( !track.enabled || track.weight <= 0.0f || !track.anim )
             continue;
 
-        for( uint k = 0, l = track.anim->outputs.size(); k < l; k++ )
+        for( size_t k = 0, l = track.anim->outputs.size(); k < l; k++ )
         {
             if( !track.animOutput[k] )
                 continue;
 
             AnimSet::Output& o = track.anim->outputs[k];
 
-            float            time = fmod( track.position * track.anim->ticksPerSecond, track.anim->durationTicks );
-            FindSRTValue<Vector>( time, o.scaleTime, o.scaleValue, track.animOutput[k]->scale[i] );
-            FindSRTValue<Quaternion>( time, o.rotationTime, o.rotationValue, track.animOutput[k]->rotation[i] );
-            FindSRTValue<Vector>( time, o.translationTime, o.translationValue, track.animOutput[k]->translation[i] );
+            float            trackTime = fmod( track.position * track.anim->ticksPerSecond, track.anim->durationTicks );
+            FindSRTValue<Vector>( trackTime, o.scaleTime, o.scaleValue, track.animOutput[k]->scale[i] );
+            FindSRTValue<Quaternion>( trackTime, o.rotationTime, o.rotationValue, track.animOutput[k]->rotation[i] );
+            FindSRTValue<Vector>( trackTime, o.translationTime, o.translationValue, track.animOutput[k]->translation[i] );
             track.animOutput[k]->valid[i] = true;
             track.animOutput[k]->factor[i] = track.weight;
         }
     }
 
     // Blend tracks
-    for( uint i = 0, j = outputs->size(); i < j; i++ )
+    for( size_t i = 0, j = outputs->size(); i < j; i++ )
     {
         Output& o = (*outputs)[i];
 
@@ -254,7 +254,7 @@ void AnimController::AdvanceTime( float time )
         }
         else
         {
-            for( uint k = 0, l = tracks.size(); k < l; k++ )
+            for( size_t k = 0, l = tracks.size(); k < l; k++ )
             {
                 if( o.valid[k] )
                 {

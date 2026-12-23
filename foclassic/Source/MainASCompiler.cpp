@@ -205,7 +205,7 @@ const char* GetDllTarget()
     return Str::Duplicate( App.TypeToName( AppType ).c_str() );
 }
 
-void CallBack( const asSMessageInfo* msg, void* param )
+void CallBack( const asSMessageInfo* msg, void* param [[maybe_unused]] )
 {
     const char* type = "ERROR";
     if( msg->type == asMSGTYPE_WARNING )
@@ -604,10 +604,10 @@ int main( int argc, char** argv )
 
 
         // Execute functions
-        for( auto it = run_func.begin(), end = run_func.end(); it != end; ++it )
+        for( auto entryIt = run_func.begin(), entryEnd = run_func.end(); entryIt != entryEnd; ++entryIt )
         {
             double run_tick = Timer::AccurateTick();
-            RunMain( module, *it );
+            RunMain( module, *entryIt );
             run_time += Timer::AccurateTick() - run_tick;
         }
     }

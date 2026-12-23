@@ -114,9 +114,9 @@ Animation3d::~Animation3d()
     if( it != generalAnimations.end() )
         generalAnimations.erase( it );
 
-    for( auto it = meshOpt.begin(), end = meshOpt.end(); it != end; ++it )
+    for( auto entryIt = meshOpt.begin(), end = meshOpt.end(); entryIt != end; ++entryIt )
     {
-        MeshOptions& mopt = *it;
+        MeshOptions& mopt = *entryIt;
         SAFEDELA( mopt.DisabledSubsets );
         SAFEDELA( mopt.TexSubsets );
         SAFEDELA( mopt.DefaultTexSubsets );
@@ -267,9 +267,9 @@ void Animation3d::SetAnimation( uint anim1, uint anim2, int* layers, int flags )
                     }
 
                     bool aviable = false;
-                    for( auto it = childAnimations.begin(), end = childAnimations.end(); it != end; ++it )
+                    for( auto entryIt = childAnimations.begin(), entryEnd = childAnimations.end(); entryIt != entryEnd; ++entryIt )
                     {
-                        Animation3d* anim3d = *it;
+                        Animation3d* anim3d = *entryIt;
                         if( anim3d->animLink.Id == link.Id )
                         {
                             anim3d->childChecker = true;
@@ -305,9 +305,9 @@ void Animation3d::SetAnimation( uint anim1, uint anim2, int* layers, int flags )
                             anim3d = Animation3d::GetAnimation( link.ChildFName, true );
                             if( anim3d )
                             {
-                                for( auto it = anim3d->animEntity->xFile->allFrames.begin(), end = anim3d->animEntity->xFile->allFrames.end(); it != end; ++it )
+                                for( auto entryIt = anim3d->animEntity->xFile->allFrames.begin(), entryEnd = anim3d->animEntity->xFile->allFrames.end(); entryIt != entryEnd; ++entryIt )
                                 {
-                                    Frame*      child_frame = *it;
+                                    Frame*      child_frame = *entryIt;
                                     const char* child_name = child_frame->GetName();
                                     if( child_name && child_name[0] )
                                     {
@@ -987,7 +987,7 @@ void Animation3d::SetTimer( bool use_game_timer )
     useGameTimer = use_game_timer;
 }
 
-bool Animation3d::Draw( int x, int y, float scale, RectF* stencil, uint color )
+bool Animation3d::Draw( int x, int y, float scale, RectF* stencil [[maybe_unused]], uint color [[maybe_unused]] )
 {
     // Apply stencil
     #ifdef FO_D3D
@@ -1262,7 +1262,7 @@ bool Animation3d::FrameMove( float elapsed, int x, int y, float scale, bool tran
             Frame* frame = *it;
 
             MeshOptions* mopt = GetMeshOptions( frame );
-            for( uint k = 0, l = (uint)frame->Mesh.size(); k < l; k++ )
+            for( size_t k = 0; k < frame->Mesh.size(); k++ )
             {
                 MeshSubset& ms = frame->Mesh[k];
                 if( mopt->DisabledSubsets[k] )
@@ -1484,13 +1484,15 @@ bool Animation3d::DrawFrame( Frame* frame, bool shadow )
         DrawFrame( frame->FirstChild, shadow );
     #else
     MeshOptions* mopt = GetMeshOptions( frame );
-    for( uint k = 0, l = (uint)frame->Mesh.size(); k < l; k++ )
+    for( size_t k = 0; k < frame->Mesh.size(); k++ )
     {
         if( mopt->DisabledSubsets[k] )
             continue;
 
         MeshSubset& ms = frame->Mesh[k];
-        Texture**   textures = &mopt->TexSubsets[k * EFFECT_TEXTURES];
+        if( ms.Indicies.size() > INT_MAX || ms.FrameCombinedMatrixPointer.size() > INT_MAX )
+            continue;
+        Texture** textures = &mopt->TexSubsets[k * EFFECT_TEXTURES];
 
         if( ms.VAO )
         {
@@ -1593,11 +1595,11 @@ bool Animation3d::DrawFrame( Frame* frame, bool shadow )
                     if( m )
                         BoneMatrices[i] = (*m) * ms.BoneOffsets[i];
                 }
-                GL( glUniformMatrix4fv( effect->WorldMatrices, mcount, GL_TRUE, (float*)&BoneMatrices[0] ) );
+                GL( glUniformMatrix4fv( effect->WorldMatrices, static_cast<GLsizei>( mcount ), GL_TRUE, (float*)&BoneMatrices[0] ) );
             }
             else
             {
-                GL( glUniformMatrix4fv( effect->WorldMatrices, mcount, GL_TRUE, frame->CombinedTransformationMatrix[0] ) );
+                GL( glUniformMatrix4fv( effect->WorldMatrices, static_cast<GLsizei>( mcount ), GL_TRUE, frame->CombinedTransformationMatrix[0] ) );
             }
         }
         if( effect->WorldMatrix != -1 )
@@ -1611,7 +1613,7 @@ bool Animation3d::DrawFrame( Frame* frame, bool shadow )
         {
             if( effect->IsNeedProcess )
                 GraphicLoader::EffectProcessVariables( effect, pass );
-            GL( glDrawElements( GL_TRIANGLES, ms.Indicies.size(), GL_UNSIGNED_SHORT, (void*)0 ) );
+            GL( glDrawElements( GL_TRIANGLES, static_cast<GLsizei>( ms.Indicies.size() ), GL_UNSIGNED_INT, (void*)0 ) );
         }
 
         # ifdef SHADOW_MAP
@@ -1640,7 +1642,7 @@ bool Animation3d::DrawFrame( Frame* frame, bool shadow )
     return true;
 }
 
-bool Animation3d::DrawMeshEffect( MeshSubset* mesh, uint subset, Effect* effect, Texture** textures, EffectValue_ technique )
+bool Animation3d::DrawMeshEffect( MeshSubset* mesh [[maybe_unused]], uint subset [[maybe_unused]], Effect* effect [[maybe_unused]], Texture** textures [[maybe_unused]], EffectValue_ technique [[maybe_unused]] )
 {
     #ifdef FO_D3D
     D3D_HR( D3DDevice->SetTexture( 0, textures && textures[0] ? textures[0]->Instance : NULL ) );
@@ -1666,7 +1668,7 @@ bool Animation3d::DrawMeshEffect( MeshSubset* mesh, uint subset, Effect* effect,
     return true;
 }
 
-bool Animation3d::StartUp( Device_ device )
+bool Animation3d::StartUp( Device_ device [[maybe_unused]] )
 {
     #ifdef FO_D3D
     D3DDevice = device;
@@ -1858,9 +1860,9 @@ Animation3d* Animation3d::GetAnimation( const char* name, bool is_child )
         memzero( mopt.EffectSubsets, mopt.SubsetsCount * sizeof(Effect*) );
         memzero( mopt.DefaultEffectSubsets, mopt.SubsetsCount * sizeof(Effect*) );
         // Set default textures and effects
-        for( uint k = 0; k < mopt.SubsetsCount; k++ )
+        for( size_t k = 0; k < mopt.SubsetsCount; k++ )
         {
-            uint        tex_num = k * EFFECT_TEXTURES;
+            const size_t tex_num = k * EFFECT_TEXTURES;
             #ifdef FO_D3D
             const char* tex_name = mesh->TextureNames[k];
             #else
@@ -2004,7 +2006,7 @@ bool Animation3dEntity::Load( const char* name )
         AnimParams*      link = &animDataDefault;
         static uint      link_id = 0;
 
-        istrstream*      istr = new istrstream( big_buf );
+        istringstream*      istr = new istringstream( big_buf );
         bool             closed = false;
         char             token[MAX_FOTEXT];
         char             line[MAX_FOTEXT];
@@ -2103,7 +2105,7 @@ bool Animation3dEntity::Load( const char* name )
 
                 // Reinitialize stream
                 delete istr;
-                istr = new istrstream( &big_buf[pos] );
+                istr = new istringstream( &big_buf[pos] );
             }
             else if( Str::CompareCase( token, "Root" ) )
             {
@@ -2321,15 +2323,15 @@ bool Animation3dEntity::Load( const char* name )
                 Str::ParseLine( buf, '-', layers, Str::ParseLineDummy );
                 for( uint m = 0, n = (uint)layers.size(); m < n; m++ )
                 {
-                    int layer = ConstantsManager::GetDefineValue( layers[m].c_str() );
-                    if( layer >= 0 && layer < LAYERS3D_COUNT )
+                    int layerIndex = ConstantsManager::GetDefineValue( layers[m].c_str() );
+                    if( layerIndex >= 0 && layerIndex < LAYERS3D_COUNT )
                     {
                         int* tmp = link->DisabledLayers;
                         link->DisabledLayers = new int[link->DisabledLayersCount + 1];
                         for( uint h = 0; h < link->DisabledLayersCount; h++ )
                             link->DisabledLayers[h] = tmp[h];
                         SAFEDELA( tmp );
-                        link->DisabledLayers[link->DisabledLayersCount] = layer;
+                        link->DisabledLayers[link->DisabledLayersCount] = layerIndex;
                         link->DisabledLayersCount++;
                     }
                 }
@@ -2569,7 +2571,6 @@ bool Animation3dEntity::Load( const char* name )
 
         // Parse animations
         AnimSetVec animations;
-        uint       max_matrices = 0;
         for( uint i = 0, j = (uint)anim_indexes.size(); i < j; i += 3 )
         {
             char* anim_fname = (char*)anim_indexes[i + 1];
@@ -2585,7 +2586,6 @@ bool Animation3dEntity::Load( const char* name )
             if( set )
             {
                 animations.push_back( set );
-                max_matrices = max( max_matrices, set->GetOutputCount() );
             }
         }
 
@@ -2594,8 +2594,8 @@ bool Animation3dEntity::Load( const char* name )
             animController = AnimController::Create( 2 );
             if( animController )
             {
-                numAnimationSets = (uint)animations.size();
-                for( uint i = 0, j = (uint)animations.size(); i < j; i++ )
+                numAnimationSets = animations.size();
+                for( size_t i = 0; i < animations.size(); i++ )
                     animController->RegisterAnimationSet( animations[i] );
             }
             else
@@ -2615,7 +2615,7 @@ bool Animation3dEntity::Load( const char* name )
                 int anim_set = abs( atoi( anim_name ) );
                 if( !Str::IsNumber( anim_name ) )
                     anim_set = GetAnimationIndex( anim_name[0] != '-' ? anim_name : &anim_name[1] );
-                if( anim_set >= 0 && anim_set < (int)numAnimationSets )
+                if( anim_set >= 0 && static_cast<size_t>( anim_set ) < numAnimationSets )
                     animIndexes.insert( PAIR( anim_index, anim_set ) );
             }
 
@@ -2628,7 +2628,7 @@ bool Animation3dEntity::Load( const char* name )
             int anim_set = abs( atoi( render_anim ) );
             if( !Str::IsNumber( render_anim ) )
                 anim_set = GetAnimationIndex( render_anim[0] != '-' ? render_anim : &render_anim[1] );
-            if( anim_set >= 0 && anim_set < (int)numAnimationSets )
+            if( anim_set >= 0 && static_cast<size_t>( anim_set ) < numAnimationSets )
                 renderAnim = anim_set;
         }
 
@@ -2678,17 +2678,12 @@ int Animation3dEntity::GetAnimationIndex( const char* anim_name )
     if( !set )
         return -1;
 
-    int result = 0;
-    for( uint i = 0; i < numAnimationSets; i++ )
+    for( size_t i = 0; i < numAnimationSets && i <= INT_MAX; i++ )
     {
-        AnimSet* set_ = animController->GetAnimationSet( i );
-        if( Str::Compare( set->GetName(), set_->GetName() ) )
-        {
-            result = i;
-            break;
-        }
+        if( animController->GetAnimationSet( i ) == set )
+            return static_cast<int>( i );
     }
-    return result;
+    return -1;
 }
 
 int Animation3dEntity::GetAnimationIndex( uint& anim1, uint& anim2, float* speed )

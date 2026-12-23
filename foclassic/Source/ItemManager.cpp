@@ -375,9 +375,12 @@ bool ItemManager::LoadProtos( ProtoItemVec& protos, const char* fname )
             if( fopro.GetStr( "Proto", "MiscEx.IsCar", "", svalue ) )
             {
                 proto_item.Type = ITEM_TYPE_CAR;
-                proto_item.ChildPid[0] = proto_item.StartValue[1];
-                proto_item.ChildPid[1] = proto_item.StartValue[2];
-                proto_item.ChildPid[2] = proto_item.StartValue[3];
+                for( int child = 0; child < 3; child++ )
+                {
+                    const int pid = proto_item.StartValue[child + 1];
+                    proto_item.ChildPid[child] = static_cast<uint16>( pid >= 0 && pid < MAX_PROTO_ITEMS ? pid : 0 );
+                }
+
                 proto_item.StartValue[1] = proto_item.StartValue[2] = proto_item.StartValue[3];
             }
 
@@ -449,7 +452,7 @@ bool ItemManager::LoadProtos( ProtoItemVec& protos, const char* fname )
 #endif
 
 bool CompProtoByPid( ProtoItem o1, ProtoItem o2 ) { return o1.ProtoId < o2.ProtoId; }
-void ItemManager::ParseProtos( ProtoItemVec& protos, const char* collection_name /* = NULL */ )
+void ItemManager::ParseProtos( ProtoItemVec& protos, const char* collection_name [[maybe_unused]] /* = NULL */ )
 {
     if( protos.empty() )
     {
@@ -607,7 +610,8 @@ void ItemManager::SaveAllItemsFile( void (*save_func)( void*, size_t ) )
         save_func( &item->Data, sizeof(item->Data) );
         if( item->PLexems )
         {
-            uint8 lex_len = Str::Length( item->PLexems );
+            static_assert( LEXEMS_SIZE - 1 <= UINT8_MAX );
+            uint8 lex_len = static_cast<uint8>( Str::Length( item->PLexems ) );
             save_func( &lex_len, sizeof(lex_len) );
             save_func( item->PLexems, lex_len );
         }
@@ -619,7 +623,7 @@ void ItemManager::SaveAllItemsFile( void (*save_func)( void*, size_t ) )
     }
 }
 
-bool ItemManager::LoadAllItemsFile( void* f, int version )
+bool ItemManager::LoadAllItemsFile( void* f, int version [[maybe_unused]] )
 {
     WriteLog( "Load items...\n" );
 
@@ -691,7 +695,7 @@ bool ItemManager::CheckProtoFunctions()
 {
     for( int i = 0; i < MAX_PROTO_ITEMS; i++ )
     {
-        const char* script = protoScript[i];
+
         // Check for items
         // Check for scenery
     }
@@ -1508,7 +1512,7 @@ void ItemManager::RadioSendTextEx( uint16 channel, int broadcast_type, uint from
     static uint msg_count = 0;
     msg_count++;
 
-	bool alreadyBroadcastedChannelZero = false;
+
 	std::vector<uint> playerIdsHavingChannel0;
 
     // Send
@@ -1615,8 +1619,8 @@ void ItemManager::RadioSendTextEx( uint16 channel, int broadcast_type, uint from
 
                     if( text )
                         map->SetText( radio->AccHex.HexX, radio->AccHex.HexY, 0xFFFFFFFE, text, text_len, intellect, unsafe_text );
-                    else if( lexems )
-                        map->SetTextMsgLex( radio->AccHex.HexX, radio->AccHex.HexY, 0xFFFFFFFE, text_msg, num_str, lexems, Str::Length( lexems ) );
+                    else if( lexems && Str::Length( lexems ) <= UINT16_MAX )
+                        map->SetTextMsgLex( radio->AccHex.HexX, radio->AccHex.HexY, 0xFFFFFFFE, text_msg, num_str, lexems, static_cast<uint16>( Str::Length( lexems ) ) );
                     else
                         map->SetTextMsg( radio->AccHex.HexX, radio->AccHex.HexY, 0xFFFFFFFE, text_msg, num_str );
                 }
@@ -1635,7 +1639,7 @@ void ItemManager::RadioSendTextEx( uint16 channel, int broadcast_type, uint from
 			Critter* player_ = *it;
 			if (!player_->IsNotValid && player_->IsPlayer()) {
 				bool found = false;
-				for (auto it2 = playerIdsHavingChannel0.begin(), end = playerIdsHavingChannel0.end(); it2 != end; ++it2) {
+				for (auto it2 = playerIdsHavingChannel0.begin(), entryEnd = playerIdsHavingChannel0.end(); it2 != entryEnd; ++it2) {
 					if (player_->GetId() == *it2) {
 						found = true;
 					}
@@ -1687,7 +1691,7 @@ string ItemManager::GetItemsStatistics()
     if( IsInit() )
     {
         char str[512];
-        for( int i = 0; i < MAX_PROTO_ITEMS; i++ )
+        for( uint16 i = 0; i < MAX_PROTO_ITEMS; i++ )
         {
             ProtoItem* proto_item = GetProtoItem( i );
             if( proto_item && proto_item->IsItem() )

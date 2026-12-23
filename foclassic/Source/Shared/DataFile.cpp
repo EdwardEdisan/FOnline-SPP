@@ -24,7 +24,7 @@ DataFile* DataFile::Open( const char* fname )
     }
 
     const char* ext_ = ext;
-    while( ext_ = Str::Substring( ext_ + 1, "." ) )
+    while( (ext_ = Str::Substring( ext_ + 1, "." )) != NULL )
         ext = ext_;
 
     if( Str::CompareCase( ext, ".dat" ) ) // Try open DAT

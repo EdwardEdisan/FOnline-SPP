@@ -53,9 +53,15 @@ uint GetColorDay( int* day_time, uint8* colors, int game_time, int* light )
 
     if( !duration )
         duration = 1;
-    result[0] = color_r[time] + (color_r[time < 3 ? time + 1 : 0] - color_r[time]) * game_time / duration;
-    result[1] = color_g[time] + (color_g[time < 3 ? time + 1 : 0] - color_g[time]) * game_time / duration;
-    result[2] = color_b[time] + (color_b[time < 3 ? time + 1 : 0] - color_b[time]) * game_time / duration;
+    const auto interpolate = [time, game_time, duration]( const int* channel )
+    {
+        const int delta = channel[(time + 1) % 4] - channel[time];
+        const int64 value = channel[time] + static_cast<int64>( delta ) * game_time / duration;
+        return static_cast<uint8>( CLAMP( value, 0, 255 ) );
+    };
+    result[0] = interpolate( color_r );
+    result[1] = interpolate( color_g );
+    result[2] = interpolate( color_b );
 
     if( light )
     {

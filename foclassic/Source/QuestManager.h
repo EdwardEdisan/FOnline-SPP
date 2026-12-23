@@ -19,7 +19,7 @@ struct Quest
 	QuestProgress	progress;
 
     bool operator==( const uint16& _num ) { return _num == num; }
-    Quest( uint _num, std::string _info ) : num( _num ), info( _info ), isInfo( false ) {}
+    Quest( uint16 _num, std::string _info ) : num( _num ), info( _info ), isInfo( false ) {}
 	void refreshQuestTypeAndProgress();
 	bool static compare(Quest& left, Quest& right);
 	uint getQuestColor();

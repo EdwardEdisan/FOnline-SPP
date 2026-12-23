@@ -67,7 +67,7 @@ void CatchExceptions( const char* app_name )
 # endif
 LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
 {
-    LONG        retval = EXCEPTION_CONTINUE_SEARCH;
+
     char        mess[MAX_FOTEXT];
     char        dump_path[MAX_FOPATH];
     char        dump_path_dir[MAX_FOPATH];
@@ -94,12 +94,13 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
         if( FOCLASSIC_VERSION_CUSTOM > 0 )
             fprintf( f, " (%u.%u)", FOCLASSIC_VERSION, FOCLASSIC_VERSION_CUSTOM );
         fprintf( f, "\n" );
-        OSVERSIONINFOA ver;
-        memset( &ver, 0, sizeof(OSVERSIONINFOA) );
+        OSVERSIONINFOW ver = {};
         ver.dwOSVersionInfoSize = sizeof(ver);
-        if( GetVersionEx( (OSVERSIONINFOA*)&ver ) )
+        using VersionQuery = LONG (WINAPI*)( OSVERSIONINFOW* );
+        const auto queryVersion = reinterpret_cast<VersionQuery>( GetProcAddress( GetModuleHandleW( L"ntdll.dll" ), "RtlGetVersion" ) );
+        if( queryVersion && queryVersion( &ver ) == 0 )
         {
-            fprintf( f, "\tOS          %d.%d.%d (%s)\n",
+            fprintf( f, "\tOS          %lu.%lu.%lu (%ls)\n",
                      ver.dwMajorVersion, ver.dwMinorVersion, ver.dwBuildNumber, ver.szCSDVersion );
         }
         fprintf( f, "\tTimestamp   %04d.%02d.%02d %02d:%02d:%02d\n", dt.Year, dt.Month, dt.Day, dt.Hour, dt.Minute, dt.Second );
@@ -196,7 +197,7 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
         }
 
         // Init symbols
-        BOOL symInit = SymInitialize( process, NULL, TRUE );
+        SymInitialize( process, NULL, TRUE );
         SymSetOptions( SYMOPT_LOAD_LINES | SYMOPT_FAIL_CRITICAL_ERRORS );
 
         // Print information about each thread

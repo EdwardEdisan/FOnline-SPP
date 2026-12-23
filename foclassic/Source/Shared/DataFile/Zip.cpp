@@ -88,7 +88,7 @@ bool DataFileZip::ReadTree()
         if( !(info.external_fa & 0x10) )     // Not folder
         {
             string name = string( buf );
-            transform( name.begin(), name.end(), name.begin(), ::tolower );
+            transform( name.begin(), name.end(), name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
             replace( name.begin(), name.end(), '/', '\\' );
 
             zip_info.Pos = pos;

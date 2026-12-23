@@ -104,7 +104,7 @@ bool Ini::LoadFile( const string& fname, bool unload /* = true */ )
     {
         char bom[3] = { 0, 0, 0 };
         fstream.read( bom, sizeof(bom) );
-        if( bom[0] != (char)0xEF || bom[1] != (char)0xBB || bom[2] != (char)0xBF )
+        if( memcmp( bom, "\xEF\xBB\xBF", sizeof(bom) ) != 0 )
             fstream.seekg( 0, fstream.beg );
 
         Parse( fstream );
@@ -388,7 +388,7 @@ bool Ini::GetBool( const string& section, const string& key, const bool& default
     if( !IsSectionKeyEmpty( section, key ) )
     {
         string str = Sections[section][key];
-        transform( str.begin(), str.end(), str.begin(), ::tolower );
+        transform( str.begin(), str.end(), str.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
 
         result = (str == "1" || str == "yes" || str == "true" || str == "on" || str == "enable");
     }

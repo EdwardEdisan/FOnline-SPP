@@ -26,7 +26,7 @@ void Item::Release()
         delete this;
 }
 
-ItemHex::ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, int hx, int hy, int dir, short scr_x, short scr_y, int* hex_scr_x, int* hex_scr_y, int cut )
+ItemHex::ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, uint16 hx, uint16 hy, int dir, short scr_x, short scr_y, int* hex_scr_x, int* hex_scr_y, int cut )
 {
     // Init parent
     IsHexAllocation = true;
@@ -104,7 +104,7 @@ ItemHex::ItemHex( uint id, ProtoItem* proto, Item::ItemData* data, int hx, int h
     if( scr_y )
         Data.OffsetY = scr_y;
     if( dir )
-        Data.Dir = dir;
+        Data.Dir = static_cast<short>( CLAMP( dir, SHRT_MIN, SHRT_MAX ) );
 
     // Draw effect
     DrawEffect = Effect::Generic;
@@ -210,7 +210,7 @@ void ItemHex::Process()
             fading = false;
         }
 
-        Alpha = (fadeUp == true ? (fading_proc * 0xFF) / 100 : ( (100 - fading_proc) * 0xFF ) / 100);
+        Alpha = static_cast<uint8>( (fadeUp ? fading_proc : 100 - fading_proc) * 255 / 100 );
         if( Alpha > maxAlpha )
             Alpha = maxAlpha;
     }
@@ -358,7 +358,7 @@ int ItemHex::GetEggType()
         default:
             return EGG_X;      // CORNER_NORTH_SOUTH, CORNER_EAST
     }
-    return 0;
+
 }
 
 void ItemHex::StartAnimate()
@@ -436,8 +436,8 @@ void ItemHex::SetAnimOffs()
     }
     if( IsDynamicEffect() )
     {
-        ScrX += (int)EffOffsX;
-        ScrY += (int)EffOffsY;
+        ScrX = PrepPoint::Pixel( ScrX + static_cast<int64>( EffOffsX ) );
+        ScrY = PrepPoint::Pixel( ScrY + static_cast<int64>( EffOffsY ) );
     }
 }
 

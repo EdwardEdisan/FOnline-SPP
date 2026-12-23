@@ -127,7 +127,8 @@ void FOServer::ProcessCritter( Critter* cr )
         // Cache intelligence for GetSayIntellect, every 3 seconds
         if( tick >= cl->CacheValuesNextTick )
         {
-            cl->IntellectCacheValue = (tick & 0xFFF0) | cl->GetParam( ST_INTELLECT );
+            const int intellect = cl->GetParam( ST_INTELLECT );
+            cl->IntellectCacheValue = static_cast<uint16>( (tick & 0xFFF0) | CLAMP( intellect, 0, 15 ) );
             cl->LookCacheValue = cl->GetLook();
             cl->CacheValuesNextTick = tick + 3000;
         }
@@ -309,7 +310,7 @@ void FOServer::Send_PlayerHoloInfo( Critter* cr, uint holo_num, bool send_text )
     {
         HolodiskLocker.Unlock();
 
-        cl->Send_UserHoloStr( send_text ? STR_HOLO_INFO_DESC_( holo_num ) : STR_HOLO_INFO_NAME_( holo_num ), "Truncated", Str::Length( "Truncated" ) );
+        cl->Send_UserHoloStr( send_text ? STR_HOLO_INFO_DESC_( holo_num ) : STR_HOLO_INFO_NAME_( holo_num ), "Truncated", sizeof("Truncated") - 1 );
     }
 }
 
@@ -398,7 +399,7 @@ bool FOServer::Act_Move( Critter* cr, uint16 hx, uint16 hy, uint move_params )
     // Check passed
     uint16 fx = cr->GetHexX();
     uint16 fy = cr->GetHexY();
-    uint8  dir = GetNearDir( fx, fy, hx, hy );
+    const auto dir = static_cast<uint8>( GetNearDir( fx, fy, hx, hy ) );
     uint   multihex = cr->GetMultihex();
 
     if( !map->IsMovePassed( hx, hy, dir, multihex ) )
@@ -526,10 +527,10 @@ bool FOServer::Act_Attack( Critter* cr, uint8 rate_weap, uint target_id )
         return false;
     }
 
-    int hx = cr->GetHexX();
-    int hy = cr->GetHexY();
-    int tx = t_cr->GetHexX();
-    int ty = t_cr->GetHexY();
+    const uint16 hx = cr->GetHexX();
+    const uint16 hy = cr->GetHexY();
+    const uint16 tx = t_cr->GetHexX();
+    const uint16 ty = t_cr->GetHexY();
 
     // Get weapon, ammo and armor
     Item* weap = cr->ItemSlotMain;
@@ -669,10 +670,6 @@ bool FOServer::Act_Attack( Critter* cr, uint8 rate_weap, uint target_id )
             return false;
         }
     }
-
-    uint16 ammo_round = weap->Proto->Weapon_Round[use];
-    if( !ammo_round )
-        ammo_round = 1;
 
     // Script events
     bool event_result = (weap->GetId() ? weap->EventAttack( cr, t_cr ) : false);
@@ -1129,7 +1126,7 @@ bool FOServer::Act_PickItem( Critter* cr, uint16 hx, uint16 hy, uint16 pid )
         if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cr->GetInfo() ) )
         {
             Script::SetArgObject( cr );
-            Script::SetArgUInt( SKILL_PICK_ON_GROUND );
+            Script::SetArgUInt( static_cast<uint>( SKILL_PICK_ON_GROUND ) );
             Script::SetArgObject( NULL );
             Script::SetArgObject( pick_item );
             Script::SetArgObject( NULL );
@@ -1159,7 +1156,7 @@ bool FOServer::Act_PickItem( Critter* cr, uint16 hx, uint16 hy, uint16 pid )
                 return false;
             Script::SetArgObject( cr );
             Script::SetArgObject( pick_scenery );
-            Script::SetArgUInt( SKILL_PICK_ON_GROUND );
+            Script::SetArgUInt( static_cast<uint>( SKILL_PICK_ON_GROUND ) );
             Script::SetArgObject( NULL );
             for( int i = 0, j = MIN( pick_scenery->MScenery.ParamsCount, 5 ); i < j; i++ )
                 Script::SetArgUInt( pick_scenery->MScenery.Param[i] );
@@ -1172,7 +1169,7 @@ bool FOServer::Act_PickItem( Critter* cr, uint16 hx, uint16 hy, uint16 pid )
         if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cr->GetInfo() ) )
         {
             Script::SetArgObject( cr );
-            Script::SetArgUInt( SKILL_PICK_ON_GROUND );
+            Script::SetArgUInt( static_cast<uint>( SKILL_PICK_ON_GROUND ) );
             Script::SetArgObject( NULL );
             Script::SetArgObject( NULL );
             Script::SetArgObject( pick_scenery );
@@ -1304,10 +1301,10 @@ void FOServer::KnockoutCritter( Critter* cr, uint anim2begin, uint anim2idle, ui
     }
 
     // Process knockout
-    int  x1 = cr->GetHexX();
-    int  y1 = cr->GetHexY();
-    int  x2 = knock_hx;
-    int  y2 = knock_hy;
+    const uint16 x1 = cr->GetHexX();
+    const uint16 y1 = cr->GetHexY();
+    const uint16 x2 = knock_hx;
+    const uint16 y2 = knock_hy;
 
     Map* map = MapMngr.GetMap( cr->GetMap() );
     if( !map || x2 >= map->GetMaxHexX() || y2 >= map->GetMaxHexY() )
@@ -1340,7 +1337,7 @@ void FOServer::KnockoutCritter( Critter* cr, uint anim2begin, uint anim2idle, ui
 bool FOServer::MoveRandom( Critter* cr )
 {
     UInt8Vec dirs( 6 );
-    for( int i = 0; i < 6; i++ )
+    for( uint8 i = 0; i < 6; i++ )
         dirs[i] = i;
     Shuffle( dirs.begin(), dirs.end() );
 
@@ -1436,7 +1433,7 @@ bool FOServer::VerifyTrigger( Map* map, Critter* cr, uint16 from_hx, uint16 from
 }
 
 // called by Process_UserRegister/Process_UserLogin
-bool FOServer::Process_UserConnect( Client* cl )
+bool FOServer::Process_UserConnect( Client* cl [[maybe_unused]] )
 {
     bool allow = true;
 
@@ -1639,19 +1636,19 @@ void FOServer::Process_UserRegister( Client* cl )
     uint disallow_msg_num = 0, disallow_str_num = 0;
     if( Script::PrepareContext( ServerFunctions.PlayerRegistration, _FUNC_, cl->Name ) )
     {
-        ScriptString* name = new ScriptString( cl->Name );
+        ScriptString* targetName = new ScriptString( cl->Name );
         Script::SetArgUInt( cl->GetIp() );
-        Script::SetArgObject( name );
+        Script::SetArgObject( targetName );
         Script::SetArgAddress( &disallow_msg_num );
         Script::SetArgAddress( &disallow_str_num );
         if( Script::RunPrepared() && Script::GetReturnedBool() )
             allow = true;
-        name->Release();
+        targetName->Release();
     }
     if( !allow )
     {
         if( disallow_msg_num < TEXTMSG_MAX && disallow_str_num )
-            cl->Send_TextMsg( cl, disallow_str_num, SAY_NETMSG, disallow_msg_num );
+            cl->Send_TextMsg( cl, disallow_str_num, SAY_NETMSG, static_cast<uint16>( disallow_msg_num ) );
         else
             cl->Send_TextMsg( cl, STR_NET_LOGIN_SCRIPT_FAIL, SAY_NETMSG, TEXTMSG_GAME );
         cl->Disconnect();
@@ -1663,8 +1660,8 @@ void FOServer::Process_UserRegister( Client* cl )
     cl->Data.HexX = 0;
     cl->Data.HexY = 0;
     cl->Data.Dir = 0;
-    cl->Data.WorldX = GM_MAXX / 2;
-    cl->Data.WorldY = GM_MAXY / 2;
+    cl->Data.WorldX = static_cast<uint16>( MIN( GM_MAXX / 2, UINT16_MAX ) );
+    cl->Data.WorldY = static_cast<uint16>( MIN( GM_MAXY / 2, UINT16_MAX ) );
     cl->Data.Cond = CRITTER_CONDITION_LIFE;
     cl->Data.Multihex = -1;
 
@@ -1874,7 +1871,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     for( int i = 0; i < TEXTMSG_MAX; i++ )
     {
         if( lang.Msg[i].GetHash() != textmsg_hash[i] )
-            Send_MsgData( cl, msg_language, i, lang.Msg[i] );
+            Send_MsgData( cl, msg_language, static_cast<uint16>( i ), lang.Msg[i] );
     }
 
     if( default_lang )
@@ -1884,7 +1881,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     for( int i = 0; i < ITEM_TYPE_MAX; i++ )
     {
         if( ItemMngr.GetProtosHash( i ) != item_hash[i] )
-            Send_ProtoItemData( cl, i, ItemMngr.GetProtos( i ), ItemMngr.GetProtosHash( i ) );
+            Send_ProtoItemData( cl, static_cast<uint8>( i ), ItemMngr.GetProtos( i ), ItemMngr.GetProtosHash( i ) );
     }
 
     // If only cache checking than disconnect
@@ -1987,20 +1984,20 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     uint disallow_msg_num = 0, disallow_str_num = 0;
     if( Script::PrepareContext( ServerFunctions.PlayerLogin, _FUNC_, data.ClientName ) )
     {
-        ScriptString* name = new ScriptString( data.ClientName );
+        ScriptString* targetName = new ScriptString( data.ClientName );
         Script::SetArgUInt( cl->GetIp() );
-        Script::SetArgObject( name );
+        Script::SetArgObject( targetName );
         Script::SetArgUInt( data.ClientId );
         Script::SetArgAddress( &disallow_msg_num );
         Script::SetArgAddress( &disallow_str_num );
         if( Script::RunPrepared() && Script::GetReturnedBool() )
             allow = true;
-        name->Release();
+        targetName->Release();
     }
     if( !allow )
     {
         if( disallow_msg_num < TEXTMSG_MAX && disallow_str_num )
-            cl->Send_TextMsg( cl, disallow_str_num, SAY_NETMSG, disallow_msg_num );
+            cl->Send_TextMsg( cl, disallow_str_num, SAY_NETMSG, static_cast<uint16>( disallow_msg_num ) );
         else
             cl->Send_TextMsg( cl, STR_NET_LOGIN_SCRIPT_FAIL, SAY_NETMSG, TEXTMSG_GAME );
         cl->Disconnect();
@@ -3109,7 +3106,7 @@ void FOServer::Process_PickCritter( Client* cl )
             if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
             {
                 Script::SetArgObject( cl );
-                Script::SetArgUInt( SKILL_LOOT_CRITTER );
+                Script::SetArgUInt( static_cast<uint>( SKILL_LOOT_CRITTER ) );
                 Script::SetArgObject( cr );
                 Script::SetArgObject( NULL );
                 Script::SetArgObject( NULL );
@@ -3140,7 +3137,7 @@ void FOServer::Process_PickCritter( Client* cl )
             if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
             {
                 Script::SetArgObject( cl );
-                Script::SetArgUInt( SKILL_PUSH_CRITTER );
+                Script::SetArgUInt( static_cast<uint>( SKILL_PUSH_CRITTER ) );
                 Script::SetArgObject( cr );
                 Script::SetArgObject( NULL );
                 Script::SetArgObject( NULL );
@@ -3319,7 +3316,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_TAKE_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_TAKE_CONT ) );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( item );
                     Script::SetArgObject( NULL );
@@ -3375,7 +3372,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_TAKE_ALL_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_TAKE_ALL_CONT ) );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( cont );
                     Script::SetArgObject( NULL );
@@ -3441,7 +3438,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_PUT_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_PUT_CONT ) );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( item );
                     Script::SetArgObject( NULL );
@@ -3602,7 +3599,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_TAKE_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_TAKE_CONT ) );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( item );
                     Script::SetArgObject( NULL );
@@ -3661,7 +3658,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_TAKE_ALL_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_TAKE_ALL_CONT ) );
                     Script::SetArgObject( cr );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( NULL );
@@ -3742,7 +3739,7 @@ void FOServer::Process_ContainerItem( Client* cl )
                 if( Script::PrepareContext( ServerFunctions.CritterUseSkill, _FUNC_, cl->GetInfo() ) )
                 {
                     Script::SetArgObject( cl );
-                    Script::SetArgUInt( SKILL_PUT_CONT );
+                    Script::SetArgUInt( static_cast<uint>( SKILL_PUT_CONT ) );
                     Script::SetArgObject( NULL );
                     Script::SetArgObject( item );
                     Script::SetArgObject( NULL );
@@ -3906,7 +3903,7 @@ void FOServer::Process_LevelUp( Client* cl )
     // Skills up
     cl->Bin >> count_skill_up;
     if( count_skill_up > SKILL_COUNT )
-        count_skill_up = SKILL_COUNT;
+        count_skill_up = static_cast<uint16>( SKILL_COUNT );
     for( int i = 0; i < count_skill_up; i++ )
     {
         uint16 num, val;
@@ -3929,7 +3926,7 @@ void FOServer::Process_LevelUp( Client* cl )
             Script::SetArgObject( cl );
             Script::SetArgUInt( SKILL_OFFSET( skills[i * 2] ) );
             Script::SetArgUInt( skills[i * 2 + 1] );
-            Script::SetArgUInt( -1 );
+            Script::SetArgUInt( UINT_MAX );
             Script::RunPrepared();
         }
     }
@@ -3938,7 +3935,7 @@ void FOServer::Process_LevelUp( Client* cl )
         Script::PrepareContext( ServerFunctions.PlayerLevelUp, _FUNC_, cl->GetInfo() ) )
     {
         Script::SetArgObject( cl );
-        Script::SetArgUInt( -1 );
+        Script::SetArgUInt( UINT_MAX );
         Script::SetArgUInt( 0 );
         Script::SetArgUInt( PERK_OFFSET( perk_up ) );
         Script::RunPrepared();
@@ -3994,7 +3991,8 @@ void FOServer::Process_Craft( Client* cl )
     cl->Bin >> craft_num;
     CHECK_IN_BUFF_ERROR( cl );
 
-    uint8 res = MrFixit.ProcessCraft( cl, craft_num );
+    const int result = MrFixit.ProcessCraft( cl, craft_num );
+    const auto res = static_cast<uint8>( result >= 0 && result <= UINT8_MAX ? result : CRAFT_RESULT_FAIL );
 
     BOUT_BEGIN( cl );
     cl->Bout << NETMSG_CRAFT_RESULT;
@@ -4123,32 +4121,37 @@ void FOServer::Process_PlayersBarter( Client* cl )
 
             // Check for weight
             // Player
-            uint weigth = 0;
+            int64 playerWeight = 0, opponentWeight = 0;
             for( uint i = 0; i < cl->BarterItems.size(); i++ )
             {
                 Client::BarterItem& barter_item = cl->BarterItems[i];
-                ProtoItem*          proto_item = ItemMngr.GetProtoItem( barter_item.Pid );
+                ProtoItem* proto_item = barter_item.Pid < MAX_PROTO_ITEMS ? ItemMngr.GetProtoItem( static_cast<uint16>( barter_item.Pid ) ) : NULL;
                 if( !proto_item )
+                {
                     WriteLogF( _FUNC_, " - proto item not found, pid<%u>.\n", barter_item.Pid );
-                weigth += proto_item->Weight * barter_item.Count;
+                    goto label_EndOffer;
+                }
+                playerWeight += static_cast<int64>( proto_item->Weight ) * barter_item.Count;
             }
             // Opponent
-            uint weigth_ = 0;
             for( uint i = 0; i < opponent->BarterItems.size(); i++ )
             {
                 Client::BarterItem& barter_item = opponent->BarterItems[i];
-                ProtoItem*          proto_item = ItemMngr.GetProtoItem( barter_item.Pid );
+                ProtoItem* proto_item = barter_item.Pid < MAX_PROTO_ITEMS ? ItemMngr.GetProtoItem( static_cast<uint16>( barter_item.Pid ) ) : NULL;
                 if( !proto_item )
+                {
                     WriteLogF( _FUNC_, " - proto item not found_, pid<%u>.\n", barter_item.Pid );
-                weigth_ += proto_item->Weight * barter_item.Count;
+                    goto label_EndOffer;
+                }
+                opponentWeight += static_cast<int64>( proto_item->Weight ) * barter_item.Count;
             }
             // Check
-            if( cl->GetFreeWeight() + (int)weigth < (int)weigth_ )
+            if( cl->GetFreeWeight() + playerWeight < opponentWeight )
             {
                 cl->Send_TextMsg( cl, STR_BARTER_OVERWEIGHT, SAY_NETMSG, TEXTMSG_GAME );
                 goto label_EndOffer;
             }
-            if( opponent->GetFreeWeight() + (int)weigth_ < (int)weigth )
+            if( opponent->GetFreeWeight() + opponentWeight < playerWeight )
             {
                 opponent->Send_TextMsg( opponent, STR_BARTER_OVERWEIGHT, SAY_NETMSG, TEXTMSG_GAME );
                 goto label_EndOffer;
@@ -4452,7 +4455,7 @@ void FOServer::Process_KarmaVoting( Client* cl )
     }
 }
 
-void FOServer::Process_GiveGlobalInfo( Client* cl )
+void FOServer::Process_GiveGlobalInfo( Client* cl [[maybe_unused]] )
 {
     //	uint8 info_flags;
     //	cl->Bin >> info_flags;
@@ -4518,7 +4521,8 @@ void FOServer::Process_RuleGlobal( Client* cl )
             }
             else
             {
-                MapMngr.GM_GroupToLoc( cl, param1, param2 );
+                if( param2 <= UINT8_MAX )
+                    MapMngr.GM_GroupToLoc( cl, param1, static_cast<uint8>( param2 ) );
             }
             return;
         case GM_CMD_ANSWER:
@@ -4676,14 +4680,14 @@ void FOServer::Process_RuleGlobal( Client* cl )
                 break;
 
             uint entrance = param2;
-            if( entrance >= loc->Proto->Entrance.size() )
+            if( entrance > UINT8_MAX || entrance >= loc->Proto->Entrance.size() )
                 break;
             if( loc->Proto->ScriptBindId > 0 )
             {
                 ScriptArray* arr = MapMngr.GM_CreateGroupArray( cl->GroupMove );
                 if( !arr )
                     break;
-                bool result = MapMngr.GM_CheckEntrance( loc, arr, entrance );
+                bool result = MapMngr.GM_CheckEntrance( loc, arr, static_cast<uint8>( entrance ) );
                 arr->Release();
                 if( !result )
                     break;
@@ -4703,7 +4707,8 @@ void FOServer::Process_RuleGlobal( Client* cl )
             cl->Data.Dir = dir;
             cl->ViewMapId = map->GetId();
             cl->ViewMapPid = map->GetPid();
-            cl->ViewMapLook = cl->GetLook();
+            const int look = cl->GetLook();
+            cl->ViewMapLook = static_cast<uint16>( CLAMP( look, 0, UINT16_MAX ) );
             cl->ViewMapHx = hx;
             cl->ViewMapHy = hy;
             cl->ViewMapDir = dir;

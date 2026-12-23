@@ -208,7 +208,7 @@ void Timer::FullTimeToDateTime( uint64 ft, DateTime& dt )
             days += 365;
         year--;
     }
-    dt.Year = 1601 + year;
+    dt.Year = static_cast<uint16>( 1601 + year );
     ft = days;
 
     // Month
@@ -220,7 +220,7 @@ void Timer::FullTimeToDateTime( uint64 ft, DateTime& dt )
         if( (uint)ft >= count[i] && (uint)ft < count[i + 1] )
         {
             ft -= count[i];
-            dt.Month = i + 1;
+            dt.Month = static_cast<uint16>( i + 1 );
             break;
         }
     }
@@ -287,7 +287,7 @@ uint Timer::GameTimeMonthDay( uint16 year, uint16 month )
         default: // 30
             return 30;
     }
-    return 0;
+
 }
 
 void Timer::ProcessGameTime()

@@ -3,6 +3,7 @@
 
 #ifdef FO_WINDOWS
 # include <winsock2.h>
+# include <ws2tcpip.h>
 # define socklen_t         int
 #else
 # include <sys/types.h>
@@ -19,6 +20,7 @@
 # define SD_BOTH           SHUT_RDWR
 #endif
 
+const char* FormatIPv4( const in_addr& address );
 extern const char* GetLastSocketError();
 
 #endif // __NETWORK__ //

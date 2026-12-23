@@ -111,7 +111,6 @@ SpriteManager::SpriteManager() : isInit( 0 ), flushSprCnt( 0 ), curSprCnt( 0 ), 
     vaMain = 0;
     vbMain = 0;
     ibMain = 0;
-    ibDirect = 0;
     memzero( projectionMatrix, sizeof(projectionMatrix) );
     # ifdef FO_WINDOWS
     deviceContext = NULL;
@@ -130,7 +129,9 @@ bool SpriteManager::Init( SpriteMngrParams& params )
     mngrParams = params;
     PreRestore = params.PreRestoreFunc;
     PostRestore = params.PostRestoreFunc;
-    flushSprCnt = GameOpt.FlushVal;
+    // Each quad needs four vertices addressed by GL_UNSIGNED_SHORT.
+    constexpr int max_quads = (UINT16_MAX + 1) / 4;
+    flushSprCnt = CLAMP( GameOpt.FlushVal, 1, max_quads );
     baseTextureSize = GameOpt.BaseTexture;
     modeWidth = GameOpt.ScreenWidth;
     modeHeight = GameOpt.ScreenHeight;
@@ -316,7 +317,8 @@ bool SpriteManager::Init( SpriteMngrParams& params )
     isInit = true;
     eggValid = false;
     sprEgg = NULL;
-    eggHx = eggHy = eggX = eggY = 0;
+    eggHx = eggHy = 0;
+    eggX = eggY = 0;
 
     AnyFrames* egg_spr = LoadAnimation( "egg.png", PATH_ART_MISC );
     if( egg_spr )
@@ -395,12 +397,12 @@ bool SpriteManager::InitBuffers()
         return false;
     for( int i = 0; i < flushSprCnt; i++ )
     {
-        ind[6 * i + 0] = 4 * i + 0;
-        ind[6 * i + 1] = 4 * i + 1;
-        ind[6 * i + 2] = 4 * i + 3;
-        ind[6 * i + 3] = 4 * i + 1;
-        ind[6 * i + 4] = 4 * i + 2;
-        ind[6 * i + 5] = 4 * i + 3;
+        ind[6 * i + 0] = static_cast<uint16>( 4 * i + 0 );
+        ind[6 * i + 1] = static_cast<uint16>( 4 * i + 1 );
+        ind[6 * i + 2] = static_cast<uint16>( 4 * i + 3 );
+        ind[6 * i + 3] = static_cast<uint16>( 4 * i + 1 );
+        ind[6 * i + 4] = static_cast<uint16>( 4 * i + 2 );
+        ind[6 * i + 5] = static_cast<uint16>( 4 * i + 3 );
     }
 
     void* buf;
@@ -420,9 +422,6 @@ bool SpriteManager::InitBuffers()
     if( ibMain )
         GL( glDeleteBuffers( 1, &ibMain ) );
     ibMain = 0;
-    if( ibDirect )
-        GL( glDeleteBuffers( 1, &ibDirect ) );
-    ibDirect = 0;
 
     // Vertex buffer
     vBuffer.resize( flushSprCnt * 4 );
@@ -434,21 +433,16 @@ bool SpriteManager::InitBuffers()
     uint16* ind = new uint16[6 * flushSprCnt];
     for( int i = 0; i < flushSprCnt; i++ )
     {
-        ind[6 * i + 0] = 4 * i + 0;
-        ind[6 * i + 1] = 4 * i + 1;
-        ind[6 * i + 2] = 4 * i + 3;
-        ind[6 * i + 3] = 4 * i + 1;
-        ind[6 * i + 4] = 4 * i + 2;
-        ind[6 * i + 5] = 4 * i + 3;
+        ind[6 * i + 0] = static_cast<uint16>( 4 * i + 0 );
+        ind[6 * i + 1] = static_cast<uint16>( 4 * i + 1 );
+        ind[6 * i + 2] = static_cast<uint16>( 4 * i + 3 );
+        ind[6 * i + 3] = static_cast<uint16>( 4 * i + 1 );
+        ind[6 * i + 4] = static_cast<uint16>( 4 * i + 2 );
+        ind[6 * i + 5] = static_cast<uint16>( 4 * i + 3 );
     }
     GL( glGenBuffers( 1, &ibMain ) );
     GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibMain ) );
     GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, flushSprCnt * 6 * sizeof(uint16), ind, GL_STATIC_DRAW ) );
-    for( int i = 0; i < flushSprCnt * 4; i++ )
-        ind[i] = i;
-    GL( glGenBuffers( 1, &ibDirect ) );
-    GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibDirect ) );
-    GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, flushSprCnt * 4 * sizeof(uint16), ind, GL_STATIC_DRAW ) );
     delete[] ind;
 
     // Vertex array
@@ -832,7 +826,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         int width_, height_;
         WGL( wglQueryPbufferARB( rt.PBuffer, WGL_PBUFFER_WIDTH_ARB, &width_ ) );
         WGL( wglQueryPbufferARB( rt.PBuffer, WGL_PBUFFER_HEIGHT_ARB, &height_ ) );
-        if( width != width_ || height != height_ )
+        if( width_ < 0 || height_ < 0 || width != static_cast<uint>( width_ ) || height != static_cast<uint>( height_ ) )
         {
             WriteLogF( _FUNC_, " - PBuffer wrong sizes.\n" );
             return false;
@@ -1475,24 +1469,27 @@ void SpriteManager::SaveTexture( Texture* tex, const char* fname, bool flip )
 }
 #endif
 
-uint SpriteManager::FillSurfaceFromMemory( SpriteInfo* si, uint8* data, uint size )
+uint SpriteManager::FillSurfaceFromMemory( SpriteInfo* si, uint8* data, uint size [[maybe_unused]] )
 {
-    // Parameters
-    uint w, h;
+    const uint w = *( (uint*)data + 1 );
+    const uint h = *( (uint*)data + 2 );
+    if( w > SHRT_MAX || h > SHRT_MAX )
+    {
+        delete si;
+        delete[] data;
+        return 0;
+    }
     if( !si )
         si = new SpriteInfo();
 
-    // Get width, height
-    w = *( (uint*)data + 1 );
-    h = *( (uint*)data + 2 );
-
     // Find place on surface
-    si->Width = w;
-    si->Height = h;
+    si->Width = static_cast<short>( w );
+    si->Height = static_cast<short>( h );
     int      x, y;
     Surface* surf = FindSurfacePlace( si, x, y );
     if( !surf )
     {
+        delete si;
         delete[] data;
         return 0;
     }
@@ -2032,11 +2029,13 @@ AnyFrames* SpriteManager::LoadAnimationFofrm( const char* fname, int path_type, 
     if( !fofrm.LoadFile( fname, path_type ) )
         return NULL;
 
-    uint16 frm_fps = fofrm.GetInt( "fps", 0 );
+    int frm_fps = fofrm.GetInt( "fps", 0 );
     if( !frm_fps )
         frm_fps = 10;
 
-    uint16 frm_num = fofrm.GetInt( "count", 0 );
+    int frm_num = fofrm.GetInt( "count", 0 );
+    if( frm_fps < 0 || frm_fps > UINT16_MAX || frm_num < 0 || frm_num > UINT16_MAX )
+        return NULL;
     if( !frm_num )
         frm_num = 1;
 
@@ -2103,8 +2102,8 @@ label_Fail:
         anim->Ticks = 1000 / frm_fps * frm_num;
 
         SpriteInfo* si = GetSpriteInfo( anim->Ind[0] );
-        si->OffsX += ox;
-        si->OffsY += oy;
+        si->OffsX = PrepPoint::Pixel( static_cast<int64>( si->OffsX ) + ox );
+        si->OffsY = PrepPoint::Pixel( static_cast<int64>( si->OffsY ) + oy );
         si->DrawEffect = effect;
 
         return anim;
@@ -2120,15 +2119,15 @@ label_Fail:
     {
         AnyFrames* part = anims[i];
 
-        for( uint j = 0; j < part->CntFrm; j++, frm++ )
+        for( uint partIndex = 0; partIndex < part->CntFrm; partIndex++, frm++ )
         {
-            anim->Ind[frm] = part->Ind[j];
-            anim->NextX[frm] += anims_offs[frm * 2 + 0];
-            anim->NextY[frm] += anims_offs[frm * 2 + 1];
+            anim->Ind[frm] = part->Ind[partIndex];
+            anim->NextX[frm] = PrepPoint::Pixel( static_cast<int64>( anim->NextX[frm] ) + anims_offs[frm * 2 + 0] );
+            anim->NextY[frm] = PrepPoint::Pixel( static_cast<int64>( anim->NextY[frm] ) + anims_offs[frm * 2 + 1] );
 
             SpriteInfo* si = GetSpriteInfo( anim->Ind[frm] );
-            si->OffsX += ox;
-            si->OffsY += oy;
+            si->OffsX = PrepPoint::Pixel( static_cast<int64>( si->OffsX ) + ox );
+            si->OffsY = PrepPoint::Pixel( static_cast<int64>( si->OffsY ) + oy );
             si->DrawEffect = effect;
         }
 
@@ -2416,8 +2415,8 @@ AnyFrames* SpriteManager::LoadAnimationArt( const char* fname, int path_type, in
             return NULL;
         }
 
-        si->OffsX = (-frame_info.offsetX + frame_info.frameWidth / 2) * (mirror_hor ? -1 : 1);
-        si->OffsY = (-frame_info.offsetY + frame_info.frameHeight) * (mirror_ver ? -1 : 1);
+        si->OffsX = PrepPoint::Pixel( (-static_cast<int64>( frame_info.offsetX ) + frame_info.frameWidth / 2) * (mirror_hor ? -1 : 1) );
+        si->OffsY = PrepPoint::Pixel( (-static_cast<int64>( frame_info.offsetY ) + frame_info.frameHeight) * (mirror_ver ? -1 : 1) );
         anim->NextX[frm_cur] = 0;      // frame_info.deltaX;
         anim->NextY[frm_cur] = 0;      // frame_info.deltaY;
 
@@ -2705,7 +2704,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         return NULL;
 
     float dimension_left = (float)fm.GetUChar() * 6.7f;
-    float dimension_up = (float)fm.GetUChar() * 7.6f;
+    fm.GetUChar(); // Dimension up
     float dimension_right = (float)fm.GetUChar() * 6.7f;
     int   center_x = fm.GetLEUInt();
     int   center_y = fm.GetLEUInt();
@@ -2735,11 +2734,11 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         fm.CopyMem( name, len );
         name[len] = 0;
 
-        uint16 index = fm.GetLEUShort();
+        uint16 frameIndex = fm.GetLEUShort();
 
         if( !seq_name[0] || Str::CompareCase( name, seq_name ) )
         {
-            anim_index = index;
+            anim_index = frameIndex;
 
             // Read frame numbers
             fm.GoBack( sizeof(uint16) + len + sizeof(uint) +
@@ -2936,7 +2935,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
             uint8  subtype = zar[6];
 
             uint   w = fm_images.GetLEUInt();
-            uint   h = fm_images.GetLEUInt();
+            fm_images.GetLEUInt(); // Height
             uint8  palette_present = fm_images.GetUChar();
             uint   rle_size = fm_images.GetLEUInt();
             uint8* rle_buf = fm_images.GetCurBuf();
@@ -2986,7 +2985,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
                         if( rgb_offs[part][j] )
                         {
                             int val = (int)( ( (uint8*)&col )[2 - j] ) + rgb_offs[part][j];
-                            ( (uint8*)&col )[2 - j] = CLAMP( val, 0, 255 );
+                            ( (uint8*)&col )[2 - j] = static_cast<uint8>( CLAMP( val, 0, 255 ) );
                         }
                     }
 
@@ -3018,8 +3017,8 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         }
 
         SpriteInfo* si = new SpriteInfo();
-        si->OffsX = bboxes[frm * dir_cnt * 4 + dir * 4 + 0] - center_x + center_x_ex + whole_w / 2;
-        si->OffsY = bboxes[frm * dir_cnt * 4 + dir * 4 + 1] - center_y + center_y_ex + whole_h;
+        si->OffsX = PrepPoint::Pixel( static_cast<int64>( bboxes[frm * dir_cnt * 4 + dir * 4 + 0] ) - center_x + center_x_ex + whole_w / 2 );
+        si->OffsY = PrepPoint::Pixel( static_cast<int64>( bboxes[frm * dir_cnt * 4 + dir * 4 + 1] ) - center_y + center_y_ex + whole_h );
         uint result = FillSurfaceFromMemory( si, img_data, img_size );
         if( !result )
         {
@@ -3149,8 +3148,8 @@ AnyFrames* SpriteManager::LoadAnimationTil( const char* fname, int path_type )
     while( fm.GetUChar() )
         ;
     fm.GoForward( 7 + 4 ); // Unknown
-    uint w = fm.GetLEUInt();
-    uint h = fm.GetLEUInt();
+    fm.GetLEUInt(); // Width
+    fm.GetLEUInt(); // Height
 
     if( !fm.FindFragment( (uint8*)"<tiledata>", 10, fm.GetCurPos() ) )
         return NULL;
@@ -3165,8 +3164,8 @@ AnyFrames* SpriteManager::LoadAnimationTil( const char* fname, int path_type )
     for( uint frm = 0; frm < frames_count; frm++ )
     {
         // Read header
-        char head[6];
-        if( !fm.CopyMem( head, 6 ) || head[5] || strcmp( head, "<zar>" ) )
+        char frameHeader[6];
+        if( !fm.CopyMem( frameHeader, 6 ) || frameHeader[5] || strcmp( frameHeader, "<zar>" ) )
             return NULL;
         uint8 type = fm.GetUChar();
         fm.GoForward( 1 );       // \0
@@ -3294,7 +3293,7 @@ AnyFrames* SpriteManager::LoadAnimationMos( const char* fname, int path_type )
     uint h = fm.GetLEUShort();            // Height (pixels)
     uint col = fm.GetLEUShort();          // Columns (blocks)
     uint row = fm.GetLEUShort();          // Rows (blocks)
-    uint block_size = fm.GetLEUInt();     // Block size (pixels)
+    fm.GetLEUInt(); // Block size
     uint palette_offset = fm.GetLEUInt(); // Offset (from start of file) to palettes
     uint tiles_offset = palette_offset + col * row * 256 * 4;
     uint data_offset = tiles_offset + col * row * 4;
@@ -3516,8 +3515,8 @@ AnyFrames* SpriteManager::LoadAnimationBam( const char* fname, int path_type )
         uint        result = FillSurfaceFromMemory( si, img_data, img_size );
         if( !result )
             return NULL;
-        si->OffsX = -ox + w / 2;
-        si->OffsY = -oy + h;
+        si->OffsX = PrepPoint::Pixel( -static_cast<int64>( ox ) + w / 2 );
+        si->OffsY = PrepPoint::Pixel( -static_cast<int64>( oy ) + h );
 
         if( specific_frame != -1 )
         {
@@ -3695,8 +3694,8 @@ uint SpriteManager::Render3dSprite( Animation3d* anim3d, int dir, int time_proc 
     SpriteInfo* si = new SpriteInfo();
     Point       p;
     anim3d->GetFullBorders( &p );
-    si->OffsX = fb.W() / 2 - p.X;
-    si->OffsY = fb.H() - p.Y;
+    si->OffsX = PrepPoint::Pixel( fb.W() / 2 - p.X );
+    si->OffsY = PrepPoint::Pixel( fb.H() - p.Y );
     return FillSurfaceFromMemory( si, data, size );
     #else
     // Create render targets
@@ -3807,8 +3806,8 @@ uint SpriteManager::Render3dSprite( Animation3d* anim3d, int dir, int time_proc 
     SpriteInfo* si = new SpriteInfo();
     Point       p;
     anim3d->GetFullBorders( &p );
-    si->OffsX = fb.W() / 2 - p.X;
-    si->OffsY = fb.H() - p.Y;
+    si->OffsX = PrepPoint::Pixel( fb.W() / 2 - p.X );
+    si->OffsY = PrepPoint::Pixel( fb.H() - p.Y );
     return FillSurfaceFromMemory( si, data, size );
     #endif
 }
@@ -4289,7 +4288,7 @@ void SpriteManager::GetDrawRect( Sprite* prep, Rect& rect )
     }
 }
 
-bool SpriteManager::CompareHexEgg( uint16 hx, uint16 hy, int egg_type )
+bool SpriteManager::CompareHexEgg( int hx, int hy, int egg_type )
 {
     if( egg_type == EGG_ALWAYS )
         return true;
@@ -4344,7 +4343,7 @@ void SpriteManager::SetEgg( uint16 hx, uint16 hy, Sprite* spr )
         eggY = spr->ScrY - h + si->OffsY + h / 2 - sprEgg->Height / 2 + *spr->OffsY;
         #else
         Rect bb = si->Anim3d->GetFullBorders();
-        int  w = (int)( (float)bb.W() * GameOpt.SpritesZoom );
+
         int  h = (int)( (float)bb.H() * GameOpt.SpritesZoom );
         eggX = spr->ScrX - sprEgg->Width / 2 + *spr->OffsX;
         eggY = spr->ScrY - h / 2 - sprEgg->Height / 2 + *spr->OffsY;
@@ -4420,9 +4419,9 @@ bool SpriteManager::DrawSprites( Sprites& dtree, bool collect_contours, bool use
                 ig = 0xFF;
             if( ib > 0xFF )
                 ib = 0xFF;
-            r = ir;
-            g = ig;
-            b = ib;
+            r = static_cast<uint8>( ir );
+            g = static_cast<uint8>( ig );
+            b = static_cast<uint8>( ib );
         }
 
         // Alpha
@@ -4458,9 +4457,9 @@ bool SpriteManager::DrawSprites( Sprites& dtree, bool collect_contours, bool use
             r = CLAMP( r, 0, 0xFF );
             g = CLAMP( g, 0, 0xFF );
             b = CLAMP( b, 0, 0xFF );
-            ( (uint8*)&cur_color )[2] = r;
-            ( (uint8*)&cur_color )[1] = g;
-            ( (uint8*)&cur_color )[0] = b;
+            ( (uint8*)&cur_color )[2] = static_cast<uint8>( r );
+            ( (uint8*)&cur_color )[1] = static_cast<uint8>( g );
+            ( (uint8*)&cur_color )[0] = static_cast<uint8>( b );
             cur_color &= spr->FlashMask;
         }
 
@@ -4842,12 +4841,12 @@ uint SpriteManager::GetPixColor( uint spr_id, int offs_x, int offs_y, bool with_
     }
 
     D3D_HR( si->Surf->TextureOwner->Instance->UnlockRect( 0 ) );
+    return 0;
     #else
     offs_x += (int)(si->Surf->TextureOwner->SizeData[0] * si->SprRect.L);
     offs_y += (int)(si->Surf->TextureOwner->SizeData[1] * si->SprRect.T);
     return si->Surf->TextureOwner->Pixel( offs_x, offs_y );
     #endif
-    return 0;
 }
 
 bool SpriteManager::IsEggTransp( int pix_x, int pix_y )
@@ -4885,10 +4884,11 @@ bool SpriteManager::IsEggTransp( int pix_x, int pix_y )
     }
 
     D3D_HR( sprEgg->Surf->TextureOwner->Instance->UnlockRect( 0 ) );
+    return false;
     #else
     return sprEgg->Surf->TextureOwner->Pixel( ox, oy ) < 170;
     #endif
-    return false;
+
 }
 
 bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NULL */, RectF* stencil /* = NULL */, PointF* offset /* = NULL */, Effect* effect /* = NULL */ )
@@ -5057,7 +5057,9 @@ bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NUL
         D3D_HR( d3dDevice->SetRenderState( D3DRS_STENCILENABLE, FALSE ) );
     #else
     // Check primitives
-    uint   count = points.size();
+    if( points.size() > INT_MAX )
+        return false;
+    const uint count = static_cast<uint>( points.size() );
     int    prim_count = (int)count;
     GLenum prim_type;
     switch( prim )
@@ -5102,14 +5104,6 @@ bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NUL
         vBuffer.resize( count );
         GL( glBindBuffer( GL_ARRAY_BUFFER, vbMain ) );
         GL( glBufferData( GL_ARRAY_BUFFER, count * sizeof(Vertex), NULL, GL_DYNAMIC_DRAW ) );
-
-        // Index buffers
-        uint16* ind = new uint16[count];
-        for( uint i = 0; i < count; i++ )
-            ind[i] = i;
-        GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibDirect ) );
-        GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, count * sizeof(uint16), ind, GL_STATIC_DRAW ) );
-        delete[] ind;
     }
 
     // Collect data
@@ -5134,7 +5128,7 @@ bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NUL
     }
 
     // Draw
-    EnableVertexArray( ibDirect, count );
+    EnableVertexArray( 0, count );
     GL( glUseProgram( effect->Program ) );
 
     if( effect->ProjectionMatrix != -1 )
@@ -5146,7 +5140,7 @@ bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NUL
     {
         if( effect->IsNeedProcess )
             GraphicLoader::EffectProcessVariables( effect, pass );
-        GL( glDrawElements( prim_type, count, GL_UNSIGNED_SHORT, (void*)0 ) );
+        GL( glDrawArrays( prim_type, 0, static_cast<GLsizei>( count ) ) );
     }
 
     GL( glUseProgram( 0 ) );
@@ -5159,7 +5153,7 @@ bool SpriteManager::DrawPoints( PointVec& points, int prim, float* zoom /* = NUL
     return true;
 }
 
-bool SpriteManager::Render3d( int x, int y, float scale, Animation3d* anim3d, RectF* stencil, uint color )
+bool SpriteManager::Render3d( int x, int y, float scale, Animation3d* anim3d, RectF* stencil, uint color [[maybe_unused]] )
 {
     // Draw model in another render target
     #ifdef FO_D3D
@@ -5214,15 +5208,15 @@ bool SpriteManager::Render3d( int x, int y, float scale, Animation3d* anim3d, Re
     borders.T = CLAMP( borders.T, 0, modeHeight );
     borders.R = CLAMP( borders.R, 0, modeWidth );
     borders.B = CLAMP( borders.B, 0, modeHeight );
-    si->Width = borders.W() - 1;
-    si->Height = borders.H() - 1;
+    si->Width = PrepPoint::Pixel( borders.W() - 1 );
+    si->Height = PrepPoint::Pixel( borders.H() - 1 );
     si->SprRect(
         (float)borders.L / rt3D.TargetTexture->SizeData[0],
         1.0f - (float)borders.T / rt3D.TargetTexture->SizeData[1],
         (float)borders.R / rt3D.TargetTexture->SizeData[0],
         1.0f - (float)borders.B / rt3D.TargetTexture->SizeData[1] );
-    si->OffsX = si->Width / 2 - pivot.X + pivx;
-    si->OffsY = si->Height - pivot.Y + pivy;
+    si->OffsX = PrepPoint::Pixel( si->Width / 2 - pivot.X + pivx );
+    si->OffsY = PrepPoint::Pixel( si->Height - pivot.Y + pivy );
     #endif
 
     #ifdef FO_D3D
@@ -5233,7 +5227,7 @@ bool SpriteManager::Render3d( int x, int y, float scale, Animation3d* anim3d, Re
     return true;
 }
 
-bool SpriteManager::Render3dSize( RectF rect, bool stretch_up, bool center, Animation3d* anim3d, RectF* stencil, uint color )
+bool SpriteManager::Render3dSize( RectF rect, bool stretch_up, bool center, Animation3d* anim3d, RectF* stencil, uint color [[maybe_unused]] )
 {
     // Data
     Point xy;

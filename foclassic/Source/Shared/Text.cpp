@@ -335,25 +335,25 @@ uint Str::EncodeUTF8( uint ucs, char* buf )
     // Taked from FLTK
     if( ucs < 0x000080U )
     {
-        buf[0] = ucs;
+        buf[0] = static_cast<char>( ucs );
         return 1;
     }
     else if( ucs < 0x000800U )
     {
-        buf[0] = 0xc0 | (ucs >> 6);
+        buf[0] = static_cast<char>( 0xc0 | (ucs >> 6) );
         buf[1] = 0x80 | (ucs & 0x3F);
         return 2;
     }
     else if( ucs < 0x010000U )
     {
-        buf[0] = 0xe0 | (ucs >> 12);
+        buf[0] = static_cast<char>( 0xe0 | (ucs >> 12) );
         buf[1] = 0x80 | ( (ucs >> 6) & 0x3F );
         buf[2] = 0x80 | (ucs & 0x3F);
         return 3;
     }
     else if( ucs <= 0x0010ffffU )
     {
-        buf[0] = 0xf0 | (ucs >> 18);
+        buf[0] = static_cast<char>( 0xf0 | (ucs >> 18) );
         buf[1] = 0x80 | ( (ucs >> 12) & 0x3F );
         buf[2] = 0x80 | ( (ucs >> 6) & 0x3F );
         buf[3] = 0x80 | (ucs & 0x3F);
@@ -487,7 +487,7 @@ const char* Str::FormatBuf( const char* format, ... )
 void Str::ChangeValue( char* str, int value )
 {
     for( int i = 0; str[i]; ++i )
-        str[i] += value;
+        str[i] = static_cast<char>( static_cast<unsigned>( str[i] ) + value );
 }
 
 void Str::EraseInterval( char* str, int len )

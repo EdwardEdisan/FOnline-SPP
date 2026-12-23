@@ -74,7 +74,7 @@ struct Field
     TileVec    Tiles;
     TileVec    Roofs;
     ItemHexVec Items;
-    short      RoofNum;
+    int        RoofNum;
     bool       ScrollBlock;
     bool       IsWall;
     bool       IsWallSAI;
@@ -109,7 +109,7 @@ struct Drop
     short DropCnt;
 
     Drop() : CurSprId( 0 ), OffsX( 0 ), OffsY( 0 ), DropCnt( 0 ), GroundOffsY( 0 ) {};
-    Drop( uint16 id, short x, short y, short ground_y ) : CurSprId( id ), OffsX( x ), OffsY( y ), DropCnt( -1 ), GroundOffsY( ground_y ) {};
+    Drop( uint id, short x, short y, short ground_y ) : CurSprId( id ), OffsX( x ), OffsY( y ), DropCnt( -1 ), GroundOffsY( ground_y ) {};
 };
 typedef std::vector<Drop*> DropVec;
 
@@ -134,9 +134,9 @@ private:
 
 public:
     bool   ResizeField( uint16 w, uint16 h );
-    Field& GetField( uint16 hx, uint16 hy )     { return hexField[hy * maxHexX + hx]; }
-    bool&  GetHexToDraw( uint16 hx, uint16 hy ) { return hexToDraw[hy * maxHexX + hx]; }
-    char&  GetHexTrack( uint16 hx, uint16 hy )  { return hexTrack[hy * maxHexX + hx]; }
+    Field& GetField( int hx, int hy )     { return hexField[hy * maxHexX + hx]; }
+    bool&  GetHexToDraw( int hx, int hy ) { return hexToDraw[hy * maxHexX + hx]; }
+    char&  GetHexTrack( int hx, int hy )  { return hexTrack[hy * maxHexX + hx]; }
     uint16 GetMaxHexX()                         { return maxHexX; }
     uint16 GetMaxHexY()                         { return maxHexY; }
     void   ClearHexToDraw()                     { memzero( hexToDraw, maxHexX * maxHexY * sizeof(bool) ); }
@@ -306,11 +306,11 @@ private:
     LightSourceVec lightSources;
     LightSourceVec lightSourcesScen;
 
-    void MarkLight( uint16 hx, uint16 hy, uint inten );
-    void MarkLightEndNeighbor( uint16 hx, uint16 hy, bool north_south, uint inten );
-    void MarkLightEnd( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, uint inten );
-    void MarkLightStep( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, uint inten );
-    void TraceLight( uint16 from_hx, uint16 from_hy, uint16& hx, uint16& hy, int dist, uint inten );
+    void MarkLight( int hx, int hy, uint inten );
+    void MarkLightEndNeighbor( int hx, int hy, bool north_south, uint inten );
+    void MarkLightEnd( int from_hx, int from_hy, int to_hx, int to_hy, uint inten );
+    void MarkLightStep( int from_hx, int from_hy, int to_hx, int to_hy, uint inten );
+    void TraceLight( int from_hx, int from_hy, int& hx, int& hy, int dist, uint inten );
     void ParseLightTriangleFan( LightSource& ls );
     void ParseLight( uint16 hx, uint16 hy, int dist, uint inten, uint flags );
     void RealRebuildLight();
@@ -318,7 +318,7 @@ private:
 
 public:
     void            ClearHexLight()                     { memzero( hexLight, maxHexX * maxHexY * sizeof(uint8) * 3 ); }
-    uint8*          GetLightHex( uint16 hx, uint16 hy ) { return &hexLight[hy * maxHexX * 3 + hx * 3]; }
+    uint8*          GetLightHex( int hx, int hy ) { return &hexLight[hy * maxHexX * 3 + hx * 3]; }
     void            RebuildLight()                      { requestRebuildLight = true; }
     LightSourceVec& GetLights()                         { return lightSources; }
 

@@ -88,7 +88,7 @@ bool DataFileDat::ReadTree()
             if( fnsz > 1 && type != 0x400 ) // Not folder
             {
                 string name = string( (const char*)ptr + 4, fnsz );
-                transform( name.begin(), name.end(), name.begin(), ::tolower );
+                transform( name.begin(), name.end(), name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
                 replace( name.begin(), name.end(), '/', '\\' );
 
                 if( type == 2 )
@@ -151,7 +151,7 @@ bool DataFileDat::ReadTree()
         if( fnsz )
         {
             string name = string( (const char*)ptr + 4, fnsz );
-            transform( name.begin(), name.end(), name.begin(), ::tolower );
+            transform( name.begin(), name.end(), name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
             replace( name.begin(), name.end(), '/', '\\' );
 
             filesTree.insert( make_pair( string( name ), ptr + 4 + fnsz ) );

@@ -3,6 +3,12 @@
 #include "Network.h"
 #include "Text.h"
 
+const char* FormatIPv4( const in_addr& address )
+{
+    static thread_local char text[INET_ADDRSTRLEN];
+    return inet_ntop( AF_INET, &address, text, sizeof(text) ) ? text : "";
+}
+
 #ifdef FO_WINDOWS
 
 # include <WinError.h>

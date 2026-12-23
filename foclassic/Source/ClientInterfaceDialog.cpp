@@ -32,7 +32,7 @@ void FOClient::RecalcDlgAnswerPositions() {
 	DlgAllAnswers.clear();
 	DlgAnswers.clear();
 
-	const char answ_beg[] = { ' ', ' ', (char)TEXT_SYMBOL_DOT, ' ', 0 };
+	const char answ_beg[] = { ' ', ' ', '\x95', ' ', 0 };
 	const char page_up[] = { (char)TEXT_SYMBOL_UP, (char)TEXT_SYMBOL_UP, (char)TEXT_SYMBOL_UP, 0 };
 	const int  page_up_height = SprMngr.GetLinesHeight(DlgAnswText.W(), 0, page_up, dialogFont);
 	const char page_down[] = { (char)TEXT_SYMBOL_DOWN, (char)TEXT_SYMBOL_DOWN, (char)TEXT_SYMBOL_DOWN, 0 };
@@ -426,9 +426,9 @@ void FOClient::DlgLMouseUp(bool is_dialog)
 				{
 					DlgCollectAnswers(DlgAnswers[DlgCurAnsw].AnswerNum == -2);
 				}
-				else
+				else if (DlgAnswers[DlgCurAnsw].AnswerNum <= UINT8_MAX)
 				{
-					Net_SendTalk(DlgIsNpc, DlgNpcId, DlgAnswers[DlgCurAnsw].AnswerNum);
+					Net_SendTalk(DlgIsNpc, DlgNpcId, static_cast<uint8>(DlgAnswers[DlgCurAnsw].AnswerNum));
 					WaitPing();
 				}
 			}
@@ -694,7 +694,7 @@ void FOClient::DlgRMouseDown(bool is_dialog)
 		SetCurCastling(CURSOR_DEFAULT, CURSOR_HAND);
 }
 
-void FOClient::DlgKeyDown(bool is_dialog, uint8 dik, const char* dik_text)
+void FOClient::DlgKeyDown(bool is_dialog, uint8 dik, const char* dik_text [[maybe_unused]])
 {
 	int num = -1;
 	switch (dik)
@@ -769,9 +769,9 @@ void FOClient::DlgKeyDown(bool is_dialog, uint8 dik, const char* dik_text)
 		{
 			DlgCollectAnswers(DlgAnswers[num].AnswerNum == -2);
 		}
-		else
+		else if (DlgAnswers[num].AnswerNum <= UINT8_MAX)
 		{
-			Net_SendTalk(DlgIsNpc, DlgNpcId, DlgAnswers[num].AnswerNum);
+			Net_SendTalk(DlgIsNpc, DlgNpcId, static_cast<uint8>(DlgAnswers[num].AnswerNum));
 			WaitPing();
 		}
 	}
@@ -932,12 +932,12 @@ void FOClient::ContainerCalcInfo(ItemVec& cont, uint& cost, uint& weigth, uint& 
 			uint cost_ = item.GetCost1st();
 			if (GameOpt.CustomItemCost)
 			{
-				CritterCl* npc = GetCritter(PupContId);
-				if (Chosen && npc && Script::PrepareContext(ClientFunctions.ItemCost, _FUNC_, Chosen->GetInfo()))
+				CritterCl* dialogNpc = GetCritter(PupContId);
+				if (Chosen && dialogNpc && Script::PrepareContext(ClientFunctions.ItemCost, _FUNC_, Chosen->GetInfo()))
 				{
 					Script::SetArgObject(&item);
 					Script::SetArgObject(Chosen);
-					Script::SetArgObject(npc);
+					Script::SetArgObject(dialogNpc);
 					Script::SetArgBool(sell);
 					if (Script::RunPrepared())
 						cost_ = Script::GetReturnedUInt();
@@ -956,11 +956,13 @@ void FOClient::ContainerCalcInfo(ItemVec& cont, uint& cost, uint& weigth, uint& 
 	}
 }
 
-void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, CritterCl* npc, const char* lexems)
+void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, CritterCl* dialogNpc, const char* messageLexems)
 {
+	if (!text_len || text_len > UINT32_MAX)
+		return;
 	if (Str::CompareCase(text, "error"))
 	{
-		Str::Copy(text, text_len, "Text not found!");
+		Str::Copy(text, static_cast<uint>(text_len), "Text not found!");
 		return;
 	}
 
@@ -1027,7 +1029,7 @@ void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, Critte
 			// Npc name
 			else if (Str::CompareCase(tag, "nname"))
 			{
-				Str::Copy(tag, npc ? npc->GetName() : "");
+				Str::Copy(tag, dialogNpc ? dialogNpc->GetName() : "");
 			}
 			// Sex
 			else if (Str::CompareCase(tag, "sex"))
@@ -1039,7 +1041,7 @@ void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, Critte
 			// Lexems
 			else if (Str::Length(tag) > 4 && tag[0] == 'l' && tag[1] == 'e' && tag[2] == 'x' && tag[3] == ' ')
 			{
-				const char* s = Str::Substring(lexems ? lexems : "", Str::FormatBuf("$%s", &tag[4]));
+				const char* s = Str::Substring(messageLexems ? messageLexems : "", Str::FormatBuf("$%s", &tag[4]));
 				if (s)
 				{
 					s += Str::Length(&tag[4]) + 1;
@@ -1083,7 +1085,7 @@ void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, Critte
 				Str::Copy(tag, "<script function not found>");
 				if (bind_id > 0 && Script::PrepareContext(bind_id, _FUNC_, "Game"))
 				{
-					ScriptString* script_lexems = new ScriptString(lexems ? lexems : "");
+					ScriptString* script_lexems = new ScriptString(messageLexems ? messageLexems : "");
 					Script::SetArgObject(script_lexems);
 					if (Script::RunPrepared())
 					{
@@ -1112,7 +1114,7 @@ void FOClient::FormatTags(char* text, size_t text_len, CritterCl* player, Critte
 	}
 
 	dialogs.push_back(str);
-	Str::Copy(text, text_len, dialogs[Random(0, (uint)dialogs.size() - 1)]);
+	Str::Copy(text, static_cast<uint>(text_len), dialogs[Random(0, (uint)dialogs.size() - 1)]);
 }
 
 

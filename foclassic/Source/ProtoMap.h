@@ -211,7 +211,7 @@ public:
     typedef std::vector<TileVec> TileVecVec;
     TileVecVec TilesField;
     TileVecVec RoofsField;
-    TileVec&   GetTiles( uint16 hx, uint16 hy, bool is_roof ) { return is_roof ? RoofsField[hy * Header.MaxHexX + hx] : TilesField[hy * Header.MaxHexX + hx]; }
+    TileVec&   GetTiles( int hx, int hy, bool is_roof ) { return is_roof ? RoofsField[hy * Header.MaxHexX + hx] : TilesField[hy * Header.MaxHexX + hx]; }
     #endif
 
 private:

@@ -81,7 +81,7 @@ bool DialogManager::LoadDialogs( const char* list_name )
         return true;
     }
 
-    uint total = dialogs.size(), loaded = 0;
+    size_t total = dialogs.size(), loaded = 0;
     for( auto it = dialogs.begin(), end = dialogs.end(); it != end; ++it )
     {
         string dialog_name = *it;
@@ -138,9 +138,9 @@ bool DialogManager::LoadDialogs( const char* list_name )
         loaded++;
     }
 
-    WriteLog( "Load dialogs... loaded<%u", loaded );
+    WriteLog( "Load dialogs... loaded<%zu", loaded );
     if( total != loaded )
-        WriteLogX( "/%u", total );
+        WriteLogX( "/%zu", total );
     WriteLogX( ">\n" );
 
     return total == loaded;
@@ -273,8 +273,10 @@ DialogPack* DialogManager::ParseDialog( const char* name, uint id, const char* d
         string lang_msg = fodlg.GetSectionRawString( *it, "\n" );
         if( lang_msg.empty() )
             LOAD_FAIL( "One of the lang section not found." );
+        if( lang_msg.size() > UINT32_MAX )
+            LOAD_FAIL( "Language section is too large." );
         pack->Texts.push_back( new FOMsg );
-        pack->Texts[idx]->LoadMsgFileBuf( (char*)lang_msg.c_str(), lang_msg.size() );
+        pack->Texts[idx]->LoadMsgFileBuf( lang_msg.data(), static_cast<uint>( lang_msg.size() ) );
     }
 
     // Dialog
@@ -282,7 +284,7 @@ DialogPack* DialogManager::ParseDialog( const char* name, uint id, const char* d
         LOAD_FAIL( "Section<dialog> not found." );
 
     string     dialog_buf = fodlg.GetSectionRawString( "dialog", "\n" );
-    istrstream input( dialog_buf.c_str(), dialog_buf.size() );
+    istringstream input( dialog_buf );
     char       ch;
 
     input >> ch;
@@ -435,7 +437,7 @@ DialogPack* DialogManager::ParseDialog( const char* name, uint id, const char* d
     return pack;
 }
 
-DemandResult* DialogManager::LoadDemandResult( istrstream& input, bool is_demand )
+DemandResult* DialogManager::LoadDemandResult( istringstream& input, bool is_demand )
 {
     int  errors = 0;
     char who = 'p';
@@ -560,7 +562,7 @@ DemandResult* DialogManager::LoadDemandResult( istrstream& input, bool is_demand
             if( id == -1 )
             {
                 id = atoi( name );
-                const char* name_ = ConstantsManager::GetItemName( id );
+                const char* name_ = id >= 0 && id <= UINT16_MAX ? ConstantsManager::GetItemName( static_cast<uint16>( id ) ) : NULL;
                 if( !name_ )
                 {
                     AddError( "Invalid DR item<%s>.", name );
@@ -624,8 +626,8 @@ DemandResult* DialogManager::LoadDemandResult( istrstream& input, bool is_demand
             }
             else
             {
-                char ch = *input.str();
-                input.rdbuf()->freeze( false );
+                const int ch = input.peek();
+
                 if( ch == ' ' )
                 {
                     #ifdef FONLINE_NPCEDITOR
@@ -732,12 +734,18 @@ DemandResult* DialogManager::LoadDemandResult( istrstream& input, bool is_demand
     }
 
     // Fill
+    if( id < 0 || id > UINT16_MAX || type < CHAR_MIN || type > CHAR_MAX || values_count < 0 || values_count > CHAR_MAX )
+    {
+        AddError( "Dialog field out of range." );
+        errors++;
+        return NULL;
+    }
     static DemandResult result;
-    result.Type = type;
+    result.Type = static_cast<char>( type );
     result.Who = who;
-    result.ParamId = id;
+    result.ParamId = static_cast<uint16>( id );
     result.Op = oper;
-    result.ValuesCount = values_count;
+    result.ValuesCount = static_cast<char>( values_count );
     result.NoRecheck = no_recheck;
     result.RetValue = ret_value;
     #ifdef FONLINE_NPCEDITOR
@@ -788,9 +796,10 @@ int DialogManager::GetNotAnswerAction( const char* str, bool& ret_val )
         }
         return Script::Bind( str, "void %s(Critter&,Critter@,string@)", false );
     }
-    #endif // FOCLASSIC_SERVER
+    #else
 
     return -1;
+    #endif // FOCLASSIC_SERVER
 }
 
 int DialogManager::GetDRType( const char* str, bool& deprecated )

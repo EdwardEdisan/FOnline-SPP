@@ -186,12 +186,20 @@ bool ScriptBind::RegisterObjectBehaviour( asIScriptEngine* engine, const string&
     return BindSuccess;
 }
 
-bool ScriptBind::RegisterObjectProperty( asIScriptEngine* engine, const string& object, const string& declaration, int byteOffset )
+bool ScriptBind::RegisterObjectProperty( asIScriptEngine* engine, const string& object, const string& declaration, size_t byteOffset )
 {
     if( !BindChecks( engine ) )
         return false;
 
-    int result = engine->RegisterObjectProperty( object.c_str(), declaration.c_str(), byteOffset );
+    // AngelScript 2.27 stores property offsets in a signed 16-bit bytecode operand.
+    if( byteOffset > INT16_MAX )
+    {
+        WriteLog( "BIND ERROR : %s : %s %s : property offset out of range\n", _FUNC_, object.c_str(), declaration.c_str() );
+        BindSuccess = false;
+        return false;
+    }
+
+    int result = engine->RegisterObjectProperty( object.c_str(), declaration.c_str(), static_cast<int>( byteOffset ) );
     if( result == asSUCCESS )
     {
         // TODO ScriptBind postprocess

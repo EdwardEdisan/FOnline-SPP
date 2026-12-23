@@ -13,12 +13,9 @@
 
 using namespace std;
 
-static void StaticAsserts()
-{
-    STATIC_ASSERT( APP_TYPE_CLIENT == 0 );
-    STATIC_ASSERT( APP_TYPE_MAPPER == APP_TYPE_CLIENT + 1 );
-    STATIC_ASSERT( APP_TYPE_SERVER == APP_TYPE_MAPPER + 1 );
-}
+static_assert( APP_TYPE_CLIENT == 0 );
+static_assert( APP_TYPE_MAPPER == APP_TYPE_CLIENT + 1 );
+static_assert( APP_TYPE_SERVER == APP_TYPE_MAPPER + 1 );
 
 /////
 //
@@ -303,8 +300,8 @@ bool MoveHexByDir( uint16& hx, uint16& hy, uint8 dir, uint16 maxhx, uint16 maxhy
 
     if( hx_ >= 0 && hx_ < maxhx && hy_ >= 0 && hy_ < maxhy )
     {
-        hx = hx_;
-        hy = hy_;
+        hx = static_cast<uint16>( hx_ );
+        hy = static_cast<uint16>( hy_ );
 
         return true;
     }
@@ -441,13 +438,13 @@ void InitializeHexOffsets()
 
             for( int j = 0; j < 6; j++ )
             {
-                int dir = (j + 2) % 6;
+                uint8 dir = static_cast<uint8>( (j + 2) % 6 );
                 for( int k = 0; k < i + 1; k++ )
                 {
-                    SXEven[pos] = xe;
-                    SYEven[pos] = ye;
-                    SXOdd[pos] = xo - 1;
-                    SYOdd[pos] = yo;
+                    SXEven[pos] = static_cast<short>( xe );
+                    SYEven[pos] = static_cast<short>( ye );
+                    SXOdd[pos] = static_cast<short>( xo - 1 );
+                    SYOdd[pos] = static_cast<short>( yo );
                     pos++;
                     MoveHexByDirUnsafe( xe, ye, dir );
                     MoveHexByDirUnsafe( xo, yo, dir );
@@ -469,7 +466,8 @@ void InitializeHexOffsets()
 
             for( int j = 0; j < 5; j++ )
             {
-                int dir = 0, steps = 0;
+                uint8 dir = 0;
+                int steps = 0;
                 switch( j )
                 {
                     case 0:
@@ -498,8 +496,8 @@ void InitializeHexOffsets()
 
                 for( int k = 0; k < steps; k++ )
                 {
-                    SXEven[pos] = hx;
-                    SYEven[pos] = hy;
+                    SXEven[pos] = static_cast<short>( hx );
+                    SYEven[pos] = static_cast<short>( hy );
                     pos++;
                     MoveHexByDirUnsafe( hx, hy, dir );
                 }

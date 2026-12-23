@@ -68,17 +68,17 @@ void ResourceManager::Refresh()
             // All names
             StrVec file_names;
             pfile->GetFileNames( FileManager::GetPath( PATH_DATA ), true, NULL, file_names );
-            for( auto it = file_names.begin(), end = file_names.end(); it != end; ++it )
-                Str::AddNameHash( (*it).c_str() );
+            for( auto entryIt = file_names.begin(), entryEnd = file_names.end(); entryIt != entryEnd; ++entryIt )
+                Str::AddNameHash( (*entryIt).c_str() );
 
             // Splashes
             StrVec splashes;
             pfile->GetFileNames( FileManager::GetPath( PATH_ART_SPLASH ), true, "rix", splashes );
             pfile->GetFileNames( FileManager::GetPath( PATH_ART_SPLASH ), true, "png", splashes );
             pfile->GetFileNames( FileManager::GetPath( PATH_ART_SPLASH ), true, "jpg", splashes );
-            for( auto it = splashes.begin(), end = splashes.end(); it != end; ++it )
-                if( std::find( splashNames.begin(), splashNames.end(), *it ) == splashNames.end() )
-                    splashNames.push_back( *it );
+            for( auto entryIt = splashes.begin(), entryEnd = splashes.end(); entryIt != entryEnd; ++entryIt )
+                if( std::find( splashNames.begin(), splashNames.end(), *entryIt ) == splashNames.end() )
+                    splashNames.push_back( *entryIt );
 
             // Sound names
             StrVec sounds;
@@ -87,9 +87,9 @@ void ResourceManager::Refresh()
             pfile->GetFileNames( FileManager::GetPath( PATH_SND_SFX ), true, "ogg", sounds );
             char fname[MAX_FOPATH];
             char name[MAX_FOPATH];
-            for( auto it = sounds.begin(), end = sounds.end(); it != end; ++it )
+            for( auto entryIt = sounds.begin(), entryEnd = sounds.end(); entryIt != entryEnd; ++entryIt )
             {
-                FileManager::ExtractFileName( (*it).c_str(), fname );
+                FileManager::ExtractFileName( (*entryIt).c_str(), fname );
                 Str::Copy( name, fname );
                 Str::Upper( name );
                 char* ext = (char*)FileManager::GetExtension( name );
@@ -319,8 +319,8 @@ AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, 
                                     if( !fixed )
                                     {
                                         SpriteInfo* si = SprMngr.GetSpriteInfo( spr_id );
-                                        si->OffsX += ox;
-                                        si->OffsY += oy;
+                                        si->OffsX = PrepPoint::Pixel( static_cast<int64>( si->OffsX ) + ox );
+                                        si->OffsY = PrepPoint::Pixel( static_cast<int64>( si->OffsY ) + oy );
                                     }
                                 }
                             }
@@ -541,8 +541,8 @@ AnyFrames* ResourceManager::LoadFalloutAnimSpr( uint crtype, uint anim1, uint an
                 SpriteInfo* si = SprMngr.GetSpriteInfo( frm->Ind[i] );       \
                 if( !si )                                                    \
                     continue;                                                \
-                si->OffsX += ox;                                             \
-                si->OffsY += oy;                                             \
+                si->OffsX = PrepPoint::Pixel( static_cast<int64>( si->OffsX ) + ox );                                             \
+                si->OffsY = PrepPoint::Pixel( static_cast<int64>( si->OffsY ) + oy );                                             \
             }                                                                \
         } while( 0 )
 // ////////////////////////////////////////////////////////////////////////

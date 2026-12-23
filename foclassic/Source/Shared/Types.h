@@ -10,7 +10,7 @@
 #include <map>
 #include <set>
 #include <string>
-#include <strstream>
+#include <sstream>
 #include <vector>
 
 #include "PlatformSpecific.h"

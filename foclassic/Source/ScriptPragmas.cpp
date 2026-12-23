@@ -56,10 +56,7 @@ namespace Script
         // Register global function and vars
         static map<string, void*> alreadyLoadedDll;
         string                    dll_name_str = dll_name_;
-        # ifdef FO_WINDOWS
-        for( uint i = 0, j = dll_name_str.length(); i < j; i++ )
-            tolower( dll_name_str[i] );
-        # endif
+
         auto it = alreadyLoadedDll.find( dll_name_str );
         if( it != alreadyLoadedDll.end() )
             return (*it).second;
@@ -170,7 +167,7 @@ public:
         asIScriptEngine* engine = Script::GetEngine();
         string           type, decl, value;
         char             ch = 0;
-        istrstream       str( text.c_str() );
+        istringstream       str( text.c_str() );
         str >> type >> decl >> ch >> value;
 
         if( decl == "" )
@@ -232,7 +229,7 @@ public:
 class CrDataPragma
 {
 private:
-    uint8       appType;
+    int         appType;
     set<string> parametersAlready;
     uint        parametersIndex;
 
@@ -252,7 +249,7 @@ public:
         asIScriptEngine* engine = Script::GetEngine();
         string           name;
         uint             min, max;
-        istrstream       str( text );
+        istringstream       str( text );
         str >> name >> min >> max;
         if( str.fail() ) return false;
         if( min > max || max >= MAX_PARAMS ) return false;
@@ -287,7 +284,7 @@ public:
         asIScriptEngine* engine = Script::GetEngine();
         string           name;
         uint             min, max;
-        istrstream       str( text );
+        istringstream       str( text );
         str >> name >> min >> max;
         if( str.fail() ) return false;
         if( min > max || max >= MAX_PARAMS ) return false;
@@ -327,7 +324,7 @@ public:
     {
         asIScriptEngine* engine = Script::GetEngine();
         string           func_name, dll_name, func_dll_name;
-        istrstream       str( text.c_str() );
+        istringstream       str( text.c_str() );
         while( true )
         {
             string s;
@@ -409,7 +406,7 @@ public:
         asIScriptEngine* engine = Script::GetEngine();
         string           s, type_name, field_name, class_name;
         int              offset = 0;
-        istrstream       str( text.c_str() );
+        istringstream       str( text.c_str() );
 
         str >> s;
         type_name += s + " ";

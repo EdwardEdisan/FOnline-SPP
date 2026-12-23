@@ -178,7 +178,7 @@ public:
     bool        IsAim()  { return GetAim() > 0; }
     void        SetAim( uint8 hit_location );
     uint        GetUseApCost( Item* item, uint8 rate );
-    ProtoItem*  GetUnarmedItem( uint8 tree, uint8 priority );
+    ProtoItem*  GetUnarmedItem( int tree, int priority );
     ProtoItem*  GetProtoMain() { return ItemSlotMain->Proto; }
     ProtoItem*  GetProtoExt()  { return ItemSlotExt->Proto; }
     ProtoItem*  GetProtoArm()  { return ItemSlotArmor->Proto; }

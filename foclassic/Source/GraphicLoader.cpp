@@ -56,7 +56,7 @@ FrameVec GraphicLoader::loadedModels;
 PCharVec GraphicLoader::loadedAnimationsFNames;
 PtrVec   GraphicLoader::loadedAnimations;
 
-Frame* GraphicLoader::LoadModel( Device_ device, const char* fname )
+Frame* GraphicLoader::LoadModel( Device_ device [[maybe_unused]], const char* fname )
 {
     // Load Assimp dynamic library
     static bool binded = false;
@@ -624,8 +624,8 @@ Frame* GraphicLoader::FillNode( aiScene* scene, aiNode* node )
 
         // Faces
         ms.FacesCount = aimesh->mNumFaces;
-        ms.Indicies.resize( ms.FacesCount * 3 );
-        for( uint i = 0; i < aimesh->mNumFaces; i++ )
+        ms.Indicies.resize( static_cast<size_t>( ms.FacesCount ) * 3 );
+        for( size_t i = 0; i < aimesh->mNumFaces; i++ )
         {
             aiFace& face = aimesh->mFaces[i];
             ms.Indicies[i * 3 + 0] = face.mIndices[0];
@@ -727,7 +727,7 @@ void GraphicLoader::FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, a
         GL( glBufferData( GL_ARRAY_BUFFER, mesh.Vertices.size() * sizeof(Vertex3D), &mesh.Vertices[0], GL_STATIC_DRAW ) );
         GL( glGenBuffers( 1, &mesh.IBO ) );
         GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, mesh.IBO ) );
-        GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, mesh.Indicies.size() * sizeof(short), &mesh.Indicies[0], GL_STATIC_DRAW ) );
+        GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, mesh.Indicies.size() * sizeof(uint), mesh.Indicies.data(), GL_STATIC_DRAW ) );
         mesh.VAO = 0;
         if( GLEW_ARB_vertex_array_object && (GLEW_ARB_framebuffer_object || GLEW_EXT_framebuffer_object) )
         {
@@ -864,7 +864,7 @@ bool GraphicLoader::IsExtensionSupported( const char* ext )
 /************************************************************************/
 TextureVec GraphicLoader::loadedTextures;
 
-Texture* GraphicLoader::LoadTexture( Device_ device, const char* texture_name, const char* model_path )
+Texture* GraphicLoader::LoadTexture( Device_ device [[maybe_unused]], const char* texture_name, const char* model_path )
 {
     if( !texture_name || !texture_name[0] )
         return NULL;
@@ -959,7 +959,7 @@ Texture* GraphicLoader::LoadTexture( Device_ device, const char* texture_name, c
     return loadedTextures.back();
 }
 
-void GraphicLoader::FreeTexture( Texture* texture )
+void GraphicLoader::FreeTexture( Texture* texture [[maybe_unused]] )
 {
     #ifdef FO_D3D
     if( texture )
@@ -1022,7 +1022,7 @@ public:
 
 EffectVec GraphicLoader::loadedEffects;
 
-Effect* GraphicLoader::LoadEffect( Device_ device, const char* effect_name, bool use_in_2d, const char* defines /* = NULL */, const char* model_path /* = NULL */, EffectDefault* defaults /* = NULL */, uint defaults_count /* = 0 */ )
+Effect* GraphicLoader::LoadEffect( Device_ device [[maybe_unused]], const char* effect_name, bool use_in_2d, const char* defines /* = NULL */, const char* model_path /* = NULL */, EffectDefault* defaults /* = NULL */, uint defaults_count /* = 0 */ )
 {
     // Erase extension
     char fname[MAX_FOPATH];

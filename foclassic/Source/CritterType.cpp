@@ -115,7 +115,7 @@ int CritType::GetWalkFrmCnt( uint cr_type, uint step )
     return cr_type < MAX_CRIT_TYPES && CrTypes[cr_type].Enabled && step < 4 ? MoveWalk[cr_type][step] : 0;
 }
 
-int CritType::GetRunFrmCnt( uint cr_type, uint step )
+int CritType::GetRunFrmCnt( uint cr_type [[maybe_unused]], uint step [[maybe_unused]] )
 {
     return 0;
 /*
@@ -146,7 +146,7 @@ bool CritType::InitFromFile( FOMsg* fill_msg )
 
     char   line[2048];
     string svalue;
-    int    number;
+    int    number = -1;
     int    errors = 0;
     int    success = 0;
     bool   prev_fail = false;
@@ -159,7 +159,7 @@ bool CritType::InitFromFile( FOMsg* fill_msg )
             errors++;
         }
 
-        istrstream str( line );
+        istringstream str( line );
 
         str >> svalue;
         if( svalue != "@" )
@@ -355,8 +355,8 @@ bool CritType::InitFromMsg( FOMsg* msg )
         }
         sound_name[Str::Length( sound_name ) - 1] = 0;
 
-        for( int i = 1; i <= 25; i++ )
-            ct.Anim1[i] = anims[i] != 0;
+        for( int fieldIndex = 1; fieldIndex <= 25; fieldIndex++ )
+            ct.Anim1[fieldIndex] = anims[fieldIndex] != 0;
         ct.CanWalk = canDo[0] != 0;
         ct.CanRun = canDo[1] != 0;
         ct.CanAim = canDo[2] != 0;

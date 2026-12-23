@@ -75,7 +75,7 @@ bool ConstantsManager::AddCollection( int collection, const char* fname, int pat
         }
         else
         {
-            istrstream str( line );
+            istringstream str( line );
 
             if( !revert )
             {

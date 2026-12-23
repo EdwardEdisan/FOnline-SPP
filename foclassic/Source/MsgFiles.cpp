@@ -300,7 +300,7 @@ int FOMsg::LoadMsgStream( CharVec& stream )
 }
 #endif
 
-int FOMsg::LoadMsgFile( const char* fname, int path_type )
+int FOMsg::LoadMsgFile( const char* fname, int path_type [[maybe_unused]] )
 {
     Clear();
 
@@ -391,7 +391,7 @@ int FOMsg::LoadMsgFileBuf( char* data, uint data_len )
     return GetSize();
 }
 
-int FOMsg::SaveMsgFile( const char* fname, int path_type )
+int FOMsg::SaveMsgFile( const char* fname, int path_type [[maybe_unused]] )
 {
     #ifndef FOCLASSIC_CLIENT
     FileManager fm;

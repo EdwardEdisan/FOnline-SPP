@@ -33,8 +33,8 @@ void Keyb::InitKeyb()
 {
     // User keys mapping
     for( uint i = 0; i < 0x100; i++ )
-        KeysMapUser[i] = i;
-    istrstream str( GameOpt.KeyboardRemap.c_str() );
+        KeysMapUser[i] = static_cast<uint8>( i );
+    istringstream str( GameOpt.KeyboardRemap.c_str() );
     while( !str.eof() )
     {
         int from, to;
@@ -43,7 +43,7 @@ void Keyb::InitKeyb()
             break;
         from &= 0xFF;
         to &= 0xFF;
-        KeysMapUser[from] = to;
+        KeysMapUser[from] = static_cast<uint8>( to );
     }
 }
 
@@ -248,8 +248,10 @@ bool Keyb::IsInvalidChar( const char* str, uint flags )
     return !SprMngr.HaveLetter( -1, str );
 }
 
-uint8 Keyb::MapKey( uint16 code )
+uint8 Keyb::MapKey( int code )
 {
+    if( code < 0 || code > UINT16_MAX )
+        return 0;
     return KeysMapUser[KeysMap[code]];
 }
 

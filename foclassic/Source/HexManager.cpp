@@ -94,7 +94,8 @@ void Field::ProcessCache()
         {
             IsWall = true;
             IsWallTransp = item->IsLightThru();
-            Corner = item->Proto->Corner;
+            const int corner = item->Proto->Corner;
+            Corner = static_cast<uint8>( corner >= CORNER_NORTH_SOUTH && corner <= CORNER_EAST_WEST ? corner : CORNER_NORTH_SOUTH );
             if( pid == SP_SCEN_IBLOCK )
                 IsWallSAI = true;
         }
@@ -296,7 +297,7 @@ void HexManager::ReplaceItemBlocks( uint16 hx, uint16 hy, ProtoItem* proto_item 
     if( !proto_item )
         return;
 
-    bool raked = FLAG( proto_item->Flags, ITEM_FLAG_SHOOT_THRU );
+
     FOREACH_PROTO_ITEM_LINES( proto_item->BlockLines, hx, hy, GetMaxHexX(), GetMaxHexY(),
                               GetField( hx, hy ).ProcessCache();
                               );
@@ -365,7 +366,7 @@ bool HexManager::AddItem( uint id, uint16 pid, uint16 hx, uint16 hy, bool is_add
 			if (item->IsTrap()) {
 				CritterCl* chosen = GetChosen();
 				if (chosen != NULL) {
-					if (item != NULL && &(item->Data) != NULL && item->Data.ScriptValues != NULL && chosen->Id == item->Data.ScriptValues[0]) {
+					if (item != NULL && &(item->Data) != NULL && item->Data.ScriptValues != NULL && chosen->Id == static_cast<uint>( item->Data.ScriptValues[0] )) {
 						item->SetSprite(&spr, true, true);
 					} else if (chosen->Params[PE_TRAPPER] > 0) {
 						item->SetSprite(&spr, true, false);
@@ -418,7 +419,7 @@ void HexManager::ChangeItem( uint id, const Item::ItemData& data )
 
     item->RefreshAlpha();
     item->SetSprite( NULL );   // Refresh
-    CritterCl* chosen = GetChosen();
+
     if( item->IsLight() || FLAG( old_data.Flags, ITEM_FLAG_LIGHT_THRU ) != FLAG( data.Flags, ITEM_FLAG_LIGHT_THRU ) )
         RebuildLight();
     GetField( item->GetHexX(), item->GetHexY() ).ProcessCache();
@@ -449,12 +450,12 @@ void HexManager::FinishItem( uint id, bool is_deleted )
 
 auto HexManager::DeleteItem( ItemHex* item, bool with_delete /* = true */ )->ItemHexVec::iterator
 {
-    uint16 pid = item->GetProtoId();
+
     uint16 hx = item->GetHexX();
     uint16 hy = item->GetHexY();
 
     if( item->IsBlocks() )
-        ReplaceItemBlocks( item->HexX, item->HexY, item->Proto );
+        ReplaceItemBlocks( hx, hy, item->Proto );
     if( item->SprDrawValid )
         item->SprDraw->Unvalidate();
 
@@ -717,8 +718,8 @@ void HexManager::ProcessRain()
                 }
                 else
                 {
-                    cur_drop->OffsX = Random( -10, 10 );
-                    cur_drop->OffsY = -100 - Random( 0, 100 );
+                    cur_drop->OffsX = static_cast<short>( Random( -10, 10 ) );
+                    cur_drop->OffsY = static_cast<short>( -100 - Random( 0, 100 ) );
                 }
             }
             else
@@ -772,8 +773,8 @@ void HexManager::SetCursorPos_Hex(uint16 hx, uint16 hy, bool show_steps, bool re
 		return;
 	}
 
-	int  cx = chosen->GetHexX();
-	int  cy = chosen->GetHexY();
+	const uint16 cx = chosen->GetHexX();
+	const uint16 cy = chosen->GetHexY();
 	uint mh = chosen->GetMultihex();
 
 	if ((cx == hx && cy == hy) || (f.IsNotPassed && (!mh || !CheckDist(cx, cy, hx, hy, mh))))
@@ -834,8 +835,8 @@ void HexManager::SetCursorPos( int x, int y, bool show_steps, bool refresh )
             return;
         }
 
-        int  cx = chosen->GetHexX();
-        int  cy = chosen->GetHexY();
+        const uint16 cx = chosen->GetHexX();
+        const uint16 cy = chosen->GetHexY();
         uint mh = chosen->GetMultihex();
 
         if( (cx == hx && cy == hy) || (f.IsNotPassed && (!mh || !CheckDist( cx, cy, hx, hy, mh ) ) ) )
@@ -1019,7 +1020,7 @@ void HexManager::RebuildMap( int rx, int ry )
                     Drop* new_drop = NULL;
                     if( GetField( rofx, rofy ).Roofs.empty() )
                     {
-                        new_drop = new Drop( picRainFall->GetCurSprId(), Random( -10, 10 ), -Random( 0, 200 ), 0 );
+                        new_drop = new Drop( picRainFall->GetCurSprId(), static_cast<short>( Random( -10, 10 ) ), static_cast<short>( -Random( 0, 200 ) ), 0 );
                         rainData.push_back( new_drop );
 
                         mainTree.AddSprite( DRAW_ORDER_RAIN, nx, ny, 0, f.ScrX + HEX_OX, f.ScrY + HEX_OY, 0, &new_drop->CurSprId,
@@ -1027,7 +1028,7 @@ void HexManager::RebuildMap( int rx, int ry )
                     }
                     else if( !roofSkip || roofSkip != GetField( rofx, rofy ).RoofNum )
                     {
-                        new_drop = new Drop( picRainFall->GetCurSprId(), Random( -10, 10 ), -100 - Random( 0, 100 ), -100 );
+                        new_drop = new Drop( picRainFall->GetCurSprId(), static_cast<short>( Random( -10, 10 ) ), static_cast<short>( -100 - Random( 0, 100 ) ), -100 );
                         rainData.push_back( new_drop );
 
                         roofRainTree.AddSprite( DRAW_ORDER_RAIN, nx, ny, 0, f.ScrX + HEX_OX, f.ScrY + HEX_OY, 0, &new_drop->CurSprId,
@@ -1041,11 +1042,11 @@ void HexManager::RebuildMap( int rx, int ry )
                         }
                         else
                         {
-                            new_drop->OffsX = Random( -10, 10 );
-                            new_drop->OffsY = -100 - Random( 0, 100 );
+                            new_drop->OffsX = static_cast<short>( Random( -10, 10 ) );
+                            new_drop->OffsY = static_cast<short>( -100 - Random( 0, 100 ) );
                         }
                         if( new_drop->OffsY < 0 )
-                            new_drop->OffsY = Random( new_drop->OffsY, 0 );
+                            new_drop->OffsY = static_cast<short>( Random( new_drop->OffsY, 0 ) );
                     }
                 }
             }
@@ -1100,7 +1101,7 @@ void HexManager::RebuildMap( int rx, int ry )
 						if (item->IsTrap()) {
 							CritterCl* chosen = GetChosen();
 							if (chosen != NULL) {
-								if (item != NULL && &(item->Data) != NULL && item->Data.ScriptValues != NULL && chosen->Id == item->Data.ScriptValues[0]) {
+								if (item != NULL && &(item->Data) != NULL && item->Data.ScriptValues != NULL && chosen->Id == static_cast<uint>( item->Data.ScriptValues[0] )) {
 									item->SetSprite(&spr, true, true);
 								} else if (chosen->Params[PE_TRAPPER] > 0) {
 									item->SetSprite(&spr, true, false);
@@ -1144,17 +1145,17 @@ void HexManager::RebuildMap( int rx, int ry )
             {
                 for( auto it = f.DeadCrits.begin(), end = f.DeadCrits.end(); it != end; ++it )
                 {
-                    CritterCl* cr = *it;
-                    if( !cr->Visible )
+                    CritterCl* member = *it;
+                    if( !member->Visible )
                         continue;
 
-                    Sprite& spr = mainTree.AddSprite( DRAW_ORDER_CRIT_AUTO( cr ), nx, ny, 0,
-                                                      f.ScrX + HEX_OX, f.ScrY + HEX_OY, 0, &cr->SprId, &cr->SprOx, &cr->SprOy,
-                                                      &cr->Alpha, &cr->DrawEffect, &cr->SprDrawValid );
+                    Sprite& spr = mainTree.AddSprite( DRAW_ORDER_CRIT_AUTO( member ), nx, ny, 0,
+                                                      f.ScrX + HEX_OX, f.ScrY + HEX_OY, 0, &member->SprId, &member->SprOx, &member->SprOy,
+                                                      &member->Alpha, &member->DrawEffect, &member->SprDrawValid );
                     spr.SetLight( hexLight, maxHexX, maxHexY );
-                    cr->SprDraw = &spr;
+                    member->SprDraw = &spr;
 
-                    cr->SetSprRect();
+                    member->SetSprRect();
                 }
             }
         }
@@ -1209,7 +1210,7 @@ int LightProcentR = 0;
 int LightProcentG = 0;
 int LightProcentB = 0;
 
-void HexManager::MarkLight( uint16 hx, uint16 hy, uint inten )
+void HexManager::MarkLight( int hx, int hy, uint inten )
 {
     int    light = inten * MAX_LIGHT_HEX / MAX_LIGHT_VALUE * LightCapacity / 100;
     int    lr = light * LightProcentR / 100;
@@ -1217,14 +1218,14 @@ void HexManager::MarkLight( uint16 hx, uint16 hy, uint inten )
     int    lb = light * LightProcentB / 100;
     uint8* p = GetLightHex( hx, hy );
     if( lr > *p )
-        *p = lr;
+        *p = static_cast<uint8>( lr > UINT8_MAX ? UINT8_MAX : lr );
     if( lg > *(p + 1) )
-        *(p + 1) = lg;
+        *(p + 1) = static_cast<uint8>( lg > UINT8_MAX ? UINT8_MAX : lg );
     if( lb > *(p + 2) )
-        *(p + 2) = lb;
+        *(p + 2) = static_cast<uint8>( lb > UINT8_MAX ? UINT8_MAX : lb );
 }
 
-void HexManager::MarkLightEndNeighbor( uint16 hx, uint16 hy, bool north_south, uint inten )
+void HexManager::MarkLightEndNeighbor( int hx, int hy, bool north_south, uint inten )
 {
     Field& f = GetField( hx, hy );
     if( f.IsWall )
@@ -1250,16 +1251,16 @@ void HexManager::MarkLightEndNeighbor( uint16 hx, uint16 hy, bool north_south, u
             if( lb_self > lb_full )
                 lb_self = lb_full;
             if( lr_self > *p )
-                *p = lr_self;
+                *p = static_cast<uint8>( lr_self > UINT8_MAX ? UINT8_MAX : lr_self );
             if( lg_self > *(p + 1) )
-                *(p + 1) = lg_self;
+                *(p + 1) = static_cast<uint8>( lg_self > UINT8_MAX ? UINT8_MAX : lg_self );
             if( lb_self > *(p + 2) )
-                *(p + 2) = lb_self;
+                *(p + 2) = static_cast<uint8>( lb_self > UINT8_MAX ? UINT8_MAX : lb_self );
         }
     }
 }
 
-void HexManager::MarkLightEnd( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, uint inten )
+void HexManager::MarkLightEnd( int from_hx, int from_hy, int to_hx, int to_hy, uint inten )
 {
     bool   is_wall = false;
     bool   north_south = false;
@@ -1307,7 +1308,7 @@ void HexManager::MarkLightEnd( uint16 from_hx, uint16 from_hy, uint16 to_hx, uin
     }
 }
 
-void HexManager::MarkLightStep( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, uint inten )
+void HexManager::MarkLightStep( int from_hx, int from_hy, int to_hx, int to_hy, uint inten )
 {
     Field& f = GetField( to_hx, to_hy );
     if( f.IsWallTransp )
@@ -1323,7 +1324,7 @@ void HexManager::MarkLightStep( uint16 from_hx, uint16 from_hy, uint16 to_hx, ui
     }
 }
 
-void HexManager::TraceLight( uint16 from_hx, uint16 from_hy, uint16& hx, uint16& hy, int dist, uint inten )
+void HexManager::TraceLight( int from_hx, int from_hy, int& hx, int& hy, int dist, uint inten )
 {
     float base_sx, base_sy;
     GetStepsXY( base_sx, base_sy, from_hx, from_hy, hx, hy );
@@ -1335,8 +1336,6 @@ void HexManager::TraceLight( uint16 from_hx, uint16 from_hy, uint16& hx, uint16&
     int   cury1i = from_hy;
     int   old_curx1i = curx1i;
     int   old_cury1i = cury1i;
-    bool  right_barr = false;
-    bool  left_barr = false;
     uint  inten_sub = inten / dist;
 
     for( ; ;)
@@ -1476,16 +1475,16 @@ void HexManager::ParseLightTriangleFan( LightSource& ls )
     PointVec& points = lightPoints[lightPointsCount - 1];
     points.clear();
     points.reserve( 3 + dist * DIRS_COUNT );
-    points.push_back( PrepPoint( base_x, base_y, color, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );   // Center of light
+    points.push_back( PrepPoint( PrepPoint::Pixel( base_x ), PrepPoint::Pixel( base_y ), color, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );   // Center of light
     color = COLOR_ARGB( 0, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF );
 
     int    hx_far = hx, hy_far = hy;
     bool   seek_start = true;
-    uint16 last_hx = -1, last_hy = -1;
+    int    last_hx = -1, last_hy = -1;
 
     for( int i = 0, ii = (GameOpt.MapHexagonal ? 6 : 4); i < ii; i++ )
     {
-        int dir = (GameOpt.MapHexagonal ? (i + 2) % 6 : ( (i + 1) * 2 ) % 8);
+        const auto dir = static_cast<uint8>( GameOpt.MapHexagonal ? (i + 2) % 6 : ( (i + 1) * 2 ) % 8 );
 
         for( int j = 0, jj = (GameOpt.MapHexagonal ? dist : dist * 2); j < jj; j++ )
         {
@@ -1503,8 +1502,8 @@ void HexManager::ParseLightTriangleFan( LightSource& ls )
                 MoveHexByDirUnsafe( hx_far, hy_far, dir );
             }
 
-            uint16 hx_ = CLAMP( hx_far, 0, maxHexX - 1 );
-            uint16 hy_ = CLAMP( hy_far, 0, maxHexY - 1 );
+            int hx_ = CLAMP( hx_far, 0, maxHexX - 1 );
+            int hy_ = CLAMP( hy_far, 0, maxHexY - 1 );
             if( j >= 0 && FLAG( ls.Flags, LIGHT_DISABLE_DIR( i ) ) )
             {
                 hx_ = hx;
@@ -1517,7 +1516,7 @@ void HexManager::ParseLightTriangleFan( LightSource& ls )
 
             if( hx_ != last_hx || hy_ != last_hy )
             {
-                if( (int)hx_ != hx_far || (int)hy_ != hy_far )
+                if( hx_ != hx_far || hy_ != hy_far )
                 {
                     int a = alpha - DistGame( hx, hy, hx_, hy_ ) * alpha / dist;
                     a = CLAMP( a, 0, alpha );
@@ -1527,7 +1526,7 @@ void HexManager::ParseLightTriangleFan( LightSource& ls )
                     color = COLOR_ARGB( 0, (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF );
                 int x, y;
                 GetHexInterval( hx, hy, hx_, hy_, x, y );
-                points.push_back( PrepPoint( base_x + x, base_y + y, color, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
+                points.push_back( PrepPoint( PrepPoint::Pixel( base_x + x ), PrepPoint::Pixel( base_y + y ), color, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
                 last_hx = hx_;
                 last_hy = hy_;
             }
@@ -1547,9 +1546,9 @@ void HexManager::ParseLightTriangleFan( LightSource& ls )
             float y = (float)(dist_comp ? next.PointY - cur.PointY : cur.PointY - next.PointY);
             ChangeStepsXY( x, y, dist_comp ? -2.5f : 2.5f );
             if( dist_comp )
-                lightSoftPoints.push_back( PrepPoint( cur.PointX + int(x), cur.PointY + int(y), cur.PointColor, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
+                lightSoftPoints.push_back( PrepPoint( PrepPoint::Pixel( cur.PointX + int(x) ), PrepPoint::Pixel( cur.PointY + int(y) ), cur.PointColor, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
             else
-                lightSoftPoints.push_back( PrepPoint( next.PointX + int(x), next.PointY + int(y), next.PointColor, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
+                lightSoftPoints.push_back( PrepPoint( PrepPoint::Pixel( next.PointX + int(x) ), PrepPoint::Pixel( next.PointY + int(y) ), next.PointColor, (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
         }
     }
 }
@@ -1631,7 +1630,7 @@ void HexManager::CollectLightSources()
 				rocketLightDistanceBehind = 0;
 			if (rocketLightDistanceBehind > 0) {
 				int hexX = item->HexX, hexY = item->HexY;
-				for (uint i = 0; i < rocketLightDistanceBehind; i++) {
+				for (int i = 0; i < rocketLightDistanceBehind; i++) {
 					MoveHexByDirUnsafe(hexX, hexY, (item->Data.Dir + 3) % 6);
 				}
 				if (hexX < 0)
@@ -2211,7 +2210,7 @@ bool HexManager::Scroll()
         static uint last_tick = tick;
         if( tick - last_tick < GameOpt.ScrollDelay / 2 )
             return false;
-        float time_k = (float)(tick - last_tick) / (float)GameOpt.ScrollDelay;
+
         last_tick = tick;
     }
 
@@ -2369,8 +2368,8 @@ bool HexManager::Scroll()
 
         if( GameOpt.ScrollCheck )
         {
-            int old_ox = GameOpt.ScrOx;
-            int old_oy = GameOpt.ScrOy;
+
+
             if( GameOpt.ScrOx > 0 && ScrollCheck( 1, 0 ) )
                 GameOpt.ScrOx = 0;
             else if( GameOpt.ScrOx < 0 && ScrollCheck( -1, 0 ) )
@@ -2391,6 +2390,8 @@ bool HexManager::Scroll()
 
 bool HexManager::ScrollCheckPos( int(&positions)[4], int dir1, int dir2 )
 {
+    if( dir1 < 0 || dir1 >= DIRS_COUNT || dir2 >= DIRS_COUNT )
+        return true;
     int max_pos = wVisible * hVisible;
     for( int i = 0; i < 4; i++ )
     {
@@ -2398,17 +2399,18 @@ bool HexManager::ScrollCheckPos( int(&positions)[4], int dir1, int dir2 )
         if( pos < 0 || pos >= max_pos )
             return true;
 
-        uint16 hx = viewField[pos].HexX;
-        uint16 hy = viewField[pos].HexY;
-        if( hx >= maxHexX || hy >= maxHexY )
+        const auto& cell = viewField[pos];
+        if( cell.HexX < 0 || cell.HexY < 0 || cell.HexX >= maxHexX || cell.HexY >= maxHexY )
             return true;
+        auto hx = static_cast<uint16>( cell.HexX );
+        auto hy = static_cast<uint16>( cell.HexY );
 
-        MoveHexByDir( hx, hy, dir1, maxHexX, maxHexY );
+        MoveHexByDir( hx, hy, static_cast<uint8>( dir1 ), maxHexX, maxHexY );
         if( GetField( hx, hy ).ScrollBlock )
             return true;
         if( dir2 >= 0 )
         {
-            MoveHexByDir( hx, hy, dir2, maxHexX, maxHexY );
+            MoveHexByDir( hx, hy, static_cast<uint8>( dir2 ), maxHexX, maxHexY );
             if( GetField( hx, hy ).ScrollBlock )
                 return true;
         }
@@ -2681,10 +2683,12 @@ void HexManager::SetCrittersContour( int contour )
     }
 }
 
-bool HexManager::TransitCritter( CritterCl* cr, int hx, int hy, bool animate, bool force )
+bool HexManager::TransitCritter( CritterCl* cr, int x, int y, bool animate, bool force )
 {
-    if( !IsMapLoaded() || hx < 0 || hx >= maxHexX || hy < 0 || hy >= maxHexY )
+    if( !IsMapLoaded() || x < 0 || x >= maxHexX || y < 0 || y >= maxHexY )
         return false;
+    const auto hx = static_cast<uint16>( x );
+    const auto hy = static_cast<uint16>( y );
     if( cr->GetHexX() == hx && cr->GetHexY() == hy )
         return true;
 
@@ -2731,17 +2735,17 @@ bool HexManager::TransitCritter( CritterCl* cr, int hx, int hy, bool animate, bo
         {
             uint16 hx_ = hx;
             uint16 hy_ = hy;
-            MoveHexByDir( hx_, hy_, ReverseDir( dir ), maxHexX, maxHexY );
+            MoveHexByDir( hx_, hy_, static_cast<uint8>( ReverseDir( dir ) ), maxHexX, maxHexY );
             int    ox, oy;
             GetHexInterval( hx_, hy_, old_hx, old_hy, ox, oy );
-            cr->AddOffsExt( ox, oy );
+            cr->AddOffsExt( PrepPoint::Pixel( ox ), PrepPoint::Pixel( oy ) );
         }
     }
     else
     {
         int ox, oy;
         GetHexInterval( hx, hy, old_hx, old_hy, ox, oy );
-        cr->AddOffsExt( ox, oy );
+        cr->AddOffsExt( PrepPoint::Pixel( ox ), PrepPoint::Pixel( oy ) );
     }
 
     SetCrit( cr );
@@ -2810,8 +2814,8 @@ bool HexManager::GetHexPixel( int x, int y, uint16& hx, uint16& hy )
 
                 if( hx_ >= 0 && hy_ >= 0 && hx_ < maxHexX && hy_ < maxHexY )
                 {
-                    hx = hx_;
-                    hy = hy_;
+                    hx = static_cast<uint16>( hx_ );
+                    hy = static_cast<uint16>( hy_ );
                     return true;
                 }
             }
@@ -3052,7 +3056,7 @@ bool HexManager::FindPath( CritterCl* cr, uint16 start_x, uint16 start_y, uint16
                     // Base hex
                     int nx_ = nx, ny_ = ny;
                     for( uint k = 0; k < mh; k++ )
-                        MoveHexByDirUnsafe( nx_, ny_, j );
+                        MoveHexByDirUnsafe( nx_, ny_, static_cast<uint8>( j ) );
                     if( nx_ < 0 || ny_ < 0 || nx_ >= maxHexX || ny_ >= maxHexY )
                         continue;
                     if( GetField( nx_, ny_ ).IsNotPassed )
@@ -3068,8 +3072,9 @@ bool HexManager::FindPath( CritterCl* cr, uint16 start_x, uint16 start_y, uint16
                     int nx__ = nx_, ny__ = ny_;
                     for( uint k = 0; k < steps_count && !not_passed; k++ )
                     {
-                        MoveHexByDirUnsafe( nx__, ny__, dir_ );
-                        not_passed = GetField( nx__, ny__ ).IsNotPassed;
+                        MoveHexByDirUnsafe( nx__, ny__, static_cast<uint8>( dir_ ) );
+                        not_passed = nx__ < 0 || ny__ < 0 || nx__ >= maxHexX || ny__ >= maxHexY ||
+                                     GetField( nx__, ny__ ).IsNotPassed;
                     }
                     if( not_passed )
                         continue;
@@ -3081,20 +3086,23 @@ bool HexManager::FindPath( CritterCl* cr, uint16 start_x, uint16 start_y, uint16
                     nx__ = nx_, ny__ = ny_;
                     for( uint k = 0; k < steps_count && !not_passed; k++ )
                     {
-                        MoveHexByDirUnsafe( nx__, ny__, dir_ );
-                        not_passed = GetField( nx__, ny__ ).IsNotPassed;
+                        MoveHexByDirUnsafe( nx__, ny__, static_cast<uint8>( dir_ ) );
+                        not_passed = nx__ < 0 || ny__ < 0 || nx__ >= maxHexX || ny__ >= maxHexY ||
+                                     GetField( nx__, ny__ ).IsNotPassed;
                     }
                     if( not_passed )
                         continue;
                 }
 
                 GRID( nx, ny ) = numindex;
-                coords.push_back( PAIR( nx, ny ) );
+                coords.emplace_back( static_cast<uint16>( nx ), static_cast<uint16>( ny ) );
 
-                if( cut >= 0 && CheckDist( nx, ny, end_x, end_y, cut ) )
+                const auto next_x = static_cast<uint16>( nx );
+                const auto next_y = static_cast<uint16>( ny );
+                if( cut >= 0 && CheckDist( next_x, next_y, end_x, end_y, cut ) )
                 {
-                    end_x = nx;
-                    end_y = ny;
+                    end_x = next_x;
+                    end_y = next_y;
                     return true;
                 }
 
@@ -3514,20 +3522,17 @@ bool HexManager::TraceBullet( uint16 hx, uint16 hy, uint16 tx, uint16 ty, uint d
     uint16     cy = hy;
     uint16     old_cx = cx;
     uint16     old_cy = cy;
-    uint8      dir;
-
     LineTracer line_tracer( hx, hy, tx, ty, maxHexX, maxHexY, angle, !GameOpt.MapHexagonal );
 
     for( uint i = 0; i < dist; i++ )
     {
         if( GameOpt.MapHexagonal )
         {
-            dir = line_tracer.GetNextHex( cx, cy );
+            line_tracer.GetNextHex( cx, cy );
         }
         else
         {
             line_tracer.GetNextSquare( cx, cy );
-            dir = GetNearDir( old_cx, old_cy, cx, cy );
         }
 
         if( IsShowTrack() )
@@ -3579,9 +3584,11 @@ void HexManager::FindSetCenter( int cx, int cy )
     #ifdef FOCLASSIC_CLIENT
     int    iw = VIEW_WIDTH / 2 + 2;
     int    ih = VIEW_HEIGHT / 2 + 2;
-    uint16 hx = cx;
-    uint16 hy = cy;
-    int    dirs[2];
+    if( cx < 0 || cy < 0 || cx >= maxHexX || cy >= maxHexY )
+        return;
+    auto hx = static_cast<uint16>( cx );
+    auto hy = static_cast<uint16>( cy );
+    int dirs[2];
 
     // Up
     if( GameOpt.MapHexagonal )
@@ -3646,7 +3653,7 @@ void HexManager::FindSetCenterDir( uint16& hx, uint16& hy, int dirs[2], int step
     int    i;
     for( i = 0; i < steps; i++ )
     {
-        if( !MoveHexByDir( sx, sy, dirs[i % dirs_count], maxHexX, maxHexY ) )
+        if( !MoveHexByDir( sx, sy, static_cast<uint8>( dirs[i % dirs_count] ), maxHexX, maxHexY ) )
             break;
 
         GetHexTrack( sx, sy ) = 1;
@@ -3656,7 +3663,7 @@ void HexManager::FindSetCenterDir( uint16& hx, uint16& hy, int dirs[2], int step
     }
 
     for( ; i < steps; i++ )
-        MoveHexByDir( hx, hy, ReverseDir( dirs[i % dirs_count] ), maxHexX, maxHexY );
+        MoveHexByDir( hx, hy, static_cast<uint8>( ReverseDir( dirs[i % dirs_count] ) ), maxHexX, maxHexY );
 }
 
 bool HexManager::LoadMap( uint16 map_pid )
@@ -3855,14 +3862,14 @@ bool HexManager::LoadMap( uint16 map_pid )
     }
 
     // Scroll blocks borders
-    for( int hx = 0; hx < maxHexX; hx++ )
+    for( uint16 hx = 0; hx < maxHexX; hx++ )
     {
-        for( int hy = 0; hy < maxHexY; hy++ )
+        for( uint16 hy = 0; hy < maxHexY; hy++ )
         {
             Field& f = GetField( hx, hy );
             if( f.ScrollBlock )
             {
-                for( int i = 0; i < 6; i++ )
+                for( uint8 i = 0; i < 6; i++ )
                 {
                     uint16 hx_ = hx, hy_ = hy;
                     MoveHexByDir( hx_, hy_, i, maxHexX, maxHexY );
@@ -4415,7 +4422,7 @@ void HexManager::ParseSelTiles()
     if( !CurProtoMap )
         return;
 
-    bool borders_changed = false;
+
     for( int hx = 0; hx < maxHexX; hx++ )
     {
         for( int hy = 0; hy < maxHexY; hy++ )
@@ -4550,7 +4557,7 @@ void HexManager::GetHexesRect( const Rect& rect, UShortPairVec& hexes )
             for( int i = 0; i <= adx; i++ )
             {
                 if( hx >= 0 && hy >= 0 && hx < maxHexX && hy < maxHexY )
-                    hexes.push_back( PAIR( hx, hy ) );
+                    hexes.emplace_back( static_cast<uint16>( hx ), static_cast<uint16>( hy ) );
 
                 if( dx >= 0 )
                 {
@@ -4624,7 +4631,7 @@ void HexManager::GetHexesRect( const Rect& rect, UShortPairVec& hexes )
             for( int j = (i & 1) ? 1 : 0; j < hw; j += 2 )
             {
                 if( hx >= 0 && hy >= 0 && hx < maxHexX && hy < maxHexY )
-                    hexes.push_back( PAIR( hx, hy ) );
+                    hexes.emplace_back( static_cast<uint16>( hx ), static_cast<uint16>( hy ) );
 
                 if( rw > 0 )
                     hx--, hy++;

@@ -35,7 +35,7 @@ Run-Server.bat
 
 ## Діагностика пам’яті x64
 
-У Visual Studio Installer увімкни компонент C++ AddressSanitizer. Профіль ASan використовує RelWithDebInfo та підвищує рівень попереджень до /W4 для коду проєкту. У cmd.exe виконуй команди послідовно з кореня репозиторію.
+У Visual Studio Installer увімкни компонент C++ AddressSanitizer. Профіль ASan використовує RelWithDebInfo. У cmd.exe виконуй команди послідовно з кореня репозиторію.
 
 ```bat
 set ASAN_OPTIONS=log_path=asan:halt_on_error=1
@@ -66,6 +66,29 @@ cmake "-DLOG=build/x64-asan/server-test/FOnlineServer.log" -P tests/MeasureServe
 ```
 
 Зведення показує початкове, кінцеве й найбільше виміряне значення та зміну в байтах для приватної пам’яті й робочого набору процесу. Воно охоплює лише ігровий цикл. Зростання цих показників саме по собі не доводить витоку.
+
+### Попередження MSVC
+
+Усі профілі використовують `/W4` для Shared, ScriptBindDummy, ASCompiler, Server, ClientGL і MapperGL. У x64 Native Tools Command Prompt після конфігурації Release запиши журнал і сформуй звіти за кодами та файлами.
+
+```bat
+cmake --build --preset release-x64 --target x64-tools > build/warnings.log 2>&1
+cmake "-DLOG=build/warnings.log" -P tests/MeasureEngineWarnings.cmake
+cmake "-DLOG=build/warnings.log" -DBY_FILE=ON -P tests/MeasureEngineWarnings.cmake
+```
+
+Звіт охоплює файли безпосередньо в `foclassic/Source` і `foclassic/Source/Shared`. Він рахує всі повідомлення та унікальні комбінації файлу, рядка й коду. Інкрементальна збірка показує лише повторно скомпільовані файли. Для повного звіту використовуй свіжий каталог збірки.
+
+### Повторне завантаження світу x64
+
+Після збірки Server і DLL у Release звільни порт 2244. Укажи шлях до наявного світу x64. Для перевірки обох режимів запису виконай послідовно
+
+```bat
+cmake "-DWORLD=runtime/x64/Server/save/world0001.fo" -P tests/CheckWorldX64.cmake
+cmake "-DWORLD=runtime/x64/Server/save/world0001.fo" -DDIRECT_SAVE=ON -P tests/CheckWorldX64.cmake
+```
+
+Кожен запуск працює з окремою копією світу в `build/x64/world-test-*`. Перший варіант використовує налаштування `WorldSaveManager` із шаблону сервера, другий вимикає відкладений запис у тестовій копії. Тест запускає сервер двічі й перевіряє, що після перезапуску завантажилося нове збереження. Вміст окремих ігрових об’єктів він не порівнює.
 
 ### Тривалий тест сервера Release та ASan
 

@@ -99,7 +99,7 @@ public:
     int           InitNetReason;
 
     bool InitNet();
-    bool FillSockAddr( sockaddr_in& saddr, const char* host, uint16 port );
+    bool FillSockAddr( sockaddr_in& saddr, const char* host, uint port );
     bool NetConnect();
     void ParseSocket();
     int  NetInput( bool unpack );
@@ -913,7 +913,7 @@ public:
         std::string Text;
         int         AnswerNum; // -1 prev page, -2 next page
 
-        Answer( uint page, Rect pos, std::string text, uint answer_num ) : Page( page ), Position( pos ), Text( text ), AnswerNum( answer_num ) {}
+        Answer( uint page, Rect pos, std::string text, int answer_num ) : Page( page ), Position( pos ), Text( text ), AnswerNum( answer_num ) {}
     };
     std::vector<Answer> DlgAllAnswers, DlgAnswers;
 
@@ -1150,11 +1150,11 @@ public:
     {
         uint   NameStrNum;
         uint   DescStrNum;
-        uint16 PictureId;
+        uint   PictureId;
         uint   DrawFlags;
         char   Addon[64];
 
-        SwitchElement( uint name, uint desc, uint16 pic, uint flags ) : NameStrNum( name ), DescStrNum( desc ), DrawFlags( flags ), PictureId( pic ) { memzero( Addon, sizeof(Addon) ); }
+        SwitchElement( uint name, uint desc, uint pic, uint flags ) : NameStrNum( name ), DescStrNum( desc ), DrawFlags( flags ), PictureId( pic ) { memzero( Addon, sizeof(Addon) ); }
         SwitchElement( const char* add, uint flags ) : NameStrNum( 0 ), DescStrNum( 0 ), PictureId( 0 ), DrawFlags( flags ) { memcpy( Addon, add, sizeof(Addon) ); }
     };
     typedef std::vector<SwitchElement> SwitchElementVec;

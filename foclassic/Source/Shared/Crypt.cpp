@@ -74,7 +74,7 @@ void CryptManager::TextXOR( char* data, uint len, char* xor_key, uint xor_len )
         if( k >= xor_len )
             k = 0;
 
-        cur_char = (data[i] - (i + 5) * (i * 5) ) ^ xor_key[k];
+        cur_char = static_cast<char>( (data[i] - (i + 5) * (i * 5) ) ^ xor_key[k] );
 
         #define TRUECHAR( a )                \
             ( ( (a) >= 32 && (a) <= 126 ) || \
@@ -109,9 +109,9 @@ char* ConvertUTF8ToCP1251( const char* str, uint8* buf, uint buf_len, bool to_lo
         uint length;
         uint ch = Str::DecodeUTF8( str, &length );
         if( ch >= 1072 && 1072 <= 1103 )
-            buf[i] = 224 + (ch - 1072);
+            buf[i] = static_cast<uint8>( 224 + (ch - 1072) );
         else if( ch >= 1040 && 1072 <= 1071 )
-            buf[i] = (to_lower ? 224 : 192) + (ch - 1040);
+            buf[i] = static_cast<uint8>( (to_lower ? 224 : 192) + (ch - 1040) );
         else if( ch == 1105 )
             buf[i] = 184;
         else if( ch == 1025 )
@@ -123,7 +123,7 @@ char* ConvertUTF8ToCP1251( const char* str, uint8* buf, uint buf_len, bool to_lo
         else if( length == 2 )
             buf[i] = *str ^ *(str + 1);
         else
-            buf[i] = (to_lower ? tolower( *str ) : *str);
+            buf[i] = static_cast<uint8>( (to_lower ? tolower( *str ) : *str) );
         if( !buf[i] )
             buf[i] = 0xAA;
         str += length;
@@ -302,7 +302,7 @@ bool CryptManager::CreateCacheTable( const char* cache_fname )
         return false;
 
     for( uint i = 0; i < sizeof(CacheTable); i++ )
-        ( (uint8*)&CacheTable[0] )[i] = Random( 0, 255 );
+        ( (uint8*)&CacheTable[0] )[i] = static_cast<uint8>( Random( 0, 255 ) );
     for( uint i = 0; i < MAX_CACHE_DESCRIPTORS; i++ )
     {
         CacheDescriptor& desc = CacheTable[i];

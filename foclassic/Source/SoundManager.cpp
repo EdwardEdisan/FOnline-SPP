@@ -177,13 +177,13 @@ bool SoundManager::ProcessSound( Sound* sound, uint8* output, uint outputSamples
             Streaming( sound );
 
         // Volume
-        int volume = (sound->IsMusic ? musicVolume : soundVolume);
+        const int volume = CLAMP( (sound->IsMusic ? musicVolume : soundVolume), 0, 100 );
         if( volume < 100 )
         {
             for( uint i = 0, j = outputSamples * sound->Channels; i < j; i++ )
             {
                 short& s = *( (short*)output + i );
-                s = (int)s * volume / 100;
+                s = static_cast<short>( s * volume / 100 );
             }
         }
 
@@ -264,9 +264,9 @@ Sound* SoundManager::Load( const char* fname, int path_type )
 
     struct PaStreamProcessor
     {
-        static int Process( const void* input, void* output,
-                            unsigned long frameCount, const PaStreamCallbackTimeInfo* timeInfo,
-                            PaStreamCallbackFlags statusFlags, void* userData )
+        static int Process( const void* input [[maybe_unused]], void* output,
+                            unsigned long frameCount, const PaStreamCallbackTimeInfo* timeInfo [[maybe_unused]],
+                            PaStreamCallbackFlags statusFlags [[maybe_unused]], void* userData )
         {
             if( SndMngr.ProcessSound( (Sound*)userData, (uint8*)output, frameCount ) )
                 return paContinue;
@@ -408,7 +408,7 @@ bool SoundManager::LoadACM( Sound* sound, const char* fname, int path_type )
     return true;
 }
 
-size_t Ogg_read_func( void* ptr, size_t size, size_t nmemb, void* datasource )
+size_t Ogg_read_func( void* ptr, size_t size, size_t nmemb [[maybe_unused]], void* datasource )
 {
     FileManager* fm = (FileManager*)datasource;
     return fm->CopyMem( ptr, (uint)size ) ? size : 0;
@@ -544,12 +544,12 @@ bool SoundManager::Streaming( Sound* sound )
     return true;
 }
 
-bool SoundManager::StreamingWAV( Sound* sound )
+bool SoundManager::StreamingWAV( Sound* sound [[maybe_unused]] )
 {
     return false;
 }
 
-bool SoundManager::StreamingACM( Sound* sound )
+bool SoundManager::StreamingACM( Sound* sound [[maybe_unused]] )
 {
     return false;
 }
@@ -649,7 +649,7 @@ bool SoundManager::PlaySoundType( uint8 sound_type, uint8 sound_type_ext, uint8 
     return PlaySound( (*it).second.c_str() );
 }
 
-bool SoundManager::PlayMusic( const char* fname, uint pos, uint repeat )
+bool SoundManager::PlayMusic( const char* fname, uint pos [[maybe_unused]], uint repeat )
 {
     if( !isActive || !GetMusicVolume() )
         return true;

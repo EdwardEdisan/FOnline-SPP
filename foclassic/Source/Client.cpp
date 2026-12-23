@@ -46,8 +46,8 @@ using namespace std;
         return;                                      \
     }
 
-void* zlib_alloc_( void* opaque, unsigned int items, unsigned int size ) { return calloc( items, size ); }
-void  zlib_free_( void* opaque, void* address )                          { free( address ); }
+void* zlib_alloc_( void* opaque [[maybe_unused]], unsigned int items, unsigned int size ) { return calloc( items, size ); }
+void  zlib_free_( void* opaque [[maybe_unused]], void* address )                          { free( address ); }
 
 FOClient::IfaceAnim::IfaceAnim( AnyFrames* frm, int res_type ) : Frames( frm ), Flags( 0 ), CurSpr( 0 ), LastTick( Timer::GameTick() ), ResType( res_type )
 {}
@@ -88,8 +88,8 @@ FOClient::FOClient() : Active( false )
     #endif
 
     UIDFail = false;
-    MoveLastHx = -1;
-    MoveLastHy = -1;
+    MoveLastHx = UINT16_MAX;
+    MoveLastHy = UINT16_MAX;
 
     #ifdef FO_D3D
     SaveLoadDraft = NULL;
@@ -387,7 +387,7 @@ bool FOClient::Init()
 
     // Language Packs
     string lang_name = ConfigFile->GetStr( SECTION_CLIENT, "Language", DEFAULT_LANGUAGE );
-    transform( lang_name.begin(), lang_name.end(), lang_name.begin(), ::tolower );
+    transform( lang_name.begin(), lang_name.end(), lang_name.begin(), []( unsigned char ch ) { return static_cast<char>( ::tolower( ch ) ); } );
     if( lang_name.length() != 4 )
         lang_name = DEFAULT_LANGUAGE;
 
@@ -680,16 +680,16 @@ void FOClient::LookBordersPrepare()
                     for( uint l = 0; l < dist; l++ )
                         MoveHexByDirUnsafe( hx, hy, GameOpt.MapHexagonal ? 0 : 7 );
                     seek_start = false;
-                    j = -1;
+                    j = UINT_MAX;
                 }
                 else
                 {
                     // Move to next hex
-                    MoveHexByDirUnsafe( hx, hy, dir );
+                    MoveHexByDirUnsafe( hx, hy, static_cast<uint8>( dir ) );
                 }
 
-                uint16 hx_ = CLAMP( hx, 0, maxhx - 1 );
-                uint16 hy_ = CLAMP( hy, 0, maxhy - 1 );
+                uint16 hx_ = static_cast<uint16>( CLAMP( hx, 0, maxhx - 1 ) );
+                uint16 hy_ = static_cast<uint16>( CLAMP( hy, 0, maxhy - 1 ) );
                 if( FLAG( GameOpt.LookChecks, LOOK_CHECK_DIR ) )
                 {
                     int dir_ = GetFarDir( base_hx, base_hy, hx_, hy_ );
@@ -722,8 +722,8 @@ void FOClient::LookBordersPrepare()
                 int x, y, x_, y_;
                 HexMngr.GetHexCurrentPosition( hx_, hy_, x, y );
                 HexMngr.GetHexCurrentPosition( hx__, hy__, x_, y_ );
-                LookBorders.push_back( PrepPoint( x + HEX_OX, y + HEX_OY, COLOR_ARGB( 80, 0, 255, 0 ), (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
-                ShootBorders.push_back( PrepPoint( x_ + HEX_OX, y_ + HEX_OY, COLOR_ARGB( 80, 255, 0, 0 ), (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
+                LookBorders.push_back( PrepPoint( PrepPoint::Pixel( x + HEX_OX ), PrepPoint::Pixel( y + HEX_OY ), COLOR_ARGB( 80, 0, 255, 0 ), (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
+                ShootBorders.push_back( PrepPoint( PrepPoint::Pixel( x_ + HEX_OX ), PrepPoint::Pixel( y_ + HEX_OY ), COLOR_ARGB( 80, 255, 0, 0 ), (short*)&GameOpt.ScrOx, (short*)&GameOpt.ScrOy ) );
             }
         }
 
@@ -850,7 +850,7 @@ int FOClient::MainLoop()
     AnimProcess();
 
     // Game time
-    uint16 full_second = GameOpt.FullSecond;
+    const uint full_second = GameOpt.FullSecond;
     Timer::ProcessGameTime();
     if( full_second != GameOpt.FullSecond )
         SetDayTime( false );
@@ -2714,7 +2714,7 @@ bool FOClient::InitNet()
             return false;
         SockAddr.sin_family = AF_INET;
         SockAddr.sin_port = SingleplayerData.NetPort;
-        SockAddr.sin_addr.s_addr = inet_addr( "127.0.0.1" );
+        SockAddr.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
         #endif
     }
 
@@ -2725,20 +2725,29 @@ bool FOClient::InitNet()
     return true;
 }
 
-bool FOClient::FillSockAddr( sockaddr_in& saddr, const char* host, uint16 port )
+bool FOClient::FillSockAddr( sockaddr_in& saddr, const char* host, uint port )
 {
-    saddr.sin_family = AF_INET;
-    saddr.sin_port = htons( port );
-    if( (saddr.sin_addr.s_addr = inet_addr( host ) ) == uint( -1 ) )
+    if( port > UINT16_MAX )
     {
-        hostent* h = gethostbyname( host );
-        if( !h )
+        WriteLogF( _FUNC_, " - Invalid port<%u>.\n", port );
+        return false;
+    }
+    saddr.sin_family = AF_INET;
+    saddr.sin_port = htons( static_cast<uint16>( port ) );
+    if( inet_pton( AF_INET, host, &saddr.sin_addr ) != 1 )
+    {
+        addrinfo hints = {};
+        hints.ai_family = AF_INET;
+        hints.ai_socktype = SOCK_STREAM;
+        addrinfo* addresses = NULL;
+        if( getaddrinfo( host, NULL, &hints, &addresses ) != 0 )
         {
             WriteLogF( _FUNC_, " - Can't resolve remote host<%s>, error<%s>.", host, GetLastSocketError() );
             return false;
         }
 
-        memcpy( &saddr.sin_addr, h->h_addr, sizeof(in_addr) );
+        saddr.sin_addr = reinterpret_cast<sockaddr_in*>( addresses->ai_addr )->sin_addr;
+        freeaddrinfo( addresses );
     }
     return true;
 }
@@ -2754,7 +2763,7 @@ bool FOClient::NetConnect()
     Bout.SetEncryptKey( 0 );
 
     #ifdef FO_WINDOWS
-    if( (Sock = WSASocket( AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0 ) ) == INVALID_SOCKET )
+    if( (Sock = WSASocketW( AF_INET, SOCK_STREAM, IPPROTO_TCP, NULL, 0, 0 ) ) == INVALID_SOCKET )
     #else
     if( (Sock = socket( AF_INET, SOCK_STREAM, 0 ) ) == INVALID_SOCKET )
     #endif
@@ -2932,13 +2941,13 @@ bool FOClient::NetConnect()
         }
         else if( GameOpt.ProxyType == PROXY_HTTP )
         {
-            char* buf = (char*)Str::FormatBuf( "CONNECT %s:%d HTTP/1.0\r\n\r\n", inet_ntoa( SockAddr.sin_addr ), GameOpt.Port );
+            char* buf = (char*)Str::FormatBuf( "CONNECT %s:%d HTTP/1.0\r\n\r\n", FormatIPv4( SockAddr.sin_addr ), GameOpt.Port );
             Bout.Push( buf, Str::Length( buf ) );
             SEND_RECV;
             buf = Bin.GetCurData();
             /*if(strstr(buf," 407 "))
                {
-                    char* buf=(char*)Str::FormatBuf("CONNECT %s:%d HTTP/1.0\r\nProxy-authorization: basic \r\n\r\n",inet_ntoa(SockAddr.sin_addr),OptPort);
+                    char* buf=(char*)Str::FormatBuf("CONNECT %s:%d HTTP/1.0\r\nProxy-authorization: basic \r\n\r\n",FormatIPv4(SockAddr.sin_addr),OptPort);
                     Bout.Push(buf,strlen(buf));
                     SEND_RECV;
                     buf=Bin.GetCurData();
@@ -3028,6 +3037,16 @@ void FOClient::ParseSocket()
 	}
 }
 
+static int SelectNfds( SOCKET socket )
+{
+    #ifdef FO_WINDOWS
+    (void)socket;
+    return 0; // Winsock ignores nfds. SOCKET is pointer-sized.
+    #else
+    return socket + 1;
+    #endif
+}
+
 bool FOClient::NetOutput()
 {
     if( Bout.IsEmpty() )
@@ -3040,7 +3059,7 @@ bool FOClient::NetOutput()
     FD_ZERO( &SockSetErr );
     FD_SET( Sock, &SockSet );
     FD_SET( Sock, &SockSetErr );
-    if( select( Sock + 1, NULL, &SockSet, &SockSetErr, &tv ) == SOCKET_ERROR )
+    if( select( SelectNfds( Sock ), NULL, &SockSet, &SockSetErr, &tv ) == SOCKET_ERROR )
         WriteLogF( _FUNC_, " - Select error<%s>.\n", GetLastSocketError() );
     if( FD_ISSET( Sock, &SockSetErr ) )
         WriteLogF( _FUNC_, " - Socket error.\n" );
@@ -3083,7 +3102,7 @@ int FOClient::NetInput( bool unpack )
     FD_ZERO( &SockSetErr );
     FD_SET( Sock, &SockSet );
     FD_SET( Sock, &SockSetErr );
-    if( select( Sock + 1, &SockSet, NULL, &SockSetErr, &tv ) == SOCKET_ERROR )
+    if( select( SelectNfds( Sock ), &SockSet, NULL, &SockSetErr, &tv ) == SOCKET_ERROR )
         WriteLogF( _FUNC_, " - Select error<%s>.\n", GetLastSocketError() );
     if( FD_ISSET( Sock, &SockSetErr ) )
         WriteLogF( _FUNC_, " - Socket error.\n" );
@@ -3603,10 +3622,19 @@ void FOClient::Net_SendSaveLoad( bool save, const char* fname, UInt8Vec* pic_dat
         WriteLog( "Request load from file<%s>...", fname );
 
     uint   msg = NETMSG_SINGLEPLAYER_SAVE_LOAD;
-    uint16 fname_len = Str::Length( fname );
+    const uint length = Str::Length( fname );
+    if( length > UINT16_MAX )
+        return;
+    const auto fname_len = static_cast<uint16>( length );
     uint   msg_len = sizeof(msg) + sizeof(save) + sizeof(fname_len) + fname_len;
+    uint pic_len = 0;
     if( save )
-        msg_len += sizeof(uint) + (uint)pic_data->size();
+    {
+        if( !pic_data || pic_data->size() > UINT32_MAX - msg_len - sizeof(uint) )
+            return;
+        pic_len = static_cast<uint>( pic_data->size() );
+        msg_len += sizeof(uint) + pic_len;
+    }
 
     Bout << msg;
     Bout << msg_len;
@@ -3615,9 +3643,9 @@ void FOClient::Net_SendSaveLoad( bool save, const char* fname, UInt8Vec* pic_dat
     Bout.Push( fname, fname_len );
     if( save )
     {
-        Bout << (uint)pic_data->size();
-        if( pic_data->size() )
-            Bout.Push( (char*)&(*pic_data)[0], (uint)pic_data->size() );
+        Bout << pic_len;
+        if( pic_len )
+            Bout.Push( reinterpret_cast<char*>( pic_data->data() ), pic_len );
     }
 
     WriteLog( "complete.\n" );
@@ -3643,7 +3671,9 @@ void FOClient::Net_SendText( const char* send_str, uint8 how_say )
             result = Script::GetReturnedBool();
         Str::Copy( str, MAX_FOTEXT, sstr->c_str() );
         sstr->Release();
-        how_say = say_type;
+        if( say_type < 0 || say_type > UINT8_MAX )
+            return;
+        how_say = static_cast<uint8>( say_type );
 	}
 
     if( !result || !str[0] )
@@ -3656,7 +3686,8 @@ void FOClient::Net_SendText( const char* send_str, uint8 how_say )
         return;
     }
 
-    uint16 len = Str::Length( str );
+    static_assert( MAX_FOTEXT - 1 <= UINT16_MAX );
+    const auto len = static_cast<uint16>( Str::Length( str ) );
     uint   msg_len = sizeof(uint) + sizeof(msg_len) + sizeof(how_say) + sizeof(len) + len;
 
     Bout << NETMSG_SEND_TEXT;
@@ -4117,8 +4148,8 @@ void FOClient::Net_OnAddCritter( bool is_npc )
     Bin >> multihex;
 
     // Npc
-    uint16 npc_pid;
-    uint   npc_dialog_id;
+    uint16 npc_pid = 0;
+    uint   npc_dialog_id = 0;
     if( is_npc )
     {
         Bin >> npc_pid;
@@ -4285,15 +4316,15 @@ void FOClient::Net_OnTextMsg( bool with_lexems )
     Bin >> msg_num;
     Bin >> num_str;
 
-    char lexems[MAX_DLG_LEXEMS_TEXT + 1] = { 0 };
+    char messageLexems[MAX_DLG_LEXEMS_TEXT + 1] = { 0 };
     if( with_lexems )
     {
         uint16 lexems_len;
         Bin >> lexems_len;
         if( lexems_len && lexems_len <= MAX_DLG_LEXEMS_TEXT )
         {
-            Bin.Pop( lexems, lexems_len );
-            lexems[lexems_len] = '\0';
+            Bin.Pop( messageLexems, lexems_len );
+            messageLexems[lexems_len] = '\0';
         }
     }
 
@@ -4322,7 +4353,7 @@ void FOClient::Net_OnTextMsg( bool with_lexems )
     {
         char str[MAX_FOTEXT];
         Str::Copy( str, msg.GetStr( num_str ) );
-        FormatTags( str, MAX_FOTEXT, Chosen, GetCritter( crid ), lexems );
+        FormatTags( str, MAX_FOTEXT, Chosen, GetCritter( crid ), messageLexems );
         OnText( str, crid, how_say, 10 );
     }
 }
@@ -4450,11 +4481,11 @@ void FOClient::OnText( const char* str, uint crid, int how_say, uint16 intellect
                     channel = radio->Data.RadioChannel;
             }
 			if (channel % 2 == 0) {
-				string str = fstr;
-				std::size_t pos = str.find(":");
+				string messageText = fstr;
+				std::size_t pos = messageText.find(":");
 				if (pos > 0) {
-					string nameStr = str.substr(0, pos);
-					string messageStr = str.substr(pos + 1);
+					string nameStr = messageText.substr(0, pos);
+					string messageStr = messageText.substr(pos + 1);
 					AddMess(MSGBOX_RADIO, FmtGameText(fstr_mb + 1, channel, nameStr.c_str(), messageStr.c_str()));
 				}
 				else {
@@ -4465,11 +4496,11 @@ void FOClient::OnText( const char* str, uint crid, int how_say, uint16 intellect
 			}
 		}
 		else if (how_say == SAY_RADIO_0) {
-			string str = fstr;
-			std::size_t pos = str.find(":");
+			string messageText = fstr;
+			std::size_t pos = messageText.find(":");
 			if (pos > 0) {
-				string nameStr = str.substr(0, pos);
-				string messageStr = str.substr(pos + 1);
+				string nameStr = messageText.substr(0, pos);
+				string messageStr = messageText.substr(pos + 1);
 				int radioChannel = 0;
 				AddMess(MSGBOX_RADIO, FmtGameText(STR_MBRADIO + 1, radioChannel, nameStr.c_str(), messageStr.c_str()));
 			}
@@ -4478,11 +4509,11 @@ void FOClient::OnText( const char* str, uint crid, int how_say, uint16 intellect
 			}
 		}
 		else if (how_say == SAY_RADIO_2) {
-			string str = fstr;
-			std::size_t pos = str.find(":");
+			string messageText = fstr;
+			std::size_t pos = messageText.find(":");
 			if (pos > 0) {
-				string nameStr = str.substr(0, pos);
-				string messageStr = str.substr(pos + 1);
+				string nameStr = messageText.substr(0, pos);
+				string messageStr = messageText.substr(pos + 1);
 				int radioChannel = 2;
 				AddMess(MSGBOX_RADIO_HIDDEN, FmtGameText(STR_MBRADIO + 1, radioChannel, nameStr.c_str(), messageStr.c_str()));
 			}
@@ -4512,8 +4543,8 @@ void FOClient::OnText( const char* str, uint crid, int how_say, uint16 intellect
     bool is_barter = IsScreenPresent( CLIENT_SCREEN_BARTER );
     if( (how_say == SAY_DIALOG || how_say == SAY_APPEND) && (is_dialog || is_barter) )
     {
-        CritterCl* npc = GetCritter( DlgNpcId );
-        FormatTags( fstr, MAX_FOTEXT, Chosen, npc, "" );
+        CritterCl* dialogNpc = GetCritter( DlgNpcId );
+        FormatTags( fstr, MAX_FOTEXT, Chosen, dialogNpc, "" );
 
         if( is_dialog )
         {
@@ -4604,11 +4635,11 @@ void FOClient::OnMapText( const char* str, uint16 hx, uint16 hy, uint color, uin
         }
     }
 
-    char fstr[MAX_FOTEXT];
-    Str::Copy( fstr, sstr->c_str() );
+    char formattedText[MAX_FOTEXT];
+    Str::Copy( formattedText, sstr->c_str() );
     sstr->Release();
 
-    FmtTextIntellect( fstr, intellect );
+    FmtTextIntellect( formattedText, intellect );
 
     MapText t;
     t.HexX = hx;
@@ -4617,7 +4648,7 @@ void FOClient::OnMapText( const char* str, uint16 hx, uint16 hy, uint color, uin
     t.Fade = false;
     t.StartTick = Timer::GameTick();
     t.Tick = text_delay;
-    t.Text = fstr;
+    t.Text = formattedText;
     t.Pos = HexMngr.GetRectForText( hx, hy );
     t.EndPos = t.Pos;
     auto it = std::find( GameMapTexts.begin(), GameMapTexts.end(), t );
@@ -4709,11 +4740,11 @@ void FOClient::Net_OnMapTextMsgLex()
     Bin >> num_str;
     Bin >> lexems_len;
 
-    char lexems[MAX_DLG_LEXEMS_TEXT + 1] = { 0 };
+    char messageLexems[MAX_DLG_LEXEMS_TEXT + 1] = { 0 };
     if( lexems_len && lexems_len <= MAX_DLG_LEXEMS_TEXT )
     {
-        Bin.Pop( lexems, lexems_len );
-        lexems[lexems_len] = '\0';
+        Bin.Pop( messageLexems, lexems_len );
+        messageLexems[lexems_len] = '\0';
     }
 
     CHECK_IN_BUFF_ERROR;
@@ -4726,7 +4757,7 @@ void FOClient::Net_OnMapTextMsgLex()
 
     char str[MAX_FOTEXT];
     Str::Copy( str, CurLang.Msg[msg_num].GetStr( num_str ) );
-    FormatTags( str, MAX_FOTEXT, Chosen, NULL, lexems );
+    FormatTags( str, MAX_FOTEXT, Chosen, NULL, messageLexems );
 
     OnMapText( str, hx, hy, color, 0 );
 }
@@ -4768,8 +4799,8 @@ void FOClient::Net_OnCritterMove()
     if( !cr )
         return;
 
-    uint16 last_hx = cr->GetHexX();
-    uint16 last_hy = cr->GetHexY();
+
+
     cr->IsRunning = FLAG( move_params, MOVE_PARAM_RUN );
 
     if( cr != Chosen )
@@ -4780,7 +4811,7 @@ void FOClient::Net_OnCritterMove()
         for( int i = 0, j = cr->CurMoveStep + 1; i < MOVE_PARAM_STEP_COUNT; i++, j++ )
         {
             int  step = (move_params >> (i * MOVE_PARAM_STEP_BITS) ) & (MOVE_PARAM_STEP_DIR | MOVE_PARAM_STEP_ALLOW | MOVE_PARAM_STEP_DISALLOW);
-            int  dir = step & MOVE_PARAM_STEP_DIR;
+            const auto dir = static_cast<uint8>( step & MOVE_PARAM_STEP_DIR );
             bool disallow = (!FLAG( step, MOVE_PARAM_STEP_ALLOW ) || FLAG( step, MOVE_PARAM_STEP_DISALLOW ) );
             if( disallow )
             {
@@ -5132,7 +5163,9 @@ void FOClient::Net_OnCritterParam()
     else if( index == OTHER_MULTIHEX )
     {
         int old_mh = cr->GetMultihex();
-        cr->Multihex = value;
+        if( value < SHRT_MIN || value > SHRT_MAX )
+            return;
+        cr->Multihex = static_cast<short>( value );
         if( old_mh != (int)cr->GetMultihex() )
         {
             HexMngr.SetMultihex( cr->GetHexX(), cr->GetHexY(), old_mh, false );
@@ -5326,7 +5359,9 @@ void FOClient::Net_OnChosenParam()
         case OTHER_MULTIHEX:
         {
             int old_mh = Chosen->GetMultihex();
-            Chosen->Multihex = value;
+            if( value < SHRT_MIN || value > SHRT_MAX )
+                break;
+            Chosen->Multihex = static_cast<short>( value );
             if( old_mh != (int)Chosen->GetMultihex() )
             {
                 HexMngr.SetMultihex( Chosen->GetHexX(), Chosen->GetHexY(), old_mh, false );
@@ -5416,8 +5451,8 @@ void FOClient::Net_OnChosenAddItem()
     Bin >> pid;
     Bin >> slot;
 
-	int itemsRemoved = 0;
-	int itemsAdded = 0;
+	uint itemsRemoved = 0;
+	uint itemsAdded = 0;
 
     Item* item = NULL;
     uint8 prev_slot = SLOT_INV;
@@ -5468,7 +5503,7 @@ void FOClient::Net_OnChosenAddItem()
 		Chosen->EraseItem(item, true);
 	} else {
 		//	Need to do this shit in case of stackables									   
-		float netGain = itemsAdded - itemsRemoved;
+		const float netGain = static_cast<float>( static_cast<int64>( itemsAdded ) - itemsRemoved );
 		if (itemsAdded > itemsRemoved) {
 			//	Player received an item
 			addItemASCallback(item, netGain, "Net_OnChosenAddItem() :: NET GAIN");
@@ -5697,7 +5732,11 @@ void FOClient::Net_OnEffect()
         int ex = hx + sx[i];
         int ey = hy + sy[i];
         if( ex >= 0 && ey >= 0 && ex < maxhx && ey < maxhy )
-            HexMngr.RunEffect( eff_pid, ex, ey, ex, ey );
+        {
+            const auto x = static_cast<uint16>( ex );
+            const auto y = static_cast<uint16>( ey );
+            HexMngr.RunEffect( eff_pid, x, y, x, y );
+        }
     }
 }
 
@@ -5867,7 +5906,7 @@ void FOClient::Net_OnChosenTalk()
         answers_texts.push_back( text_id );
     }
 
-    const char answ_beg[] = { ' ', ' ', (char)TEXT_SYMBOL_DOT, ' ', 0 };
+    const char answ_beg[] = { ' ', ' ', '\x95', ' ', 0 };
     const char page_up[] = { (char)TEXT_SYMBOL_UP, (char)TEXT_SYMBOL_UP, (char)TEXT_SYMBOL_UP, 0 };
     const int  page_up_height = SprMngr.GetLinesHeight( DlgAnswText.W(), 0, page_up, dialogFont);
     const char page_down[] = { (char)TEXT_SYMBOL_DOWN, (char)TEXT_SYMBOL_DOWN, (char)TEXT_SYMBOL_DOWN, 0 };
@@ -7025,7 +7064,7 @@ void FOClient::Net_OnCritterLexems()
     uint   msg_len;
     uint   critter_id;
     uint16 lexems_len;
-    char   lexems[LEXEMS_SIZE];
+    char   messageLexems[LEXEMS_SIZE];
     Bin >> msg_len;
     Bin >> critter_id;
     Bin >> lexems_len;
@@ -7038,15 +7077,15 @@ void FOClient::Net_OnCritterLexems()
     }
 
     if( lexems_len )
-        Bin.Pop( lexems, lexems_len );
-    lexems[lexems_len] = 0;
+        Bin.Pop( messageLexems, lexems_len );
+    messageLexems[lexems_len] = 0;
 
     CHECK_IN_BUFF_ERROR;
 
     CritterCl* cr = GetCritter( critter_id );
     if( cr )
     {
-        cr->Lexems = lexems;
+        cr->Lexems = messageLexems;
         const char* look = FmtCritLook( cr, CRITTER_LOOK_NAME );
         if( look )
             cr->Name = look;
@@ -7058,7 +7097,7 @@ void FOClient::Net_OnItemLexems()
     uint   msg_len;
     uint   item_id;
     uint16 lexems_len;
-    char   lexems[LEXEMS_SIZE];
+    char   messageLexems[LEXEMS_SIZE];
     Bin >> msg_len;
     Bin >> item_id;
     Bin >> lexems_len;
@@ -7071,37 +7110,37 @@ void FOClient::Net_OnItemLexems()
     }
 
     if( lexems_len )
-        Bin.Pop( lexems, lexems_len );
-    lexems[lexems_len] = 0;
+        Bin.Pop( messageLexems, lexems_len );
+    messageLexems[lexems_len] = 0;
 
     CHECK_IN_BUFF_ERROR;
 
     // Find on map
     Item* item = GetItem( item_id );
     if( item )
-        item->Lexems = lexems;
+        item->Lexems = messageLexems;
     // Find in inventory
     item = (Chosen ? Chosen->GetItem( item_id ) : NULL);
     if( item )
-        item->Lexems = lexems;
+        item->Lexems = messageLexems;
     // Find in containers
-    UpdateContLexems( InvContInit, item_id, lexems );
-    UpdateContLexems( BarterCont1oInit, item_id, lexems );
-    UpdateContLexems( BarterCont2Init, item_id, lexems );
-    UpdateContLexems( BarterCont2oInit, item_id, lexems );
-    UpdateContLexems( PupCont2Init, item_id, lexems );
-    UpdateContLexems( InvCont, item_id, lexems );
-    UpdateContLexems( BarterCont1, item_id, lexems );
-    UpdateContLexems( PupCont1, item_id, lexems );
-    UpdateContLexems( UseCont, item_id, lexems );
-    UpdateContLexems( BarterCont1o, item_id, lexems );
-    UpdateContLexems( BarterCont2, item_id, lexems );
-    UpdateContLexems( BarterCont2o, item_id, lexems );
-    UpdateContLexems( PupCont2, item_id, lexems );
+    UpdateContLexems( InvContInit, item_id, messageLexems );
+    UpdateContLexems( BarterCont1oInit, item_id, messageLexems );
+    UpdateContLexems( BarterCont2Init, item_id, messageLexems );
+    UpdateContLexems( BarterCont2oInit, item_id, messageLexems );
+    UpdateContLexems( PupCont2Init, item_id, messageLexems );
+    UpdateContLexems( InvCont, item_id, messageLexems );
+    UpdateContLexems( BarterCont1, item_id, messageLexems );
+    UpdateContLexems( PupCont1, item_id, messageLexems );
+    UpdateContLexems( UseCont, item_id, messageLexems );
+    UpdateContLexems( BarterCont1o, item_id, messageLexems );
+    UpdateContLexems( BarterCont2, item_id, messageLexems );
+    UpdateContLexems( BarterCont2o, item_id, messageLexems );
+    UpdateContLexems( PupCont2, item_id, messageLexems );
 
     // Some item
     if( SomeItem.GetId() == item_id )
-        SomeItem.Lexems = lexems;
+        SomeItem.Lexems = messageLexems;
 }
 
 void FOClient::Net_OnCheckUID3()
@@ -7567,12 +7606,12 @@ void FOClient::SetDayTime( bool refresh )
     if( !HexMngr.IsMapLoaded() )
         return;
 
-    static uint old_color = -1;
+    static uint old_color = UINT_MAX;
     uint        color = GetColorDay( HexMngr.GetMapDayTime(), HexMngr.GetMapDayColor(), HexMngr.GetMapTime(), NULL );
     color = COLOR_GAME_RGB( (color >> 16) & 0xFF, (color >> 8) & 0xFF, color & 0xFF );
 
     if( refresh )
-        old_color = -1;
+        old_color = UINT_MAX;
     if( old_color != color )
     {
         old_color = color;
@@ -7717,8 +7756,8 @@ void FOClient::ChosenChangeSlot()
         AddActionBack( CHOSEN_MOVE_ITEM, Chosen->ItemSlotMain->GetId(), Chosen->ItemSlotMain->GetCount(), SLOT_HAND2 );
     else
     {
-        uint8      tree = Chosen->DefItemSlotHand->Proto->Weapon_UnarmedTree + 1;
-        ProtoItem* unarmed = Chosen->GetUnarmedItem( tree, 0 );
+        const int tree = Chosen->DefItemSlotHand->Proto->Weapon_UnarmedTree;
+        ProtoItem* unarmed = tree >= 0 && tree < UINT8_MAX ? Chosen->GetUnarmedItem( static_cast<uint8>( tree + 1 ), 0 ) : NULL;
         if( !unarmed )
             unarmed = Chosen->GetUnarmedItem( 0, 0 );
         Chosen->DefItemSlotHand->Init( unarmed );
@@ -7853,8 +7892,8 @@ void FOClient::CrittersProcess()
     // Force end move
     if( act.Type != CHOSEN_MOVE && act.Type != CHOSEN_MOVE_TO_CRITTER && MoveDirs.size() )
     {
-        MoveLastHx = -1;
-        MoveLastHy = -1;
+        MoveLastHx = UINT16_MAX;
+        MoveLastHy = UINT16_MAX;
         MoveDirs.clear();
         Chosen->MoveSteps.clear();
         if( !Chosen->IsAnim() )
@@ -7869,8 +7908,10 @@ void FOClient::CrittersProcess()
         case CHOSEN_MOVE_TO_CRITTER:
         case CHOSEN_MOVE:
         {
-            uint16 hx = act.Param[0];
-            uint16 hy = act.Param[1];
+            if( act.Param[0] > UINT16_MAX || act.Param[1] > UINT16_MAX )
+                break;
+            uint16 hx = static_cast<uint16>( act.Param[0] );
+            uint16 hy = static_cast<uint16>( act.Param[1] );
             bool   is_run = act.Param[2] != 0;
             int    cut = act.Param[3];
             bool   wait_click = act.Param[4] != 0;
@@ -8040,8 +8081,8 @@ label_EndMove:
             // End move
             if( MoveDirs.empty() )
             {
-                MoveLastHx = -1;
-                MoveLastHy = -1;
+                MoveLastHx = UINT16_MAX;
+                MoveLastHy = UINT16_MAX;
                 Chosen->MoveSteps.clear();
                 if( !Chosen->IsAnim() )
                     Chosen->AnimateStay();
@@ -8076,18 +8117,20 @@ label_EndMove:
                 if( dir < 0 )
                     dir = DIRS_COUNT - 1;
             }
-            Chosen->SetDir( dir );
+            Chosen->SetDir( static_cast<uint8>( dir ) );
             Net_SendDir();
 			RebuildLookBorders = true;
             break;
         }
         case CHOSEN_USE_ITEM:
         {
+            if( act.Param[1] > UINT16_MAX || act.Param[2] > UINT8_MAX || act.Param[4] > UINT8_MAX )
+                break;
             uint   item_id = act.Param[0];
-            uint16 item_pid = act.Param[1];
-            uint8  target_type = act.Param[2];
+            uint16 item_pid = static_cast<uint16>( act.Param[1] );
+            uint8  target_type = static_cast<uint8>( act.Param[2] );
             uint   target_id = act.Param[3];
-            uint8  rate = act.Param[4];
+            uint8  rate = static_cast<uint8>( act.Param[4] );
             uint   param = act.Param[5];
             uint8  use = (rate & 0xF);
             uint8  aim = (rate >> 4);
@@ -8166,7 +8209,10 @@ label_EndMove:
             }
 
             // Calculate ap cost
-            int ap_cost = Chosen->GetUseApCost( item, rate );
+            const uint cost = Chosen->GetUseApCost( item, rate );
+            if( cost > UINT8_MAX )
+                break;
+            const auto ap_cost = static_cast<uint8>( cost );
 
             // Check weapon
             if( is_attack )
@@ -8296,7 +8342,7 @@ label_EndMove:
 
                 // Refresh orientation
                 CHECK_NEED_AP( ap_cost );
-                uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy );
+                uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy ) );
                 if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy ) >= 1 && Chosen->GetDir() != dir )
                 {
                     Chosen->SetDir( dir );
@@ -8334,9 +8380,11 @@ label_EndMove:
         }
         case CHOSEN_MOVE_ITEM:
         {
+            if( act.Param[2] > UINT8_MAX )
+                break;
             uint  item_id = act.Param[0];
             uint  item_count = act.Param[1];
-            int   to_slot = act.Param[2];
+            uint8 to_slot = static_cast<uint8>( act.Param[2] );
             bool  is_barter_cont = (act.Param[3] != 0);
             bool  is_second_try = (act.Param[4] != 0);
 
@@ -8404,9 +8452,12 @@ label_EndMove:
 
             // Action points
             bool is_castling = ( (from_slot == SLOT_HAND1 && to_slot == SLOT_HAND2) || (from_slot == SLOT_HAND2 && to_slot == SLOT_HAND1) );
-            uint ap_cost = (is_castling ? 0 : Chosen->GetApCostMoveItemInventory() );
+            int cost = (is_castling ? 0 : Chosen->GetApCostMoveItemInventory() );
             if( to_slot == SLOT_GROUND )
-                ap_cost = Chosen->GetApCostDropItem();
+                cost = Chosen->GetApCostDropItem();
+            if( cost < 0 || cost > UINT8_MAX )
+                break;
+            const auto ap_cost = static_cast<uint8>( cost );
             CHECK_NEED_AP( ap_cost );
 
             // Move
@@ -8541,7 +8592,9 @@ label_EndMove:
         }
         case CHOSEN_USE_SKILL_ON_CRITTER:
         {
-            uint16     skill = act.Param[0];
+            if( act.Param[0] > UINT16_MAX )
+                break;
+            uint16     skill = static_cast<uint16>( act.Param[0] );
             uint       crid = act.Param[1];
 
             CritterCl* cr = (crid ? GetCritter( crid ) : Chosen);
@@ -8585,7 +8638,7 @@ label_EndMove:
                 {
                     // Refresh orientation
                     CHECK_NEED_AP( Chosen->GetApCostUseSkill() );
-                    uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() );
+                    uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) );
                     if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) >= 1 && Chosen->GetDir() != dir )
                     {
                         Chosen->SetDir( dir );
@@ -8603,8 +8656,10 @@ label_EndMove:
         }
         case CHOSEN_USE_SKILL_ON_ITEM:
         {
+            if( act.Param[1] > UINT16_MAX )
+                break;
             bool   is_inv = act.Param[0] != 0;
-            uint16 skill = act.Param[1];
+            uint16 skill = static_cast<uint16>( act.Param[1] );
             uint   item_id = act.Param[2];
 
             Item*  item_action;
@@ -8656,7 +8711,7 @@ label_EndMove:
 
                     // Refresh orientation
                     CHECK_NEED_AP( Chosen->GetApCostUseSkill() );
-                    uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() );
+                    uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() ) );
                     if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() ) >= 1 && Chosen->GetDir() != dir )
                     {
                         Chosen->SetDir( dir );
@@ -8675,10 +8730,12 @@ label_EndMove:
         }
         case CHOSEN_USE_SKILL_ON_SCENERY:
         {
-            uint16 skill = act.Param[0];
-            uint16 pid = act.Param[1];
-            uint16 hx = act.Param[2];
-            uint16 hy = act.Param[3];
+            if( act.Param[0] > UINT16_MAX || act.Param[1] > UINT16_MAX || act.Param[2] > UINT16_MAX || act.Param[3] > UINT16_MAX )
+                break;
+            uint16 skill = static_cast<uint16>( act.Param[0] );
+            uint16 pid = static_cast<uint16>( act.Param[1] );
+            uint16 hx = static_cast<uint16>( act.Param[2] );
+            uint16 hy = static_cast<uint16>( act.Param[3] );
 
             if( !HexMngr.IsMapLoaded() )
                 break;
@@ -8702,7 +8759,7 @@ label_EndMove:
             CHECK_NEED_AP( Chosen->GetApCostUseSkill() );
 
             // Refresh orientation
-            uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() );
+            uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() ) );
             if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), item->GetHexX(), item->GetHexY() ) >= 1 && Chosen->GetDir() != dir )
             {
                 Chosen->SetDir( dir );
@@ -8756,7 +8813,7 @@ label_EndMove:
             }
 
             // Refresh orientation
-            uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() );
+            uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) );
             if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) >= 1 && Chosen->GetDir() != dir )
             {
                 Chosen->SetDir( dir );
@@ -8769,9 +8826,11 @@ label_EndMove:
         }
         case CHOSEN_PICK_ITEM:
         {
-            uint16 pid = act.Param[0];
-            uint16 hx = act.Param[1];
-            uint16 hy = act.Param[2];
+            if( act.Param[0] > UINT16_MAX || act.Param[1] > UINT16_MAX || act.Param[2] > UINT16_MAX )
+                break;
+            uint16 pid = static_cast<uint16>( act.Param[0] );
+            uint16 hx = static_cast<uint16>( act.Param[1] );
+            uint16 hy = static_cast<uint16>( act.Param[2] );
 
             if( !HexMngr.IsMapLoaded() )
                 break;
@@ -8796,7 +8855,7 @@ label_EndMove:
             CHECK_NEED_AP( Chosen->GetApCostPickItem() );
 
             // Refresh orientation
-            uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy );
+            uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy ) );
             if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), hx, hy ) >= 1 && Chosen->GetDir() != dir )
             {
                 Chosen->SetDir( dir );
@@ -8843,7 +8902,7 @@ label_EndMove:
             CHECK_NEED_AP( Chosen->GetApCostPickCritter() );
 
             // Refresh orientation
-            uint8 dir = GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() );
+            uint8 dir = static_cast<uint8>( GetFarDir( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) );
             if( DistGame( Chosen->GetHexX(), Chosen->GetHexY(), cr->GetHexX(), cr->GetHexY() ) >= 1 && Chosen->GetDir() != dir )
             {
                 Chosen->SetDir( dir );
@@ -8930,7 +8989,7 @@ void FOClient::TryExit()
                 break;
             case CLIENT_SCREEN_DIALOGBOX:
                 if( DlgboxType >= DIALOGBOX_ENCOUNTER_ANY && DlgboxType <= DIALOGBOX_ENCOUNTER_TB )
-                    Net_SendRuleGlobal( GM_CMD_ANSWER, -1 );
+                    Net_SendRuleGlobal( GM_CMD_ANSWER, UINT_MAX );
             case CLIENT_SCREEN_PERK:
             case CLIENT_SCREEN_ELEVATOR:
             case CLIENT_SCREEN_SAY:
@@ -9970,8 +10029,8 @@ void FOClient::AnimRun( uint anim_id, uint flags )
     flags >>= 16;
 
     // Set frm
-    uint8 cur_frm = flags & 0xFF;
-    if( cur_frm > 0 )
+    uint cur_frm = flags & 0xFF;
+    if( cur_frm > 0 && anim->Frames->CntFrm > 0 )
     {
         cur_frm--;
         if( cur_frm >= anim->Frames->CntFrm )
@@ -10593,7 +10652,10 @@ uint8 FOClient::SScriptFunc::Item_GetType( Item* item )
 {
     if( item->IsNotValid )
         SCRIPT_ERROR_R0( "This nullptr." );
-    return item->GetType();
+    const int type = item->GetType();
+    if( type < 0 || type > UINT8_MAX )
+        SCRIPT_ERROR_R0( "Item type out of range." );
+    return static_cast<uint8>( type );
 }
 
 uint16 FOClient::SScriptFunc::Item_GetProtoId( Item* item )
@@ -10651,14 +10713,14 @@ bool FOClient::SScriptFunc::Item_GetMapPosition( Item* item, uint16& hx, uint16&
     return true;
 }
 
-void FOClient::SScriptFunc::Item_Animate( Item* item, uint8 from_frame, uint8 to_frame )
+void FOClient::SScriptFunc::Item_Animate( Item* item, uint8 from_frame [[maybe_unused]], uint8 to_frame [[maybe_unused]] )
 {
     if( item->IsNotValid )
         SCRIPT_ERROR_R( "This nullptr." );
     #pragma MESSAGE("Implement Item_Animate.")
 }
 
-Item* FOClient::SScriptFunc::Item_GetChild( Item* item, uint childIndex )
+Item* FOClient::SScriptFunc::Item_GetChild( Item* item, uint childIndex [[maybe_unused]] )
 {
     if( item->IsNotValid )
         SCRIPT_ERROR_R0( "This nullptr." );
@@ -10789,11 +10851,11 @@ Item* FOClient::SScriptFunc::Global_GetItem( uint item_id )
 uint FOClient::SScriptFunc::Global_GetCrittersDistantion( CritterCl* cr1, CritterCl* cr2 )
 {
     if( !Self->HexMngr.IsMapLoaded() )
-        SCRIPT_ERROR_RX( "Map is not loaded.", -1 );
+        SCRIPT_ERROR_RX( "Map is not loaded.", UINT_MAX );
     if( cr1->IsNotValid )
-        SCRIPT_ERROR_RX( "Critter1 arg nullptr.", -1 );
+        SCRIPT_ERROR_RX( "Critter1 arg nullptr.", UINT_MAX );
     if( cr2->IsNotValid )
-        SCRIPT_ERROR_RX( "Critter2 arg nullptr.", -1 );
+        SCRIPT_ERROR_RX( "Critter2 arg nullptr.", UINT_MAX );
     return DistGame( cr1->GetHexX(), cr1->GetHexY(), cr2->GetHexX(), cr2->GetHexY() );
 }
 
@@ -10858,7 +10920,7 @@ uint FOClient::SScriptFunc::Global_GetCrittersByPids( uint16 pid, int find_type,
     return (uint)cr_vec.size();
 }
 
-uint FOClient::SScriptFunc::Global_GetCrittersInPath( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float angle, uint dist, int find_type, ScriptArray* critters )
+uint FOClient::SScriptFunc::Global_GetCrittersInPath( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float angle, uint dist, int find_type [[maybe_unused]], ScriptArray* critters )
 {
     CritVec cr_vec;
     Self->HexMngr.TraceBullet( from_hx, from_hy, to_hx, to_hy, dist, angle, NULL, false, &cr_vec, FIND_LIFE | FIND_KO, NULL, NULL, NULL, true );
@@ -10867,7 +10929,7 @@ uint FOClient::SScriptFunc::Global_GetCrittersInPath( uint16 from_hx, uint16 fro
     return (uint)cr_vec.size();
 }
 
-uint FOClient::SScriptFunc::Global_GetCrittersInPathBlock( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float angle, uint dist, int find_type, ScriptArray* critters, uint16& pre_block_hx, uint16& pre_block_hy, uint16& block_hx, uint16& block_hy )
+uint FOClient::SScriptFunc::Global_GetCrittersInPathBlock( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float angle, uint dist, int find_type [[maybe_unused]], ScriptArray* critters, uint16& pre_block_hx, uint16& pre_block_hy, uint16& block_hx, uint16& block_hy )
 {
     CritVec    cr_vec;
     UInt16Pair block, pre_block;
@@ -11417,12 +11479,12 @@ uint FOClient::SScriptFunc::Global_GetDistantion( uint16 hex_x1, uint16 hex_y1, 
 
 uint8 FOClient::SScriptFunc::Global_GetDirection( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy ) );
 }
 
 uint8 FOClient::SScriptFunc::Global_GetOffsetDir( uint16 from_hx, uint16 from_hy, uint16 to_hx, uint16 to_hy, float offset )
 {
-    return GetFarDir( from_hx, from_hy, to_hx, to_hy, offset );
+    return static_cast<uint8>( GetFarDir( from_hx, from_hy, to_hx, to_hy, offset ) );
 }
 
 uint FOClient::SScriptFunc::Global_GetFullSecond( uint16 year, uint16 month, uint16 day, uint16 hour, uint16 minute, uint16 second )
@@ -11440,7 +11502,7 @@ uint FOClient::SScriptFunc::Global_GetFullSecond( uint16 year, uint16 month, uin
     else
     {
         uint month_day = Timer::GameTimeMonthDay( year, month );
-        day = CLAMP( day, 1, month_day );
+        day = static_cast<uint16>( CLAMP( day, 1, month_day ) );
     }
     if( hour > 23 )
         hour = 23;
@@ -12104,8 +12166,8 @@ void FOClient::SScriptFunc::Global_DrawPrimitive( int primitive_type, ScriptArra
     for( int i = 0; i < size; i++ )
     {
         PrepPoint& pp = points[i];
-        pp.PointX = *(int*)data.At( i * 3 );
-        pp.PointY = *(int*)data.At( i * 3 + 1 );
+        pp.PointX = PrepPoint::Pixel( *(int*)data.At( i * 3 ) );
+        pp.PointY = PrepPoint::Pixel( *(int*)data.At( i * 3 + 1 ) );
         pp.PointColor = *(int*)data.At( i * 3 + 2 );
         pp.PointOffsX = NULL;
         pp.PointOffsY = NULL;
@@ -12128,7 +12190,7 @@ void FOClient::SScriptFunc::Global_DrawMapSprite( uint16 hx, uint16 hy, uint16 p
     ProtoItem* proto_item = ItemMngr.GetProtoItem( proto_id );
     bool       is_flat = (proto_item ? FLAG( proto_item->Flags, ITEM_FLAG_FLAT ) : false);
     bool       is_item = (proto_item ? proto_item->IsItem() : false);
-    bool       is_wall = (proto_item ? proto_item->IsWall() : false);
+
     bool       no_light = (is_flat && !is_item);
 
     Field&     f = Self->HexMngr.GetField( hx, hy );
@@ -12515,7 +12577,7 @@ bool FOClient::SScriptFunc::Global_GetHexPos( uint16 hx, uint16 hy, int& x, int&
     return false;
 }
 
-bool FOClient::SScriptFunc::Global_GetMonitorHex( int x, int y, uint16& hx, uint16& hy, bool ignore_interface )
+bool FOClient::SScriptFunc::Global_GetMonitorHex( int x [[maybe_unused]], int y [[maybe_unused]], uint16& hx, uint16& hy, bool ignore_interface )
 {
     uint16 hx_, hy_;
     if( Self->GetCurHex( hx_, hy_, ignore_interface ) )

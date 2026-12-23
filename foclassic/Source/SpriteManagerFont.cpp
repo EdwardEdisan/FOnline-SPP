@@ -85,8 +85,8 @@ struct FontFormatInfo
     uint      LinesInRect;
     int       CurX, CurY, MaxCurX;
     uint      ColorDots[FONT_BUF_LEN];
-    short     LineWidth[FONT_MAX_LINES];
-    uint16    LineSpaceWidth[FONT_MAX_LINES];
+    int       LineWidth[FONT_MAX_LINES];
+    int       LineSpaceWidth[FONT_MAX_LINES];
     uint      OffsColDots;
     uint      DefColor;
     StrVec*   StrLines;
@@ -335,7 +335,7 @@ bool SpriteManager::LoadFontFO( int index, const char* font_name )
         SAFEDELA( font_cache_init );
 
         // Parse data
-        istrstream str( (char*)fm.GetBuf() );
+        istringstream str( (char*)fm.GetBuf() );
         char       key[MAX_FOTEXT];
         char       letter_buf[MAX_FOTEXT];
         Letter*    cur_letter = NULL;
@@ -430,8 +430,11 @@ bool SpriteManager::LoadFontFO( int index, const char* font_name )
 
         // Save cache
         uint image_name_len = Str::Length( image_name );
-        uint font_cache_len = sizeof(uint64) + sizeof(uint) + image_name_len + sizeof(int) * 2 +
-                              sizeof(uint) + (sizeof(uint) + sizeof(short) * 7) * font.Letters.size();
+        const size_t header_size = sizeof(uint64) + sizeof(uint) + image_name_len + sizeof(int) * 2 + sizeof(uint);
+        const size_t letter_size = sizeof(uint) + sizeof(short) * 7;
+        if( header_size > UINT32_MAX || font.Letters.size() > (UINT32_MAX - header_size) / letter_size )
+            return false;
+        font_cache_len = static_cast<uint>( header_size + letter_size * font.Letters.size() );
         font_cache_init = new uint8[font_cache_len];
         font_cache = font_cache_init;
         *(uint64*)font_cache = write_time;
@@ -590,20 +593,20 @@ bool SpriteManager::LoadFontBMF( int index, const char* font_name )
         int  y = fm.GetLEUShort();
         int  w = fm.GetLEUShort();
         int  h = fm.GetLEUShort();
-        int  ox = fm.GetLEUShort();
-        int  oy = fm.GetLEUShort();
-        int  xa = fm.GetLEUShort();
+        int  ox = static_cast<short>( fm.GetLEUShort() );
+        int  oy = static_cast<short>( fm.GetLEUShort() );
+        int  xa = static_cast<short>( fm.GetLEUShort() );
         fm.GoForward( 2 );
 
         // Fill data
         Letter& let = font.Letters[id];
-        let.PosX = x + 1;
-        let.PosY = y + 1;
-        let.W = w - 2;
-        let.H = h - 2;
-        let.OffsX = -ox;
-        let.OffsY = -oy + (line_height - base_height);
-        let.XAdvance = xa + 1;
+        let.PosX = PrepPoint::Pixel( x + 1 );
+        let.PosY = PrepPoint::Pixel( y + 1 );
+        let.W = PrepPoint::Pixel( w - 2 );
+        let.H = PrepPoint::Pixel( h - 2 );
+        let.OffsX = PrepPoint::Pixel( -ox );
+        let.OffsY = PrepPoint::Pixel( -oy + (line_height - base_height) );
+        let.XAdvance = PrepPoint::Pixel( xa + 1 );
 
         // BMF to FOFNT convertation
         if( false && index == 11111 )
@@ -619,32 +622,32 @@ bool SpriteManager::LoadFontBMF( int index, const char* font_name )
             else
                 f = FileOpenForAppend( "./export.txt" );
             const char* s = Str::FormatBuf( "Letter '%s'\n", buf );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             s = Str::FormatBuf( "  PositionX %d\n", 256 + let.PosX  );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             s = Str::FormatBuf( "  PositionY %d\n", let.PosY );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             s = Str::FormatBuf( "  Width     %d\n", let.W );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             s = Str::FormatBuf( "  Height    %d\n", let.H );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             if( let.OffsX )
             {
                 s = Str::FormatBuf( "  OffsetX   %d\n", let.OffsX );
-                FileWrite( f, s, strlen( s ) );
+                FileWrite( f, s, Str::Length( s ) );
             }
             if( let.OffsY )
             {
                 s = Str::FormatBuf( "  OffsetY   %d\n", let.OffsY );
-                FileWrite( f, s, strlen( s ) );
+                FileWrite( f, s, Str::Length( s ) );
             }
             if( let.XAdvance )
             {
                 s = Str::FormatBuf( "  XAdvance  %d\n", let.XAdvance );
-                FileWrite( f, s, strlen( s ) );
+                FileWrite( f, s, Str::Length( s ) );
             }
             s = Str::FormatBuf( "\n" );
-            FileWrite( f, s, strlen( s ) );
+            FileWrite( f, s, Str::Length( s ) );
             FileClose( f );
         }
     }

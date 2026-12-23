@@ -171,7 +171,7 @@ bool CritterManager::LoadProtos()
                     else
                         WriteLogF( _FUNC_, " - Critter prototype is already parsed, pid<%u>. Rewrite.\n", pid );
 
-                    proto.ProtoId = pid;
+                    proto.ProtoId = static_cast<uint16>( pid );
                     memcpy( proto.Params, params, sizeof(params) );
 
                     #ifdef FOCLASSIC_MAPPER
@@ -234,7 +234,7 @@ void CritterManager::SaveCrittersFile( void (*save_func)( void*, size_t ) )
     }
 }
 
-bool CritterManager::LoadCrittersFile( void* f, uint version )
+bool CritterManager::LoadCrittersFile( void* f, uint version [[maybe_unused]] )
 {
     WriteLog( "Load NPCs...\n" );
 
@@ -474,7 +474,7 @@ Npc* CritterManager::CreateNpc( uint16 proto_id, uint params_count, int* params,
     Location* loc = map->GetLocation( true );
 
     if( dir >= DIRS_COUNT )
-        dir = Random( 0, DIRS_COUNT - 1 );
+        dir = static_cast<uint8>( Random( 0, DIRS_COUNT - 1 ) );
     npc->Data.Dir = dir;
     npc->Data.WorldX = (loc ? loc->Data.WX : 100);
     npc->Data.WorldY = (loc ? loc->Data.WY : 100);
@@ -500,11 +500,11 @@ Npc* CritterManager::CreateNpc( uint16 proto_id, uint params_count, int* params,
         int pid = items[i * 3];
         int count = items[i * 3 + 1];
         int slot = items[i * 3 + 2];
-        if( pid > 0 && count > 0 )
+        if( pid > 0 && pid < MAX_PROTO_ITEMS && count > 0 )
         {
-            Item* item = ItemMngr.AddItemCritter( npc, pid, count );
-            if( item && slot != SLOT_INV )
-                npc->MoveItem( SLOT_INV, slot, item->GetId(), item->GetCount() );
+            Item* item = ItemMngr.AddItemCritter( npc, static_cast<uint16>( pid ), count );
+            if( item && slot >= 0 && slot <= UINT8_MAX && slot != SLOT_INV )
+                npc->MoveItem( SLOT_INV, static_cast<uint8>( slot ), item->GetId(), item->GetCount() );
         }
     }
 

@@ -253,11 +253,11 @@ bool Map::Generate()
         // Find container
         if( mobj.ContainerUID )
         {
-            auto it = UIDtoPtr.find( mobj.ContainerUID );
-            if( it == UIDtoPtr.end() )
+            auto entryIt = UIDtoPtr.find( mobj.ContainerUID );
+            if( entryIt == UIDtoPtr.end() )
                 continue;
-            cr_cont = (*it).second.npc;
-            item_cont = (*it).second.item;
+            cr_cont = (*entryIt).second.npc;
+            item_cont = (*entryIt).second.item;
         }
 
         // Create item
@@ -301,7 +301,7 @@ bool Map::Generate()
         item->Data.OffsetX = mobj.MItem.OffsetX;
         item->Data.OffsetY = mobj.MItem.OffsetY;
         item->Data.AmmoPid = mobj.MItem.AmmoPid;
-        item->Data.AmmoCount = mobj.MItem.AmmoCount;
+        item->Data.AmmoCount = static_cast<uint16>( MIN( mobj.MItem.AmmoCount, UINT16_MAX ) );
         item->Data.LockerId = mobj.MItem.LockerDoorId;
         item->Data.LockerCondition = mobj.MItem.LockerCondition;
         item->Data.LockerComplexity = mobj.MItem.LockerComplexity;
@@ -421,7 +421,7 @@ bool Map::Generate()
                     break;
             }
 
-            npc->Data.BagSize = cur_item;
+            npc->Data.BagSize = static_cast<uint8>( cur_item );
         }
 
         // Visible
@@ -482,7 +482,7 @@ bool Map::GetStartCoord( uint16& hx, uint16& hy, uint8& dir, uint entire )
     if( hx >= GetMaxHexX() || hy >= GetMaxHexY() )
         return false;
     if( dir >= DIRS_COUNT )
-        dir = Random( 0, DIRS_COUNT - 1 );
+        dir = static_cast<uint8>( Random( 0, DIRS_COUNT - 1 ) );
     return true;
 }
 
@@ -1183,7 +1183,7 @@ bool Map::IsMovePassed( uint16 hx, uint16 hy, uint8 dir, uint multihex )
         MoveHexByDirUnsafe( hx_, hy_, dir );
     if( hx_ < 0 || hy_ < 0 || hx_ >= GetMaxHexX() || hy_ >= GetMaxHexY() )
         return false;
-    if( !IsHexPassed( hx_, hy_ ) )
+    if( !IsHexPassed( static_cast<uint16>( hx_ ), static_cast<uint16>( hy_ ) ) )
         return false;
 
     // Clock wise hexes
@@ -1195,8 +1195,9 @@ bool Map::IsMovePassed( uint16 hx, uint16 hy, uint8 dir, uint multihex )
     int hx__ = hx_, hy__ = hy_;
     for( uint k = 0; k < steps_count; k++ )
     {
-        MoveHexByDirUnsafe( hx__, hy__, dir_ );
-        if( !IsHexPassed( hx__, hy__ ) )
+        MoveHexByDirUnsafe( hx__, hy__, static_cast<uint8>( dir_ ) );
+        if( hx__ < 0 || hy__ < 0 || hx__ >= GetMaxHexX() || hy__ >= GetMaxHexY() ||
+                !IsHexPassed( static_cast<uint16>( hx__ ), static_cast<uint16>( hy__ ) ) )
             return false;
     }
 
@@ -1207,8 +1208,9 @@ bool Map::IsMovePassed( uint16 hx, uint16 hy, uint8 dir, uint multihex )
     hx__ = hx_, hy__ = hy_;
     for( uint k = 0; k < steps_count; k++ )
     {
-        MoveHexByDirUnsafe( hx__, hy__, dir_ );
-        if( !IsHexPassed( hx__, hy__ ) )
+        MoveHexByDirUnsafe( hx__, hy__, static_cast<uint8>( dir_ ) );
+        if( hx__ < 0 || hy__ < 0 || hx__ >= GetMaxHexX() || hy__ >= GetMaxHexY() ||
+                !IsHexPassed( static_cast<uint16>( hx__ ), static_cast<uint16>( hy__ ) ) )
             return false;
     }
     return true;
@@ -2376,7 +2378,7 @@ bool Location::GetTransit( Map* from_map, uint& id_map, uint16& hx, uint16& hy, 
     dir = ent->Dir;
 
     if( dir >= DIRS_COUNT )
-        dir = Random( 0, DIRS_COUNT - 1 );
+        dir = static_cast<uint8>( Random( 0, DIRS_COUNT - 1 ) );
     if( hx >= to_map->GetMaxHexX() || hy >= to_map->GetMaxHexY() )
         return false;
     return true;

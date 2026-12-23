@@ -356,6 +356,7 @@ target_sources( Server
 		ServerItem.cpp
 		ServerNpc.cpp
 		ServerScript.cpp
+		ServerPng.c
 		ThreadSync.cpp
 		ThreadSync.h
 		Vars.cpp

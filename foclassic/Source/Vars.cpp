@@ -71,7 +71,7 @@ void VarManager::SaveVarsDataFile( void (*save_func)( void*, size_t ) )
     }
 }
 
-bool VarManager::LoadVarsDataFile( void* f, int version )
+bool VarManager::LoadVarsDataFile( void* f, int version [[maybe_unused]] )
 {
     WriteLog( "Load vars...\n" );
     allQuestVars.reserve( 10000 );   // 40kb
@@ -218,7 +218,7 @@ bool VarManager::LoadTemplateVars( const char* str, TempVarVec& vars )
             continue;
         buf++;
 
-        if( sscanf( buf, "%hu%d%s%d%d%d%u", &var_id, &var_type, var_name, &var_start, &var_min, &var_max, &var_flags ) != 7 )
+        if( sscanf( buf, "%hu%d%s%d%d%d%u", &var_id, &var_type, var_name, &var_start, &var_min, &var_max, &var_flags ) != 7 || var_type < 0 || var_type > UINT16_MAX )
         {
             WriteLog( "Fail to scan var.\n" );
             return false;
@@ -945,7 +945,7 @@ void SendQuestVar( GameVar* var )
 }
 
 GameVar::GameVar( uint master_id, uint slave_id, TemplateVar* var_template, int val ) : MasterId( master_id ), SlaveId( slave_id ), VarTemplate( var_template ), QuestVarIndex( 0 ),
-    Type( var_template->Type ), VarValue( val ), RefCount( 1 )
+    Type( static_cast<uint16>( var_template->Type ) ), VarValue( val ), RefCount( 1 )
 {
     MEMORY_PROCESS( MEMORY_VAR, sizeof(GameVar) );
 }

@@ -120,6 +120,11 @@ typedef std::vector<AnyFrames*>                     AnimVec;
 
 struct PrepPoint
 {
+    static short Pixel( int64 value )
+    {
+        return static_cast<short>( CLAMP( value, SHRT_MIN, SHRT_MAX ) );
+    }
+
     short  PointX;
     short  PointY;
     short* PointOffsX;
@@ -127,7 +132,7 @@ struct PrepPoint
     uint   PointColor;
 
     PrepPoint() : PointX( 0 ), PointY( 0 ), PointColor( 0 ), PointOffsX( NULL ), PointOffsY( NULL ) {}
-    PrepPoint( short x, short y, uint color, short* ox = NULL, short* oy = NULL ) : PointX( x ), PointY( y ), PointColor( color ), PointOffsX( ox ), PointOffsY( oy ) {}
+    PrepPoint( int x, int y, uint color, short* ox = NULL, short* oy = NULL ) : PointX( Pixel( x ) ), PointY( Pixel( y ) ), PointColor( color ), PointOffsX( ox ), PointOffsY( oy ) {}
 };
 typedef std::vector<PrepPoint> PointVec;
 typedef std::vector<PointVec>  PointVecVec;
@@ -302,7 +307,6 @@ private:
     #endif
     VertexBuffer_ vbMain;
     IndexBuffer_  ibMain;
-    IndexBuffer_  ibDirect;
     VertexVec     vBuffer;
     DipDataVec    dipQueue;
     uint          baseColor;
@@ -361,7 +365,7 @@ private:
     float       eggSurfWidth, eggSurfHeight;
 
 public:
-    bool CompareHexEgg( uint16 hx, uint16 hy, int egg_type );
+    bool CompareHexEgg( int hx, int hy, int egg_type );
     void SetEgg( uint16 hx, uint16 hy, Sprite* spr );
     void EggNotValid() { eggValid = false; }
 

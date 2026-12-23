@@ -424,7 +424,7 @@ void GUIInit()
     GuiWindow->show( dummy_argc, dummy_argv );
 }
 
-void GUICallback( Fl_Widget* widget, void* data )
+void GUICallback( Fl_Widget* widget, void* data [[maybe_unused]] )
 {
     if( widget == GuiWindow )
     {
@@ -865,7 +865,7 @@ void ServiceMain( bool as_service )
         CloseServiceHandle( manager );
 }
 
-VOID WINAPI FOServiceStart( DWORD argc, LPTSTR* argv )
+VOID WINAPI FOServiceStart( DWORD argc [[maybe_unused]], LPTSTR* argv [[maybe_unused]] )
 {
     Thread::SetCurrentName( "Service" );
     LogToFile( "FOnlineServer.log" );
@@ -1136,7 +1136,12 @@ void AdminManager( void* port_ )
         fd_set  sock_set;
         FD_ZERO( &sock_set );
         FD_SET( listen_sock, &sock_set );
-        if( select( listen_sock + 1, &sock_set, NULL, NULL, &tv ) > 0 )
+        #ifdef FO_WINDOWS
+        const int nfds = 0; // Winsock ignores the first argument.
+        #else
+        const int nfds = listen_sock + 1;
+        #endif
+        if( select( nfds, &sock_set, NULL, NULL, &tv ) > 0 )
         {
             sockaddr_in from;
             socklen_t   len = sizeof(from);
@@ -1285,12 +1290,12 @@ void AdminWork( void* session_ )
                     Str::Format( admin_name, "%d", pos );
 
                 s->Authorized = true;
-                ADMIN_LOG( "Authorized for admin '%s', IP '%s'.\n", admin_name, inet_ntoa( s->From.sin_addr ) );
+                ADMIN_LOG( "Authorized for admin '%s', IP '%s'.\n", admin_name, FormatIPv4( s->From.sin_addr ) );
                 continue;
             }
             else
             {
-                WriteLog( "Wrong access key entered in admin panel from IP '%s', disconnect.\n", inet_ntoa( s->From.sin_addr ) );
+                WriteLog( "Wrong access key entered in admin panel from IP '%s', disconnect.\n", FormatIPv4( s->From.sin_addr ) );
                 char failstr[] = { "Wrong access key!\n" };
                 send( s->Sock, failstr, Str::Length( failstr ) + 1, 0 );
                 goto label_Finish;
@@ -1421,16 +1426,16 @@ void AdminWork( void* session_ )
                 sock = s->Sock;
                 send_fail = false;
 
-                BufferManager buf;
-                PackCommand( &cmd[1], buf, LogCB::Message, NULL );
-                if( !buf.IsEmpty() )
+                BufferManager commandBuffer;
+                PackCommand( &cmd[1], commandBuffer, LogCB::Message, NULL );
+                if( !commandBuffer.IsEmpty() )
                 {
                     if( Script::InitThread() )
                     {
                         uint msg;
-                        buf >> msg;
+                        commandBuffer >> msg;
                         WriteLog( ADMIN_PREFIX "Execute command '%s'.\n", admin_name, cmd );
-                        Server.Process_Command( buf, LogCB::Message, NULL, admin_name );
+                        Server.Process_Command( commandBuffer, LogCB::Message, NULL, admin_name );
                         Script::FinishThread();
                     }
                     else

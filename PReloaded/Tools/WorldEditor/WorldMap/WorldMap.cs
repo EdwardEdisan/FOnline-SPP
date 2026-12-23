@@ -50,7 +50,7 @@ namespace WorldEditor
             this.FOGameParser          = new FOGAMEParser(Config.PathGame);
             this.DialogListParser      = new DialogListParser(Config.PathDialogsDir + "/dialogs.cfg");
             this.FODLGParser           = new FOCommon.Parsers.MSGParser(Config.PathDlg);
-            this.FOOBJParser           = new FOCommon.Parsers.MSGParser(Config.PathTextDir + " /FOOBJ.MSG");
+            this.FOOBJParser           = new FOCommon.Parsers.MSGParser(System.IO.Path.Combine(Config.PathTextDir, "FOOBJ.MSG"));
             this.GroupParser           = new EncounterGroupParser(Config.PathGroups, FOGameParser, DialogListParser, GMParser, FODLGParser);
             this.MapParser             = new MapParser(GMParser, Config.PathMapsDir, Config.PathCity);
             this.ScriptListParser      = new ScriptListParser(Config.PathScriptsDir + "/scripts.cfg");

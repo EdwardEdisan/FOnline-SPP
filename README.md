@@ -6,11 +6,13 @@ The [Release binaries](PReloaded/x64) include Server, ClientGL, MapperGL, ASComp
 
 ```bat
 git lfs pull
-Deploy-x64.bat
-Run-x64.bat Server
+Deploy.bat
+Run-Server.bat
 ```
 
-Once the server starts, run `Run-x64.bat Client`. Use `Run-x64.bat Mapper` to edit maps offline. The [x64 guide](BUILD-x64.md) covers updates and saved data.
+Once the server starts, run `Run-Client.bat`. Use `Run-Mapper.bat` to edit maps offline. The [x64 guide](BUILD-x64.md) covers updates and saved data.
+
+Windows x64 with OpenGL is the supported engine configuration. Use `Build-Deploy.bat` to build and deploy locally, then `Check-Scripts.bat` to verify the deployed scripts. See [legacy Win32](BUILD-x86.md) and [editor builds](docs/TOOLS.md).
 
 ## Project overview
 
@@ -53,4 +55,3 @@ Jinexd Jack interface: (download from Dropbox if there is fresh version, so my L
 
 2025-05-15 Last update is Hex Trow Flares to detect sneaker.
 https://www.dropbox.com/scl/fi/14p4sekr2759wknimslue/FOClassic-BNW_2025-05-15_FlareHexThrow.zip?rlkey=d1o4ckq07sn8fx1cecnvknwfa&st=36fwisuw&dl=0
-

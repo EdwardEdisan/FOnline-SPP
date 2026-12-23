@@ -63,7 +63,10 @@ namespace TiledMapper
             {
                 Load();
             }
-            else
+            string bundled = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\Server\maps\presets"));
+            if (string.IsNullOrEmpty(PresetsPath) && File.Exists(Path.Combine(bundled, "block.txt")))
+                PresetsPath = bundled;
+            if (string.IsNullOrEmpty(PresetsPath))
             {
                 FolderBrowserDialog dlg = new FolderBrowserDialog();
                 dlg.Description = "Select the path for the tile presets.";

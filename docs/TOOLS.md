@@ -24,15 +24,29 @@ Deploy-Tools.bat
 | ObjectEditor | .NET Framework 4.0, x86 |
 | TiledMapper | .NET Framework 2.0, вихідний код у `foclassic/Legacy/TiledMapper/src` |
 
-Початкові проєкти зберігають свої налаштування. Збірка перевизначає цільову платформу і версію .NET у MSBuild. Конфігурація запуску з `cmake/Tools-x64.config` вибирає CLR 4, зокрема для CritableEditor. Для посилань на сторонні DLL використано наявні в репозиторії копії ObjectListView, Ionic.Zip, CSScriptLibrary і zlib.net. WorldEditor у початковій конфігурації пише результат до каталогу проєкту. Для ізоляції задано окремий OutDir.
+Сім проєктів у PReloaded/Tools переведено на .NET Framework 4.8 та x64. У таблиці наведено попередні налаштування. Для TiledMapper із каталогу Legacy платформа і версія .NET задаються під час збірки. Конфігурація запуску з `cmake/Tools-x64.config` вибирає CLR 4, зокрема для CritableEditor. Для посилань на сторонні DLL використано наявні в репозиторії копії ObjectListView, Ionic.Zip, CSScriptLibrary і zlib.net. WorldEditor у початковій конфігурації пише результат до каталогу проєкту. Для ізоляції задано окремий OutDir.
 
-## Межі перевірки
+## Результати перевірки на окремій копії даних
 
-Перевірено чисту збірку, архітектуру, розгортання та наявність залежностей. Графічний інтерфейс і сумісність даних потребують окремих перевірок. Початкові EXE в PReloaded/Tools залишено на місці.
+Запускай EXE з розгорнутих каталогів, де є конфігурації й ресурси. Папка x64 призначена для постачання файлів.
 
-1. Для ObjectEditor і WorldEditor перевірити завантаження конфігурацій, роботу ScriptHost та збереження копій прототипів і світу. Перевірити сигнатури WinAPI з параметрами розміру вказівника в ObjectEditor і FOMonitor.
-2. Для TiledMapper перевірити сумісність із поточним FOCommon на копії карти. Для CritableEditor перевірити імпорт і експорт даних персонажів.
-3. Для FOMonitor перевірити роботу з тестовим сервером на окремому порту.
+| Програма | Перевірено |
+| --- | --- |
+| ObjectEditor | Завантажено FOOBJ.MSG і 53 прототипи з armor.fopro |
+| WorldEditor | Завантажено FOOBJ.MSG, ігрові дані, зони, карти й локації |
+| CritableEditor | Прочитано 7 560 значень. Збереження без змін побайтно відтворило оригінал. Після зміни чотирьох значень таблицю повторно відкрито й звірено |
+| TiledMapper | Запуск без конфіга з комплектними Server/maps/presets, збереження і повторне відкриття тестової карти 12 × 14 |
+| FOMonitor | Знайдено Client/logs, розібрано тестовий запис гравця. Для F2 підтримується стандартне ім’я YYYY.MM.DD_HH-MM-SS.txt |
+
+Збереження світу й прототипів, ScriptHost, експорт карти у формат гри та журнал F2 з живої сесії потребують окремого тесту.
+
+## Старі Windows-програми
+
+Перевірено відкриття вікон DialogEditor, MacGyver, CritterTypesCFG_Editor, CritterProtoEditor, code_generator, FO2077_map_text_massive_critter_editor, fomap_5v4v_converter, MapperColorTool і fonline_color_converter. Редагування й конвертацію файлів не перевірено. Для редакторів персонажів потрібні супровідні ресурси, зокрема critter_editor.dat. Запускай CritterProtoEditor з його власної папки, щоб шлях до сервера визначився правильно.
+
+## Java
+
+OpenJDK 21 повідомляє про пошкоджений центральний каталог ZIP у Character-Planner, усіх шести JAR версіях FEV і готовому CleaningTool. Правило в PReloaded/.gitattributes вимикає нормалізацію кінців рядків для JAR. Наявні файли потребують заміни або повторної збірки. Клас Cleaner, скомпільований окремо з вихідного коду, видалив два застарілі тестові кеші й зберіг новіший.
 
 ## Решта каталогів
 
@@ -40,4 +54,4 @@ Deploy-Tools.bat
 - CritterTypesCFG_Editor, FOMAP_5v4v_Converter, FonlineReloaded_Critter_Editor і fo2077_Map_Text_Massive_Critter_Editor містять проєкти Delphi. Для них потрібна окрема перевірка компілятора й компонентів.
 - У DialogEditor, Fonline_Color_Converter і MacGyver немає локальних проєктів збірки. Для MacGyver є посилання в `PReloaded/Tools/MacGyver/SOURCE.md`.
 
-Архівні файли bin та obj, які вже відстежує Git, залишено на місці. Нові проміжні файли у цих каталогах ігноруються.
+Старі двійкові файли bin та obj вилучено з Git. Проміжні файли ігноруються.

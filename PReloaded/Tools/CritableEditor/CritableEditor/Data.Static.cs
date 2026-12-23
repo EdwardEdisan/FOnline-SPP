@@ -22,9 +22,6 @@ namespace CritableEditor
 
         public static Dictionary<int, string> Dict;
 
-        public static List<String> Header;
-        public static String MarkerLine = @"// DO NOT CHANGE THE CONTENTS OF THIS FILE BELOW AND INCLUDING THIS LINE IN ANY OTHER WAY THAN BY USING CritableEditor TOOL!";
-
         public static string[] Initstring = 
         {
             " /* Head */    ",

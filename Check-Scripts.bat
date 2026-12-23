@@ -1,6 +1,6 @@
 @echo off
 setlocal
-cd /d "%~dp0runtime\Server\scripts" || exit /b 1
+cd /d "%~dp0runtime\x64\Server\scripts" || exit /b 1
 rem IntellisenseCreator writes relative to the compiler working directory.
 if not exist scripts\_solution mkdir scripts\_solution || exit /b 1
 for %%r in (Server Client Mapper) do call :check %%r || exit /b 1

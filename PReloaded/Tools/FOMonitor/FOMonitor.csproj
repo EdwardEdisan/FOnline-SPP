@@ -10,7 +10,8 @@
     <AppDesignerFolder>Properties</AppDesignerFolder>
     <RootNamespace>FOMonitor</RootNamespace>
     <AssemblyName>FOMonitor</AssemblyName>
-    <TargetFrameworkVersion>v3.5</TargetFrameworkVersion>
+    <TargetFrameworkVersion>v4.8</TargetFrameworkVersion>
+    <PlatformTarget>x64</PlatformTarget>
     <FileAlignment>512</FileAlignment>
     <FileUpgradeFlags>
     </FileUpgradeFlags>
@@ -52,7 +53,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Reference Include="ObjectListView">
-      <HintPath>..\3rdParty\ObjectListView\ObjectListView.dll</HintPath>
+      <HintPath>..\ObjectEditor\ObjectListView.dll</HintPath>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core">

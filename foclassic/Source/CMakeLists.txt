@@ -234,7 +234,7 @@ set( CLIENT_SOURCES
 ## ClientDX
 ##
 
-if( WIN32 )
+if( WIN32 AND NOT SPP_X64_TOOLS )
 	add_executable( ClientDX WIN32 "" )
 	target_sources( ClientDX
 		PRIVATE
@@ -285,7 +285,7 @@ set( MAPPER_SOURCES
 ## MapperDX
 ##
 
-if( WIN32 )
+if( WIN32 AND NOT SPP_X64_TOOLS )
 	add_executable( MapperDX WIN32 "" )
 	target_sources( MapperDX
 		PRIVATE

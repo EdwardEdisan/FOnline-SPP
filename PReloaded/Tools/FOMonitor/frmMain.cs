@@ -19,7 +19,8 @@ namespace FOMonitor
     public partial class frmMain : Form
     {
         string logPath;
-        string logExt;
+        string logExt = ".txt";
+        bool useClientGL;
         private string version = "0.76";
         Dictionary<int, Map> Maps = new Dictionary<int, Map>();
         Dictionary<int, string> Whitelist = new Dictionary<int, string>();
@@ -193,29 +194,32 @@ namespace FOMonitor
                     cmbFont.SelectedIndex = cmbFont.Items.Count-1;
             }
 
-            IniReader Fo2238Config = new IniReader(".\\FOnline2238.cfg");
-            logPath = Fo2238Config.IniReadValue("2238", "LogfileName");
-
-            if(String.IsNullOrEmpty(logPath))
-                logPath = ".\\";
-            bool containsTag = containsLogTag(logPath);
-            
-            if(containsTag)
+            string client = Path.GetFullPath(Path.Combine(Application.StartupPath, @"..\..\Client"));
+            useClientGL = File.Exists(Path.Combine(client, "ClientGL.exe"));
+            if (useClientGL)
             {
-                string validPath = Path.GetPathRoot(logPath);
-                string[] parts = logPath.Split(Path.DirectorySeparatorChar);
-                foreach(string part in parts)
-                {
-                    if (!containsLogTag(part))
-                        validPath += part + Path.DirectorySeparatorChar;
-                    else
-                        break;
-                }
-                logExt = Path.GetExtension(logPath);
-                logPath = validPath;
-                lblLogsPath.Text = String.Format("Searching for logs in: {0} (defined in FOnline2238.cfg)", logPath);
+                logPath = Path.Combine(client, "logs");
+                lblLogsPath.Text = "F2 logs: " + logPath;
             }
-            
+            else
+            {
+                IniReader config = new IniReader(@".\FOnline2238.cfg");
+                string template = config.IniReadValue("2238", "LogfileName");
+                logPath = ".";
+                if (!String.IsNullOrEmpty(template) && containsLogTag(template))
+                {
+                    foreach (string part in template.Split('\\', '/'))
+                    {
+                        if (containsLogTag(part)) break;
+                        logPath = Path.Combine(logPath, part);
+                    }
+                    string extension = Path.GetExtension(template);
+                    if (Regex.IsMatch(extension, @"^\.[a-zA-Z0-9]+$"))
+                        logExt = extension;
+                }
+                lblLogsPath.Text = "F2 logs: " + logPath;
+            }
+
             List<string> Colors = new List<string>(Enum.GetNames(typeof(System.Drawing.KnownColor)));
             Type colorType = typeof(System.Drawing.Color);
             PropertyInfo[] propInfoList = colorType.GetProperties(BindingFlags.Static | BindingFlags.DeclaredOnly | BindingFlags.Public);
@@ -230,7 +234,7 @@ namespace FOMonitor
 
             this.numMapFilter.Maximum = Int32.MaxValue;
             lblInstructions.Text = "Use ~gameinfo 1 and press F2, then " + Environment.NewLine + "press update.";
-            if (!File.Exists("FOnline.exe"))
+            if (!useClientGL && !File.Exists("FOnline.exe"))
             {
                 MessageBox.Show("FOnline.exe not found." + Environment.NewLine + 
                     "Please move this program to same directory as the fonline client", "FOMonitor", MessageBoxButtons.OK, MessageBoxIcon.Error);
@@ -281,15 +285,22 @@ namespace FOMonitor
                 return new List<string>();
             }
 
-            return new List<string>(Directory.GetFiles(path, "*"+ext, SearchOption.AllDirectories));
+            if (!useClientGL)
+                return new List<string>(Directory.GetFiles(path, "*" + ext, SearchOption.AllDirectories));
+
+            // Only F2 exports can be moved or deleted by the cleanup options.
+            var files = new List<string>();
+            foreach (string file in Directory.GetFiles(path, "*.txt"))
+                if (Regex.IsMatch(Path.GetFileName(file), @"^[0-9]{4}\.[0-9]{2}\.[0-9]{2}_[0-9]{2}-[0-9]{2}-[0-9]{2}\.txt$"))
+                    files.Add(file);
+            return files;
         }
 
-        string FindLatestLog(string path, string ext)
+        string FindLatestLog(List<string> files)
         {
-            string[] files = Directory.GetFiles(path, "*"+ext, SearchOption.AllDirectories);
             string lpath = "";
             DateTime ltime = DateTime.MinValue;
-            for (int i = 0; i < files.Length; i++)
+            for (int i = 0; i < files.Count; i++)
             {
                 DateTime dt = File.GetLastWriteTime(files[i]);
                 if (dt>ltime)
@@ -308,19 +319,13 @@ namespace FOMonitor
 
         private void btnUpdate_Click(object sender, EventArgs e)
         {
-            string latestpath = FindLatestLog(logPath, logExt);
+            List<string> paths = FindAllLogs(logPath, logExt);
+            string latestpath = FindLatestLog(paths);
             if (string.IsNullOrEmpty(latestpath))
             {
                 ShowNoLogError();
                 return;
             }
-            List<string> paths = new List<string>(FindAllLogs(logPath, logExt));
-            if (paths.Count == 0)
-            {
-                ShowNoLogError();
-                return;
-            }
-
             if (cmbSources.SelectedIndex == 2)
                 parser = new LogParser(paths, true, cmbMatchMode.SelectedIndex == 1,  (chkOneHitPerPlayer.Checked ? true : false));
             else

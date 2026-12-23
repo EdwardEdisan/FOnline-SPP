@@ -12,6 +12,8 @@ intellisense*.h text eol=lf
 *.fos linguist-language=AngelScript
 
 # binary
+*.jar  binary -text -eol
+*.JAR  binary -text -eol
 *.acm  binary
 *.ACM  binary
 *.dat  binary

@@ -1,4 +1,4 @@
-﻿# Інструменти SPP для Windows x64
+# Інструменти SPP для Windows x64
 
 ## Запуск готової збірки без компіляції
 
@@ -6,13 +6,13 @@
 
 ```bat
 git lfs pull
-Deploy-x64.bat
-Run-x64.bat Server
+Deploy.bat
+Run-Server.bat
 ```
 
-Дочекайся `Starting game loop` у `runtime/x64/Server/FOnlineServer.log`, потім виконай `Run-x64.bat Client`. Сервер слухає 127.0.0.1 на порту 2241. Для редактора достатньо `Run-x64.bat Mapper` після розгортання.
+Дочекайся `Starting game loop` у `runtime/x64/Server/FOnlineServer.log`, потім виконай `Run-Client.bat`. Сервер слухає 127.0.0.1 на порту 2241. Для редактора достатньо `Run-Mapper.bat` після розгортання.
 
-Готові програми працюють у `runtime/x64`, окремо від Win32 і тестових збірок у `build`. Світ зберігається в `runtime/x64/Server/save`. Редактор і сервер використовують спільні карти в `runtime/x64/Server/maps`. Перед оновленням закрий програми x64 й повтори `Deploy-x64.bat`. Наявні карти, налаштування в кореневих каталогах програм та збереження залишаться на місці. Зміни карт із репозиторію потрібно переносити вручну для вже наявних файлів.
+Готові програми працюють у `runtime/x64`, окремо від Win32 і тестових збірок у `build`. Світ зберігається в `runtime/x64/Server/save`. Редактор і сервер використовують спільні карти в `runtime/x64/Server/maps`. Перед оновленням закрий програми x64 й повтори `Deploy.bat`. Наявні карти, налаштування в кореневих каталогах програм та збереження залишаться на місці. Зміни карт із репозиторію потрібно переносити вручну для вже наявних файлів.
 
 ## Збірка з вихідного коду
 
@@ -22,15 +22,32 @@ Run-x64.bat Server
 
 | Команда | Каталог |
 | --- | --- |
-| `Build-x64.bat` або `Build-x64.bat Release` | `build/x64` |
-| `Build-x64.bat Debug` | `build/x64-debug` |
-| `Build-x64.bat RelWithDebInfo` | `build/x64-relwithdebinfo` |
+| `Build.bat` або `Build.bat Release` | `build/x64` |
+| `Build.bat Debug` | `build/x64-debug` |
+| `Build.bat RelWithDebInfo` | `build/x64-relwithdebinfo` |
 
 Кожна конфігурація має власні файли.
 
 - `foclassic/Source/ASCompiler.exe` компілює скрипти.
 - `PReloaded/Server/extensions/*64.dll` містить вісім бібліотек для прив’язок скриптів. Компілятор сам додає суфікс 64 до імен DLL. Залиш у скриптах початкові імена.
 - `AngelScriptX64.exe` перевіряє передачу й повернення 64-бітного числа через нативну функцію.
+
+## Вибір збірки для runtime/x64
+
+| Команда | Джерело програм |
+| --- | --- |
+| `Deploy.bat` | Готові файли з `PReloaded/x64` |
+| `Deploy.bat Release` | Власна збірка з `build/x64` |
+| `Build-Deploy.bat` | Збирає й розгортає локальний Release |
+| `Build-Deploy.bat Debug` | Збирає й розгортає локальний Debug |
+
+Команди з конфігурацією також приймають `RelWithDebInfo`. Перед розгортанням закрий програми з runtime/x64. `Check-Scripts.bat` перевіряє розгорнуті скрипти за допомогою ASCompiler із runtime/x64. Після змін у PReloaded повтори розгортання або скористайся ізольованою перевіркою нижче.
+
+Попередні назви `Build-x64.bat`, `Deploy-x64.bat` і `Run-x64.bat` залишаються доступними. [Інструменти C#](docs/TOOLS.md) мають окрему команду збірки. [Win32](BUILD-x86.md) переведено в архів.
+
+## Готові копії в PReloaded
+
+Після оновлення пакета `PReloaded/x64` або `PReloaded/Tools/x64` закрий відповідні програми. Запусти `cmake -DUPDATE=ON -P cmake/SyncPrebuilt.cmake` для оновлення копій у звичних каталогах. Команда `cmake -P cmake/SyncPrebuilt.cmake` перевіряє збіг файлів без запису. Для гри та роботи з картами використовуй runtime/x64, щоб відокремити власні дані від репозиторію.
 
 ## Перевірка
 
@@ -45,17 +62,17 @@ Run-x64.bat Server
 Зупини попередні тестові процеси перед оновленням. Для Release виконай з кореня проєкту в cmd.exe
 
 ```bat
-Build-x64.bat Release server
-Build-x64.bat Release client
+Build.bat Release server
+Build.bat Release client
 Run-Server.bat x64
 Run-Client.bat x64
 ```
 
-Перед запуском клієнта дочекайся `Starting game loop` у `build/x64/server-test/FOnlineServer.log`. Без аргументів обидва файли запуску використовують Win32 у runtime.
+Перед запуском клієнта дочекайся `Starting game loop` у `build/x64/server-test/FOnlineServer.log`. Аргумент `x64` збережено для запуску тестових копій у `build`. Без аргументів запускається `runtime/x64`.
 
 Клієнт запускається з `build/x64/client-test`. Перший запуск завантажує скрипти з localhost на порту 2239. Повторна збірка зберігає кеш і наявні конфігурації. Журнали містяться в `clientlogs`.
 
-Для Debug виконай `Build-x64.bat Debug client` і запусти ClientGL.exe з `build/x64-debug/client-test`. Якщо тестовий сервер використовує інший порт, зміни RemotePort у FOnline.cfg. Перевір вхід у світ і вихід з гри, потім переглянь журнал на наявність `Script exception`.
+Для Debug виконай `Build.bat Debug client` і запусти ClientGL.exe з `build/x64-debug/client-test`. Якщо тестовий сервер використовує інший порт, зміни RemotePort у FOnline.cfg. Перевір вхід у світ і вихід з гри, потім переглянь журнал на наявність `Script exception`.
 
 `Check-x64.bat` також перевіряє імпорт моделі X через Assimp, декодування Vorbis та кадру Theora.
 
@@ -64,11 +81,11 @@ Run-Client.bat x64
 Закрий редактор перед повторною збіркою. Для Release виконай у cmd.exe
 
 ```bat
-Build-x64.bat Release mapper
+Build.bat Release mapper
 Run-Mapper.bat x64
 ```
 
-Без аргументів `Run-Mapper.bat` запускає Win32. Сервер для редагування карт запускати не потрібно.
+Без аргументів `Run-Mapper.bat` запускає редактор із `runtime/x64`. Сервер для редагування карт запускати не потрібно.
 
 Щоб відкрити конкретну карту, запусти редактор з його каталогу. Вкажи ім’я без розширення.
 
@@ -79,14 +96,14 @@ MapperGL.exe --Map junktown
 
 У `Mapper.log` перевір завантаження 13 скриптів, рядок `Loaded map<junktown> (326 x 360).` і завершення ініціалізації. У консолі редактора збережи копію командою `^junktown_test` і відкрий її командою `~junktown_test`.
 
-Редактор використовує окремі каталоги Client і Server в `mapper-test`. Повторне розгортання додає відсутні карти й зберігає наявні в `mapper-test/Server/maps`. Перед очищенням каталогу збірки скопіюй цінні зміни за його межі. Для Debug виконай `Build-x64.bat Debug mapper` і запускай MapperGL.exe з `build/x64-debug/mapper-test/Mapper`.
+Редактор використовує окремі каталоги Client і Server в `mapper-test`. Повторне розгортання додає відсутні карти й зберігає наявні в `mapper-test/Server/maps`. Перед очищенням каталогу збірки скопіюй цінні зміни за його межі. Для Debug виконай `Build.bat Debug mapper` і запускай MapperGL.exe з `build/x64-debug/mapper-test/Mapper`.
 
 ## Тестовий сервер x64
 
 З кореня репозиторію в cmd.exe виконай
 
 ```bat
-Build-x64.bat Release server
+Build.bat Release server
 cd build\x64\server-test
 Server.exe --Start --FileLog
 ```
@@ -107,4 +124,4 @@ Server.exe --Start --FileLog
 
 ## Межі підтримки
 
-Вхід у світ перевірено для ClientGL x64 і Server x64 у Release та Debug. ClientDX і MapperDX залишаються Win32. Сумісність клієнтських DLL і байткоду між архітектурами, довга ігрова сесія й відкриття збережень x64 сервером Win32 ще не перевірені.
+Вхід у світ перевірено для ClientGL x64 і Server x64 у Release та Debug. ClientDX і MapperDX доступні в архівній версії Win32. Сумісність клієнтських DLL і байткоду між архітектурами, довга ігрова сесія й відкриття збережень x64 сервером Win32 ще не перевірені.

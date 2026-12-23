@@ -5,5 +5,6 @@ if /i "%~1"=="x64" (
     start "" ClientGL.exe
     exit /b
 )
-cd /d "%~dp0runtime\Client" || exit /b 1
-start "" ClientGL.exe
+if not "%~1"=="" exit /b 2
+call "%~dp0Run-x64.bat" Client
+exit /b %errorlevel%

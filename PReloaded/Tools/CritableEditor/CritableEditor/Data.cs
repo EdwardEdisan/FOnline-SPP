@@ -2,6 +2,8 @@ using System;
 using System.Collections.Generic;
 using System.Text;
 using System.IO;
+using System.Globalization;
+using System.Text.RegularExpressions;
 
 namespace CritableEditor
 {
@@ -13,122 +15,68 @@ namespace CritableEditor
             Data.loadText();
         }
 
-        public static void SaveTable()
-        {
-            StreamWriter file;
-            file = File.CreateText(FileOutput);
-            foreach(string line in Header)
-                file.WriteLine(line);
-            /*file.WriteLine(@"//");
-            file.WriteLine(@"// FOnline: 2238");
-            file.WriteLine(@"// Rotators");
-            file.WriteLine(@"//");
-            file.WriteLine(@"// critical_table.fos");
-            file.WriteLine(@"//");
-            file.WriteLine(@"");
-            file.WriteLine(@"// DO NOT CHANGE THIS FILE IN ANY OTHER WAY THAN USING CritableEditor TOOL!");*/
-            file.WriteLine(@"");
-            file.WriteLine(@"// Fallout2.exe FEF78 - 106597");
-            file.WriteLine(@"const int[] CriticalTable = { // 30240");
-            file.WriteLine(@"               // Roll 0 - 20                                                21 - 45                                                       46 - 70                                                       71 - 90                                                       91 - 100                                                      100+");
-            file.WriteLine(@"		   // DamageMultiplier Effects StatCheck CheckModifier FailureEffect Message FailureMessage");
-            file.WriteLine(@"		   // DM  Effects     Stat  Check FailEffects Mess  FailMess");
-
-            /*
-            for (uint i = 0; i < 20; i++)
-            {
-                file.WriteLine("// " + Bodytype[i]);
-                for (uint j = 0; j < 9; j++)
-                {
-                    if (i != 1)
-                    {
-                        if ((i < 19) || (j < 8))
-                            file.WriteLine(writeLine(i * 9 + j) + ",");
-                        else
-                            file.WriteLine(writeLine(i * 9 + j));
-                    }
-                    else
-                    if ((i == 1))
-                    {
-                        if (j < 8)
-                        {
-                            if ((j == 6) || (j == 7))
-                                file.WriteLine(writeLine(i * 9) + ",");
-                            else
-                                file.WriteLine(writeLine(i * 9 + j) + ",");
-                        }
-                        else
-                            file.WriteLine(writeLine(i * 9 + j));
-                    }
-                }
-
-            }
-            */
-
-            for(uint i = 0; i < 20; i++)
-            {
-                file.WriteLine("// " + Bodytype[i]);
-                for(uint j = 0; j < 9; j++)
-                    if((i < 19) || (j < 8))
-                        file.WriteLine(writeLine(i * 9 + j) + ",");
-                    else
-                        file.WriteLine(writeLine(i * 9 + j));
-            }
-
-            file.WriteLine(@"};");
-            file.Close();
-        }
+        // Keep the original byte offsets, including comments and non-ASCII text.
+        private static readonly Encoding SourceEncoding = Encoding.GetEncoding(28591);
+        private static string source;
+        private static int bodyOffset;
+        private static MatchCollection values;
+        private static int[] original;
 
         public static void LoadTable()
         {
-            StreamReader file;
-            string s;
-            file = File.OpenText(FileInput);
-            Header = new List<string>();
-            while(!file.EndOfStream)
+            string text = SourceEncoding.GetString(File.ReadAllBytes(FileInput));
+            string code = Regex.Replace(text, @"//[^\r\n]*|/\*[\s\S]*?\*/",
+                m => new string(' ', m.Length));
+            Match array = Regex.Match(code, @"\bCriticalTable\s*=\s*\{(?<body>[^{}]*)\}\s*;");
+            if (!array.Success)
+                throw new InvalidDataException("CriticalTable array not found.");
+
+            Group body = array.Groups["body"];
+            const string number = @"(?:0[xX][0-9a-fA-F]+|-?[0-9]+)";
+            if (!Regex.IsMatch(body.Value, @"^\s*" + number + @"(?:\s*,\s*" + number + @")*\s*,?\s*$"))
+                throw new InvalidDataException("Invalid CriticalTable entry.");
+            MatchCollection entries = Regex.Matches(body.Value, number);
+            if (entries.Count != Table.Length)
+                throw new InvalidDataException("Expected " + Table.Length + " CriticalTable values, got " + entries.Count);
+
+            int[] parsed = new int[entries.Count];
+            for (int i = 0; i < parsed.Length; i++)
             {
-                s = file.ReadLine();
-                Header.Add(s);
-                if(s.Equals(MarkerLine))
-                    break;
-            }
-
-            for(int i = 0; i < 6; i++)
-                file.ReadLine();
-
-            if(file.EndOfStream)
-                throw new Exception("Found no marker line in the critical table.");
-
-            int c = 0;
-            for(uint i = 0; i < 20; i++)
-            {
-                s = file.ReadLine();
-                for(uint j = 0; j < 9; j++)
+                string token = entries[i].Value;
+                parsed[i] = token.StartsWith("0x", StringComparison.OrdinalIgnoreCase)
+                    ? Convert.ToInt32(token, 16) : int.Parse(token, CultureInfo.InvariantCulture);
+                if (i % 7 == 2)
                 {
-                    s = file.ReadLine();
-                    s = s.Substring(15, s.Length - 15);
-                    string[] line = s.Split(',');
-                    string longone = "";
-                    foreach(string single in line)
-                        longone += single + "|";
-
-                    foreach(string single in line)
-                    {
-                        if(single == "") continue;
-                        if(((c % 7) != 1) && ((c % 7) != 4))
-                            Table[c++] = int.Parse(single);
-                        else
-                        {
-                            string single2 = single.Substring(3, single.Length - 3);
-                            Table[c++] = Convert.ToInt32(single2, 16);
-                        }
-                        if((c % 7) == 3) Table[c - 1]++;
-                    }
+                    // The UI reserves index zero for "None" (stored as -1).
+                    if (parsed[i] < -1 || parsed[i] >= StatNames.Length - 1)
+                        throw new InvalidDataException("Unknown stat at entry " + i);
+                    parsed[i]++;
                 }
             }
 
-            file.Close();
+            source = text;
+            bodyOffset = body.Index;
+            values = entries;
+            original = parsed;
+            Table = (int[])parsed.Clone();
             Inited = true;
+        }
+
+        public static void SaveTable()
+        {
+            if (!Inited || source == null)
+                throw new InvalidOperationException("Load a critical table before saving.");
+            StringBuilder output = new StringBuilder(source);
+            for (int i = Table.Length - 1; i >= 0; i--)
+            {
+                if (Table[i] == original[i]) continue;
+                int value = i % 7 == 2 ? Table[i] - 1 : Table[i];
+                string token = i % 7 == 1 || i % 7 == 4
+                    ? "0x" + value.ToString("X8") : value.ToString(CultureInfo.InvariantCulture);
+                int offset = bodyOffset + values[i].Index;
+                output.Remove(offset, values[i].Length).Insert(offset, token);
+            }
+            File.WriteAllBytes(FileOutput, SourceEncoding.GetBytes(output.ToString()));
         }
 
         public static bool HasKey(int key)
@@ -198,80 +146,5 @@ namespace CritableEditor
             file.Close();
         }
 
-        private static string writeLine(uint n)
-        {
-            string ret;
-            if(n < 9)
-                ret = Initstring[n];
-            else
-                ret = "               ";
-
-            ret += Table[42 * n]; // multiplier
-            ret += ", ";
-            ret += valToHex(Table[42 * n + 1]); // flags
-            ret += ",   ";
-            if(Table[42 * n + 2] <= 0) // stat
-                ret += "-1";
-            else
-                if(Table[42 * n + 2] <= 10)
-                    ret += " " + ((int)Table[42 * n + 2] - 1);
-                else
-                    ret += +((int)Table[42 * n + 2] - 1);
-            ret += ",   ";
-            if(Table[42 * n + 3] < 0)
-                ret += Table[42 * n + 3]; // bonus
-            else
-            {
-                ret += " ";
-                ret += Table[42 * n + 3]; // bonus
-            }
-            ret += ", ";
-            ret += valToHex(Table[42 * n + 4]); // flags
-            ret += ", ";
-            ret += Table[42 * n + 5]; // message
-            ret += ", ";
-            ret += Table[42 * n + 6]; // failuremessage
-            for(uint i = 1; i <= 5; i++)
-            {
-                ret += ",            ";
-                ret += Table[42 * n + 7 * i]; // multiplier
-                ret += ", ";
-                ret += valToHex(Table[42 * n + 1 + 7 * i]); // flags
-                ret += ",   ";
-                if(Table[42 * n + 2 + 7 * i] <= 0) // stat
-                    ret += "-1";
-                else
-                    if(Table[42 * n + 2 + 7 * i] <= 10)
-                        ret += " " + ((int)Table[42 * n + 2 + 7 * i] - 1);
-                    else
-                        ret += +((int)Table[42 * n + 2 + 7 * i] - 1);
-                ret += ",   ";
-                if(Table[42 * n + 3 + 7 * i] < 0)
-                    ret += Table[42 * n + 3 + 7 * i]; // bonus
-                else
-                {
-                    ret += " ";
-                    ret += Table[42 * n + 3 + 7 * i]; // bonus
-                }
-                ret += ", ";
-                ret += valToHex(Table[42 * n + 4 + 7 * i]); // flags
-                ret += ", ";
-                ret += Table[42 * n + 5 + 7 * i]; // message
-                ret += ", ";
-                ret += Table[42 * n + 6 + 7 * i]; // failuremessage
-            }
-
-            return ret;
-        }
-
-        private static string valToHex(decimal inval)
-        {
-            string vv = String.Format("{0:X}", (uint)inval);
-            string v2 = "0x";
-            for(uint i = 0; i < (8 - vv.Length); i++)
-                v2 += "0";
-            v2 += vv;
-            return v2;
-        }
     }
 }

@@ -5,5 +5,6 @@ if /i "%~1"=="x64" (
     start "" MapperGL.exe
     exit /b
 )
-cd /d "%~dp0runtime\Mapper" || exit /b 1
-start "" MapperGL.exe
+if not "%~1"=="" exit /b 2
+call "%~dp0Run-x64.bat" Mapper
+exit /b %errorlevel%

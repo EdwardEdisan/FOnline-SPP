@@ -2,56 +2,49 @@
   "version": 6,
   "configurePresets": [
     {
-      "name": "windows-x86",
-      "generator": "Ninja",
-      "binaryDir": "${sourceDir}/build/x86",
+      "name": "windows-x64",
+      "binaryDir": "${sourceDir}/build/x64",
       "cacheVariables": {
         "CMAKE_BUILD_TYPE": "Release",
         "CMAKE_POLICY_VERSION_MINIMUM": "3.5"
-      }
-    },
-    {
-      "name": "debug-x86",
-      "inherits": "windows-x86",
-      "binaryDir": "${sourceDir}/build/x86-debug",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
-    },
-    {
-      "name": "relwithdebinfo-x86",
-      "inherits": "windows-x86",
-      "binaryDir": "${sourceDir}/build/x86-relwithdebinfo",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
-    },
-    {
-      "name": "windows-x64",
-      "inherits": "windows-x86",
-      "binaryDir": "${sourceDir}/build/x64",
-      "cacheVariables": { "SPP_X64_TOOLS": "ON" }
+      },
+      "generator": "Ninja"
     },
     {
       "name": "debug-x64",
       "inherits": "windows-x64",
       "binaryDir": "${sourceDir}/build/x64-debug",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "Debug" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug"
+      }
     },
     {
       "name": "relwithdebinfo-x64",
       "inherits": "windows-x64",
       "binaryDir": "${sourceDir}/build/x64-relwithdebinfo",
-      "cacheVariables": { "CMAKE_BUILD_TYPE": "RelWithDebInfo" }
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "RelWithDebInfo"
+      }
     }
   ],
   "buildPresets": [
     {
-      "name": "release-x86",
-      "configurePreset": "windows-x86",
+      "name": "release-x64",
+      "configurePreset": "windows-x64",
       "jobs": 6,
-      "targets": ["ASCompiler","Server","ClientGL","ClientDX","MapperGL","MapperDX","PReloadedDLLs"]
+      "targets": [
+        "x64-tools"
+      ]
     },
-    { "name": "debug-x86", "inherits": "release-x86", "configurePreset": "debug-x86" },
-    { "name": "relwithdebinfo-x86", "inherits": "release-x86", "configurePreset": "relwithdebinfo-x86" },
-    { "name": "release-x64", "configurePreset": "windows-x64", "jobs": 6, "targets": ["x64-tools"] },
-    { "name": "debug-x64", "inherits": "release-x64", "configurePreset": "debug-x64" },
-    { "name": "relwithdebinfo-x64", "inherits": "release-x64", "configurePreset": "relwithdebinfo-x64" }
+    {
+      "name": "debug-x64",
+      "inherits": "release-x64",
+      "configurePreset": "debug-x64"
+    },
+    {
+      "name": "relwithdebinfo-x64",
+      "inherits": "release-x64",
+      "configurePreset": "relwithdebinfo-x64"
+    }
   ]
 }

@@ -22,5 +22,5 @@ cd runtime\x64\Mapper || exit /b 1
 start "" MapperGL.exe
 exit /b
 :missing
-echo Run Deploy-x64.bat first.
+echo Run Deploy.bat first.
 exit /b 1

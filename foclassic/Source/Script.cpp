@@ -429,15 +429,12 @@ void Script::Finish()
     BindedFunctions.clear();
     ScriptPreprocessor->SetPragmaCallback( NULL );
     ScriptPreprocessor->UndefAll();
+    // Prepared contexts retain module functions and must be released before the engine.
+    FinishThread();
     UnloadScripts();
     delete ScriptPreprocessor;
 
     FinishEngine( Engine );     // Finish default engine
-
-    #pragma MESSAGE("Client crashed here, disable finishing until fix angelscript.")
-    #ifndef FOCLASSIC_CLIENT
-    FinishThread();
-    #endif
 
 }
 
@@ -1572,6 +1569,13 @@ bool Script::LoadScript( const char* module_name, const char* source, bool skip_
     {
         FileManager file;
         file.LoadFile( fname_real, ScriptsPath );
+        #ifdef FOCLASSIC_SERVER
+        // AngelScript 2.39 can corrupt the heap when restoring the server module
+        // set on restart. Prefer source until cached reloads pass the restart test.
+        if( file.IsLoaded() )
+            skip_binary = true;
+        else
+        #endif
         file_bin.LoadFile( Str::FormatBuf( "%sb", fname_script ), ScriptsPath );
 
         if( file_bin.IsLoaded() && file_bin.GetFsize() > sizeof(ScriptSaveSignature) )

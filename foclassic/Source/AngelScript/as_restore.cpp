@@ -1662,11 +1662,25 @@ void asCReader::ReadTypeDeclaration(asCTypeInfo *type, int phase, bool *isExtern
 			if( !((tt >= ttInt && tt <= ttInt64) ||
 				  (tt >= ttUInt && tt <= ttUInt64)) )
 			{
-				// Only 32 bit enums are supported
 				Error(TXT_INVALID_BYTECODE_d);
 				return;
 			}
-			t->enumType = asCDataType::CreatePrimitive(tt, false);
+			const asCDataType underlying = asCDataType::CreatePrimitive(tt, false);
+			if( t->GetSize() != asUINT(underlying.GetSizeInMemoryBytes()) )
+			{
+				Error(TXT_INVALID_BYTECODE_d);
+				return;
+			}
+			t->enumType = underlying;
+
+			// SPP: the compiler stores the raw bits of narrow enums in asINT64.
+			// Use the same width for new and shared declarations, including 64-bit enums.
+			auto readEnumValue = [this, t]() -> asINT64
+			{
+				asINT64 value = 0;
+				ReadData(&value, t->GetSize());
+				return value;
+			};
 
 			int count = SanityCheck(ReadEncodedUInt(), 1000000);
 			bool sharedExists = existingShared.MoveTo(0, type);
@@ -1683,7 +1697,7 @@ void asCReader::ReadTypeDeclaration(asCTypeInfo *type, int phase, bool *isExtern
 						return;
 					}
 					ReadString(&e->name);
-					ReadData(&e->value, t->GetSize()); // TODO: Should be encoded
+					e->value = readEnumValue();
 					t->enumValues.PushLast(e);
 				}
 			}
@@ -1691,11 +1705,10 @@ void asCReader::ReadTypeDeclaration(asCTypeInfo *type, int phase, bool *isExtern
 			{
 				// Verify that the enum values exists in the original
 				asCString name;
-				int value;
 				for( int n = 0; n < count; n++ )
 				{
 					ReadString(&name);
-					ReadData(&value, t->GetSize()); // TODO: Should be encoded
+					const asINT64 value = readEnumValue();
 					bool found = false;
 					for( asUINT e = 0; e < t->enumValues.GetLength(); e++ )
 					{

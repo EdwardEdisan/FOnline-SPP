@@ -3,6 +3,7 @@
 #include <cstdlib>
 #include <initializer_list>
 #include <cstring>
+#include <vector>
 #include "ScriptABI64.h"
 
 extern "C" asQWORD CallX64(const asQWORD*, const asQWORD*, int, asQWORD);
@@ -51,6 +52,55 @@ static void CountFree(void* p)
     std::free(p);
 }
 
+class Bytecode final : public asIBinaryStream
+{
+    std::vector<asBYTE> bytes;
+    size_t pos = 0;
+public:
+    int Write(const void* data, asUINT size) override
+    {
+        auto* start = static_cast<const asBYTE*>(data);
+        if (size)
+            bytes.insert(bytes.end(), start, start + size);
+        return 0;
+    }
+    int Read(void* data, asUINT size) override
+    {
+        if (size > bytes.size() - pos)
+            return -1;
+        if (size)
+            std::memcpy(data, bytes.data() + pos, size);
+        pos += size;
+        return 0;
+    }
+};
+
+static bool CheckSharedEnumCache()
+{
+    Bytecode cache[2];
+    for (bool restore : {false, true})
+    {
+        auto* engine = asCreateScriptEngine(ANGELSCRIPT_VERSION);
+        if (!engine)
+            return false;
+        bool ok = true;
+        for (int i = 0; ok && i < 2; ++i)
+        {
+            auto* module = engine->GetModule(i ? "second" : "first", asGM_ALWAYS_CREATE);
+            ok = module && (restore ? module->LoadByteCode(&cache[i]) >= 0 :
+                module->AddScriptSection("probe", "shared enum SkinInfo { Unknown, No = -1 }") >= 0 &&
+                module->Build() >= 0 && module->SaveByteCode(&cache[i]) >= 0);
+            auto* type = ok ? module->GetTypeInfoByName("SkinInfo") : nullptr;
+            asINT64 value = 0;
+            ok = type && type->GetEnumValueByIndex(1, &value) && value == 0xFFFFFFFFLL;
+        }
+        engine->ShutDownAndRelease();
+        if (!ok)
+            return false;
+    }
+    return true;
+}
+
 static bool CheckSharedDefaults()
 {
     if (asSetGlobalMemoryFunctions(CountAlloc, CountFree) < 0)
@@ -82,6 +132,11 @@ int main()
     static_assert(sizeof(void*) == 8);
     if (!CheckSharedDefaults())
         return 4;
+    if (!CheckSharedEnumCache())
+    {
+        std::puts("Shared enum bytecode round trip failed");
+        return 5;
+    }
     if (!CheckNativeSlots())
     {
         std::puts("Win64 mixed native arguments failed");

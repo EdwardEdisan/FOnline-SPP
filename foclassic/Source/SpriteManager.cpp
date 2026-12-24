@@ -9,6 +9,7 @@
 #include "FL/x.H"
 #include "il.h"
 
+#include "CommandLine.h"
 #include "Crypt.h"
 #include "F2Palette.h"
 #include "FileManager.h"
@@ -657,10 +658,11 @@ bool SpriteManager::BeginScene( uint clear_color )
 
 #if defined(FO_WINDOWS) && !defined(FO_D3D)
 static int graphicsSmokeFrames = -1;
+static int graphicsSmokeTarget = 10;
 
 bool SpriteManager::GraphicsSmokePassed() const
 {
-    return graphicsSmokeFrames == 10 && wglGetCurrentContext() == glContext && glGetError() == GL_NO_ERROR;
+    return graphicsSmokeFrames == graphicsSmokeTarget && wglGetCurrentContext() == glContext && glGetError() == GL_NO_ERROR;
 }
 
 void SpriteManager::StartGraphicsSmoke()
@@ -674,6 +676,8 @@ void SpriteManager::StartGraphicsSmoke()
         return;
     }
     WriteLog( "Graphics smoke OpenGL %s, renderer %s\n", version, renderer );
+    const int frames = CommandLine->GetInt( "GraphicsSmoke", 10 );
+    graphicsSmokeTarget = frames > 0 && frames <= 10000 ? frames : 10;
     graphicsSmokeFrames = 0;
 }
 #endif
@@ -690,7 +694,7 @@ void SpriteManager::EndScene()
     PushRenderTarget( rtMain );
     # ifdef FO_WINDOWS
     const BOOL presented = SwapBuffers( deviceContext );
-    if( graphicsSmokeFrames >= 0 && graphicsSmokeFrames < 10 )
+    if( graphicsSmokeFrames >= 0 && graphicsSmokeFrames < graphicsSmokeTarget )
     {
         const GLenum error = glGetError();
         if( !presented || error != GL_NO_ERROR )
@@ -698,9 +702,9 @@ void SpriteManager::EndScene()
             WriteLog( "Graphics smoke failed: present=%d GL=0x%X\n", presented, error );
             GameOpt.Quit = true;
         }
-        else if( ++graphicsSmokeFrames == 10 )
+        else if( ++graphicsSmokeFrames == graphicsSmokeTarget )
         {
-            WriteLog( "Graphics smoke presented 10 frames.\n" );
+            WriteLog( "Graphics smoke presented %d frames.\n", graphicsSmokeFrames );
             GameOpt.Quit = true;
         }
     }

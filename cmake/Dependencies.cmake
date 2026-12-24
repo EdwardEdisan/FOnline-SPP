@@ -22,6 +22,12 @@ spp_source(libpng pnggroup/libpng v1.6.59 2540302A1844AD2B2B501977ABECFA850F265F
 spp_source(portaudio PortAudio/portaudio v19.7.0 5AF29BA58BBDBB7BBCEFAAECC77EC8FC413F0DB6F4C4E286C40C3E1B83174FA0)
 spp_source(libjpeg-turbo libjpeg-turbo/libjpeg-turbo 3.1.3 3A13A5BA767DC8264BC40B185E41368A80D5D5F945944D1DBAA4B2FB0099F4E5)
 
+# Upstream release tarball includes the generated OpenGL and WGL bindings.
+spp_source(glew nigels-com/glew 2.3.1 B64790F94B926ACD7E8F84C5D6000A86CB43967BD1E688B03089079799C9E889)
+add_library(glew STATIC "${glew_src}/src/glew.c")
+target_include_directories(glew PUBLIC "${glew_src}/include")
+target_compile_definitions(glew PUBLIC GLEW_STATIC)
+
 set(deps "${CMAKE_BINARY_DIR}/deps")
 # Text.cpp uses FLTK's Unicode case table, which is not a public header.
 configure_file("${fltk_src}/src/xutf8/headers/case.h" "${deps}/case/FL/case.h" COPYONLY)

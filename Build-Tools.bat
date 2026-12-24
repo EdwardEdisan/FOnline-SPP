@@ -25,5 +25,7 @@ for %%p in (CritableEditor\CritableEditor\CritableEditor DATLib\DATLib FOCommon\
     "%builder%" "%src%\%%p.csproj" /nologo /v:minimal /p:Configuration=Release /p:TargetFrameworkVersion=v4.8 /p:PlatformTarget=x64 /p:Prefer32Bit=false "/p:ReferencePath=%src%\refs" "/p:AppConfig=%CD%\cmake\Tools-x64.config" "/p:OutDir=%out%/" || exit /b 1
 )
 powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; foreach($name in 'CritableEditor.exe','DatLib.dll','FOCommon.dll','FOMonitor.exe','ScriptHost.dll','ObjectEditor.exe','WorldEditor.exe','TiledMapper.exe'){if([Reflection.AssemblyName]::GetAssemblyName((Join-Path $env:out $name)).ProcessorArchitecture -ne 'Amd64'){throw $name}}" || exit /b 1
+call Build-Config.bat || exit /b 1
+call tools-src\Build.bat || exit /b 1
 echo Managed x64 tools built in %out%.
 exit /b 0

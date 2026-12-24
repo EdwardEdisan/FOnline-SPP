@@ -20,11 +20,7 @@ AppData::AppData() :
 #endif
 
 #if defined (FOCLASSIC_CLIENT) || defined (FOCLASSIC_MAPPER)
-# if defined (FO_D3D)
-    Render( APP_RENDER_DX ),
-# else
     Render( APP_RENDER_GL ),
-# endif
 #else
     Render( APP_RENDER_NONE ),
 #endif

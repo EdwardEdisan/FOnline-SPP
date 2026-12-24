@@ -180,9 +180,7 @@ public:
 
     // Init, finish, restore
 private:
-    #ifndef FO_D3D
     RenderTarget rtMap;
-    #endif
     Sprites      mainTree;
     ViewField* viewField;
 

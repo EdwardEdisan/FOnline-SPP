@@ -17,6 +17,7 @@ if not defined build (
 set "bin=%build%\foclassic\Source"
 set "dll=%build%\PReloaded\Server\extensions"
 :deploy
+if not exist "PReloaded\Client\FOConfig.exe" goto missing
 set "libs=Utils client_utils parameters client_parameters check_look online_stats MapperUtils IntellisenseCreator"
 for %%f in (Server.exe ClientGL.exe MapperGL.exe ASCompiler.exe) do if not exist "%bin%\%%f" goto missing
 for %%f in (%libs%) do if not exist "%dll%\%%f64.dll" goto missing
@@ -34,6 +35,7 @@ for %%d in (config dialogs proto scripts text) do (
 if not exist "%out%\Client\clientlogs" mkdir "%out%\Client\clientlogs" || exit /b 1
 if not exist "%out%\Server\profiler" mkdir "%out%\Server\profiler" || exit /b 1
 copy /y "%bin%\Server.exe" "%out%\Server\" >nul || exit /b 1
+copy /y "PReloaded\Client\FOConfig.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%bin%\ClientGL.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%bin%\MapperGL.exe" "%out%\Mapper\" >nul || exit /b 1
 copy /y "%bin%\ASCompiler.exe" "%out%\Server\scripts\" >nul || exit /b 1

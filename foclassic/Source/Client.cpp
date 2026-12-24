@@ -82,18 +82,13 @@ FOClient::FOClient() : Active( false )
     GmapCar.Car = NULL;
     Animations.resize( 10000 );
 
-    #ifndef FO_D3D
     CurVideo = NULL;
     MusicVolumeRestore = -1;
-    #endif
 
     UIDFail = false;
     MoveLastHx = UINT16_MAX;
     MoveLastHy = UINT16_MAX;
 
-    #ifdef FO_D3D
-    SaveLoadDraft = NULL;
-    #endif
 }
 
 void _PreRestore()
@@ -103,9 +98,6 @@ void _PreRestore()
     // Save/load surface
     if( Singleplayer )
     {
-        #ifdef FO_D3D
-        SAFEREL( FOClient::Self->SaveLoadDraft );
-        #endif
         FOClient::Self->SaveLoadDraftValid = false;
     }
 }
@@ -118,12 +110,6 @@ void _PostRestore()
     // Save/load surface
     if( Singleplayer )
     {
-        #ifdef FO_D3D
-        SAFEREL( FOClient::Self->SaveLoadDraft );
-        if( FAILED( SprMngr.GetDevice()->CreateRenderTarget( SAVE_LOAD_IMAGE_WIDTH, SAVE_LOAD_IMAGE_HEIGHT,
-                                                             D3DFMT_A8R8G8B8, D3DMULTISAMPLE_NONE, 0, FALSE, &FOClient::Self->SaveLoadDraft, NULL ) ) )
-            WriteLog( "Create save/load draft surface fail.\n" );
-        #endif
         FOClient::Self->SaveLoadDraftValid = false;
     }
 }
@@ -496,19 +482,12 @@ bool FOClient::Init()
 
     // Other
     SetGameColor( COLOR_IFACE );
-    #ifdef FO_D3D
-    if( GameOpt.FullScreen )
-        SetCurPos( MODE_WIDTH / 2, MODE_HEIGHT / 2 );
-    #endif
     ScreenOffsX = 0;
     ScreenOffsY = 0;
     ScreenOffsXf = 0.0f;
     ScreenOffsYf = 0.0f;
     ScreenOffsStep = 0.0f;
     ScreenOffsNextTick = 0;
-    ScreenMirrorTexture = NULL;
-    ScreenMirrorEndTick = 0;
-    ScreenMirrorStart = false;
     RebuildLookBorders = false;
     DrawLookBorders = false;
     DrawShootBorders = false;
@@ -535,7 +514,6 @@ bool FOClient::Init()
     {
         LogTryConnect();
     }
-    #ifndef FO_D3D
     // Intro
     else if( !CommandLine->IsOption( "SkipIntro" ) )
     {
@@ -555,11 +533,6 @@ bool FOClient::Init()
             }
         }
     }
-    #else
-    ScreenFadeOut();
-    if( MsgGame->Count( STR_MUSIC_MAIN_THEME ) )
-        SndMngr.PlayMusic( MsgGame->GetStr( STR_MUSIC_MAIN_THEME ) );
-    #endif
 
     // Disable dumps if multiple window detected
     if( MulWndArray[11] )
@@ -572,9 +545,6 @@ void FOClient::Finish()
 {
     WriteLog( "Engine finish...\n" );
 
-    #ifdef FO_D3D
-    SAFEREL( SaveLoadDraft );
-    #endif
 
     Keyb::Finish();
     NetDisconnect();
@@ -901,20 +871,12 @@ int FOClient::MainLoop()
     }
     Script::ScriptGarbager();
 
-    #ifndef FO_D3D
     // Video
     if( IsVideoPlayed() )
     {
-        # ifdef FO_D3D
-        LONGLONG cur, stop;
-        if( !MediaSeeking || FAILED( MediaSeeking->GetPositions( &cur, &stop ) ) || cur >= stop )
-            NextVideo();
-        # else
         RenderVideo();
-        # endif
         return 1;
     }
-    #endif
 
     //CHECK_MULTIPLY_WINDOWS3;
 
@@ -931,7 +893,6 @@ int FOClient::MainLoop()
         GameDraw();
         if( SaveLoadProcessDraft )
             SaveLoadFillDraft();
-        ProcessScreenEffectMirror();
     }
 
     DrawIfaceLayer( 2 );
@@ -1075,89 +1036,6 @@ void FOClient::ProcessScreenEffectQuake()
     }
 }
 
-void FOClient::ProcessScreenEffectMirror()
-{
-/*
-        if(ScreenMirrorStart)
-        {
-                ScreenQuake(10,1000);
-                ScreenMirrorX=0;
-                ScreenMirrorY=0;
-                SAFEREL(ScreenMirrorTexture);
-                ScreenMirrorEndTick=Timer::FastTick()+1000;
-                ScreenMirrorStart=false;
-
-                if(FAILED(SprMngr.GetDevice()->CreateTexture(MODE_WIDTH,MODE_HEIGHT,1,0,D3DFMT_A8R8G8B8,D3DPOOL_MANAGED,&ScreenMirrorTexture))) return;
-                LPDIRECT3DSURFACE8 mirror=NULL;
-                LPDIRECT3DSURFACE8 back_buf=NULL;
-                if(SUCCEEDED(ScreenMirrorTexture->GetSurfaceLevel(0,&mirror))
-                && SUCCEEDED(SprMngr.GetDevice()->GetBackBuffer(0,D3DBACKBUFFER_TYPE_MONO,&back_buf)))
-                        D3DXLoadSurfaceFromSurface(mirror,NULL,NULL,back_buf,NULL,NULL,D3DX_DEFAULT,0);
-                SAFEREL(back_buf);
-                SAFEREL(mirror);
-        }
-        else if(ScreenMirrorEndTick)
-        {
-                if(Timer::FastTick()>=ScreenMirrorEndTick)
-                {
-                        SAFEREL(ScreenMirrorTexture);
-                        ScreenMirrorEndTick=0;
-                }
-                else
-                {
-                        MYVERTEX vb_[6];
-                        vb_[0].x=0+ScreenMirrorX-0.5f;
-                        vb_[0].y=MODE_HEIGHT+ScreenMirrorY-0.5f;
-                        vb_[0].tu=0.0f;
-                        vb_[0].tv=1.0f;
-                        vb_[0].Diffuse=0x7F7F7F7F;
-
-                        vb_[1].x=0+ScreenMirrorX-0.5f;
-                        vb_[1].y=0+ScreenMirrorY-0.5f;
-                        vb_[1].tu=0.0f;
-                        vb_[1].tv=0.0f;
-                        vb_[1].Diffuse=0x7F7F7F7F;
-                        vb_[3].x=0+ScreenMirrorX-0.5f;
-                        vb_[3].y=0+ScreenMirrorY-0.5f;
-                        vb_[3].tu=0.0f;
-                        vb_[3].tv=0.0f;
-                        vb_[3].Diffuse=0x7F7F7F7F;
-
-                        vb_[2].x=MODE_WIDTH+ScreenMirrorX-0.5f;
-                        vb_[2].y=MODE_HEIGHT+ScreenMirrorY-0.5f;
-                        vb_[2].tu=1.0f;
-                        vb_[2].tv=1.0f;
-                        vb_[2].Diffuse=0x7F7F7F7F;
-                        vb_[5].x=MODE_WIDTH+ScreenMirrorX-0.5f;
-                        vb_[5].y=MODE_HEIGHT+ScreenMirrorY-0.5f;
-                        vb_[5].tu=1.0f;
-                        vb_[5].tv=1.0f;
-                        vb_[5].Diffuse=0x7F7F7F7F;
-
-                        vb_[4].x=MODE_WIDTH+ScreenMirrorX-0.5f;
-                        vb_[4].y=0+ScreenMirrorY-0.5f;
-                        vb_[4].tu=1.0f;
-                        vb_[4].tv=0.0f;
-                        vb_[4].Diffuse=0x7F7F7F7F;
-
-                        SprMngr.GetDevice()->SetTexture(0,ScreenMirrorTexture);
-                        LPDIRECT3DVERTEXBUFFER vb;
-                        SprMngr.GetDevice()->CreateVertexBuffer(6*sizeof(MYVERTEX),D3DUSAGE_DYNAMIC|D3DUSAGE_WRITEONLY,D3DFVF_MYVERTEX,D3DPOOL_DEFAULT,&vb);
-                        void* vertices;
-                        vb->Lock(0,6*sizeof(MYVERTEX),(uint8**)&vertices,D3DLOCK_DISCARD);
-                        memcpy(vertices,vb_,6*sizeof(MYVERTEX));
-                        vb->Unlock();
-                        SprMngr.GetDevice()->SetStreamSource(0,vb,sizeof(MYVERTEX));
-                        SprMngr.GetDevice()->SetVertexShader(D3DFVF_MYVERTEX);
-                        SprMngr.GetDevice()->DrawPrimitive(DRAW_PRIMITIVE_TRIANGLELIST,0,2);
-                        SAFEREL(vb);
-                        SprMngr.GetDevice()->SetStreamSource(0,SprMngr.GetVB(),sizeof(MYVERTEX));
-                        SprMngr.GetDevice()->SetVertexShader(D3DFVF_MYVERTEX);
-                }
-        }
- */
-}
-
 void FOClient::ParseKeyboard()
 {
     // Stop processing if window not active
@@ -1218,7 +1096,6 @@ void FOClient::ParseKeyboard()
         Keyb::KeyPressed[dikdw] = true;
 
         // Video
-        #ifndef FO_D3D
         if( IsVideoPlayed() )
         {
             if( IsCanStopVideo() && (dikdw == DIK_ESCAPE || dikdw == DIK_SPACE || dikdw == DIK_RETURN || dikdw == DIK_NUMPADENTER) )
@@ -1228,7 +1105,6 @@ void FOClient::ParseKeyboard()
             }
             continue;
         }
-        #endif
 
         // Key script event
         bool script_result = false;
@@ -1343,9 +1219,7 @@ void FOClient::ParseKeyboard()
                         MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT, MODE_WIDTH, MODE_HEIGHT );
                         GameOpt.FullScreen = false;
                     }
-                    #ifndef FO_D3D
                     SprMngr.RefreshViewPort();
-                    #endif
                     continue;
                 // Minimize
                 case DIK_F12:
@@ -1596,13 +1470,8 @@ void FOClient::ParseMouse()
     // Mouse position
     int mx = 0, my = 0;
     Fl::get_mouse( mx, my );
-    #ifdef FO_D3D
-    GameOpt.MouseX = mx - (!GameOpt.FullScreen ? MainWindow->x() : 0);
-    GameOpt.MouseY = my - (!GameOpt.FullScreen ? MainWindow->y() : 0);
-    #else
     GameOpt.MouseX = mx - MainWindow->x();
     GameOpt.MouseY = my - MainWindow->y();
-    #endif
     GameOpt.MouseX = GameOpt.MouseX * MODE_WIDTH / MainWindow->w();
     GameOpt.MouseY = GameOpt.MouseY * MODE_HEIGHT / MainWindow->h();
     GameOpt.MouseX = CLAMP( GameOpt.MouseX, 0, MODE_WIDTH - 1 );
@@ -1808,7 +1677,6 @@ void FOClient::ParseMouse()
         int event_button = events[i + 1];
         int event_dy = -events[i + 2];
 
-        #ifndef FO_D3D
         // Stop video
         if( IsVideoPlayed() )
         {
@@ -1819,7 +1687,6 @@ void FOClient::ParseMouse()
             }
             continue;
         }
-        #endif
 
         // Scripts
         bool script_result = false;
@@ -6088,14 +5955,10 @@ void FOClient::Net_OnLoadMap()
         WorldmapNullParams();
         ShowMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP );
         Net_SendLoadMapOk();
-        #ifndef FO_D3D
         if( IsVideoPlayed() )
             MusicAfterVideo = MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) );
         else
             SndMngr.PlayMusic( MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) ) );
-        #else
-        SndMngr.PlayMusic( MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) ) );
-        #endif
         WriteLog( "WorldMap loaded.\n" );
         return;
     }
@@ -6124,14 +5987,10 @@ void FOClient::Net_OnLoadMap()
     Net_SendLoadMapOk();
     LookBorders.clear();
     ShootBorders.clear();
-    #ifndef FO_D3D
     if( IsVideoPlayed() )
         MusicAfterVideo = MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) );
     else
         SndMngr.PlayMusic( MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) ) );
-    #else
-    SndMngr.PlayMusic( MsgGM->GetStr( STR_MAP_MUSIC_( map_pid ) ) );
-    #endif
     WriteLog( "Local map loaded.\n" );
 }
 
@@ -9515,30 +9374,7 @@ bool FOClient::SaveScreenshot()
     FileManager::FormatPath( screen_path );
     FileManager::CreateDirectoryTree( FileManager::GetFullPath( screen_path, PATH_ROOT ) );
 
-    #ifdef FO_D3D
-    LPDIRECT3DSURFACE9 surf = NULL;
-    if( FAILED( SprMngr.GetDevice()->GetBackBuffer( 0, 0, D3DBACKBUFFER_TYPE_MONO, &surf ) ) )
-        return false;
-
-    D3DXIMAGE_FILEFORMAT format = D3DXIFF_BMP;
-    char*                extension = (char*)FileManager::GetExtension( screen_path );
-    Str::Lower( extension );
-    if( Str::Compare( extension, "jpg" ) )
-        format = D3DXIFF_JPG;
-    else if( Str::Compare( extension, "tga" ) )
-        format = D3DXIFF_TGA;
-    else if( Str::Compare( extension, "png" ) )
-        format = D3DXIFF_PNG;
-
-    if( FAILED( D3DXSaveSurfaceToFile( screen_path, format, surf, NULL, NULL ) ) )
-    {
-        surf->Release();
-        return false;
-    }
-    surf->Release();
-    #else
     SprMngr.SaveTexture( NULL, screen_path, false );
-    #endif
 
     return true;
 }
@@ -9558,7 +9394,6 @@ void FOClient::SoundProcess()
     }
 }
 
-#ifndef FO_D3D
 void FOClient::AddVideo( const char* video_name, bool can_stop, bool clear_sequence )
 {
     // Stop current
@@ -9948,7 +9783,6 @@ void FOClient::StopVideo()
         MusicVolumeRestore = -1;
     }
 }
-#endif
 
 uint FOClient::AnimLoad( uint name_hash, uint8 dir, int res_type )
 {
@@ -11010,10 +10844,8 @@ bool FOClient::SScriptFunc::Global_PlayMusic( ScriptString& music_name, uint pos
 
 void FOClient::SScriptFunc::Global_PlayVideo( ScriptString& video_name, bool can_stop )
 {
-    #ifndef FO_D3D
     SndMngr.StopMusic();
     Self->AddVideo( video_name.c_str(), can_stop, true );
-    #endif
 }
 
 bool FOClient::SScriptFunc::Global_IsTurnBased()
@@ -11627,7 +11459,7 @@ bool FOClient::SScriptFunc::Global_SetEffect( int effect_type, int effect_subtyp
     if( effect_name && effect_name->length() )
     {
         bool use_in_2d = !(effect_type & (EFFECT_3D_SIMPLE | EFFECT_3D_SKINNED) );
-        effect = GraphicLoader::LoadEffect( SprMngr.GetDevice(), effect_name->c_str(), use_in_2d, effect_defines ? effect_defines->c_str() : NULL );
+        effect = GraphicLoader::LoadEffect( effect_name->c_str(), use_in_2d, effect_defines ? effect_defines->c_str() : NULL );
         if( !effect )
             SCRIPT_ERROR_R0( "Effect not found or have some errors, see log file." );
     }

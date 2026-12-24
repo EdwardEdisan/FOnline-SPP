@@ -87,13 +87,9 @@ endif()
 set( ASCOMPILER_LIBS ${FOCLASSIC_LIBS} ScriptBindDummy )
 
 find_package( OpenGL REQUIRED )
-# DX needs glew/glu due to 3dStuff.cpp VecProject() VecUnproject()
-set( DX_LIBS glew dx9 OpenGL::GLU )
 set( GL_LIBS fltkgl glew OpenGL::GL OpenGL::GLU )
 
-list( APPEND CLIENT_DX_LIBS  ${CLIENT_LIBS}        ${DX_LIBS} )
 list( APPEND CLIENT_GL_LIBS  ${CLIENT_LIBS} theora ${GL_LIBS} )
-list( APPEND MAPPER_DX_LIBS  ${MAPPER_LIBS}        ${DX_LIBS} )
 list( APPEND MAPPER_GL_LIBS  ${MAPPER_LIBS}        ${GL_LIBS} )
 
 if( UNIX )
@@ -231,24 +227,6 @@ set( CLIENT_SOURCES
 )
 
 ##
-## ClientDX
-##
-
-if( WIN32 AND NOT SPP_X64_TOOLS )
-	add_executable( ClientDX WIN32 "" )
-	target_sources( ClientDX
-		PRIVATE
-			${CLIENT_MAPPER_SERVER_SOURCES}
-			${CLIENT_MAPPER_SOURCES}
-			${CLIENT_SERVER_SOURCES}
-			${CLIENT_SOURCES}
-	)
-	target_compile_definitions( ClientDX PRIVATE FO_D3D FOCLASSIC_CLIENT )
-	target_include_directories( ClientDX PRIVATE ${FOCLASSIC_INCLUDES} )
-	target_link_libraries( ClientDX ${CLIENT_DX_LIBS} )
-endif()
-
-##
 ## ClientGL
 ##
 
@@ -280,24 +258,6 @@ set( MAPPER_SOURCES
 	ResourceMapper.h
 	Version.h
 )
-
-##
-## MapperDX
-##
-
-if( WIN32 AND NOT SPP_X64_TOOLS )
-	add_executable( MapperDX WIN32 "" )
-	target_sources( MapperDX
-		PRIVATE
-			${CLIENT_MAPPER_SERVER_SOURCES}
-			${CLIENT_MAPPER_SOURCES}
-			${MAPPER_SERVER_SOURCES}
-			${MAPPER_SOURCES}
-	)
-	target_compile_definitions( MapperDX PRIVATE FO_D3D FOCLASSIC_MAPPER )
-	target_include_directories( MapperDX PRIVATE ${FOCLASSIC_INCLUDES} )
-	target_link_libraries( MapperDX ${MAPPER_DX_LIBS} )
-endif()
 
 ##
 ## MapperGL
@@ -448,9 +408,9 @@ foreach( target IN LISTS FOCLASSIC_APPS )
 	##
 
 	target_link_libraries( ${target} Platform )
-	if( "${target}" MATCHES "^Client(DX|GL)$" )
+	if( "${target}" MATCHES "^ClientGL$" )
 		target_link_libraries( ${target} PlatformClient )
-	elseif( "${target}" MATCHES "^Mapper(DX|GL)$" )
+	elseif( "${target}" MATCHES "^MapperGL$" )
 		target_link_libraries( ${target} PlatformMapper )
 	elseif( "${target}" STREQUAL "Server" )
 		target_link_libraries( ${target} PlatformServer )
@@ -472,9 +432,9 @@ foreach( target IN LISTS FOCLASSIC_APPS )
 		unset( copy_to )
 	endif()
 
-	if( "${target}" MATCHES "^Client(DX|GL)$" )
+	if( "${target}" MATCHES "^ClientGL$" )
 		list( APPEND copy_to ${FOCLASSIC_COPY_CLIENT_DIR} )
-	elseif( "${target}" MATCHES "^Mapper(DX|GL)$" )
+	elseif( "${target}" MATCHES "^MapperGL$" )
 		list( APPEND copy_to ${FOCLASSIC_COPY_MAPPER_DIR} )
 	elseif( "${target}" MATCHES "^Server$" )
 		list( APPEND copy_to ${FOCLASSIC_COPY_SERVER_DIR} )

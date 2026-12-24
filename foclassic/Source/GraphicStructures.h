@@ -23,68 +23,25 @@ typedef std::vector<Quaternion> QuaternionVec;
 typedef std::vector<Matrix>     MatrixVec;
 typedef std::vector<Matrix*>    MatrixPtrVec;
 
-#ifdef FO_D3D
-# include <dxerr.h>
-# include <d3dx9.h>
+#include <GL/glew.h>
+#define GL( expr )               { expr; if( GameOpt.OpenGLDebug ) { GLenum err__ = glGetError(); if( err__ != GL_NO_ERROR ) { WriteLogF( _FUNC_, " - " # expr ", error<0x%08X - %s>.\n", err__, gluErrorString( err__ ) ); ExitProcess( 0 ); } } }
+#ifdef FO_WINDOWS
+# include <GL/wglew.h>
 
-# define COLOR_FIX( c )           (c)
-
-# define Device_                  LPDIRECT3DDEVICE9
-# define Surface_                 LPDIRECT3DSURFACE9
-# define EffectValue_             D3DXHANDLE
-# define Material_                D3DMATERIAL9
-# define PresentParams_           D3DPRESENT_PARAMETERS
-# define Caps_                    D3DCAPS9
-# define VertexBuffer_            LPDIRECT3DVERTEXBUFFER9
-# define IndexBuffer_             LPDIRECT3DINDEXBUFFER9
-# define PixelShader_             IDirect3DPixelShader9
-# define ConstantTable_           ID3DXConstantTable
-# define SkinInfo_                LPD3DXSKININFO
-# define Light_                   D3DLIGHT9
-# define ViewPort_                D3DVIEWPORT9
-# define LockRect_                D3DLOCKED_RECT
-
-# define D3D_HR( expr )           { HRESULT hr__ = expr; if( hr__ != D3D_OK ) { WriteLogF( _FUNC_, " - " # expr ", error<%s - %s>.\n", DXGetErrorString( hr__ ), DXGetErrorDescription( hr__ ) ); return 0; } }
-# define MATRIX_TRANSPOSE( m )    m.Transpose()
+# define WGL( expr )             { if( !(expr) ) { if( GameOpt.OpenGLDebug ) { WriteLogF( _FUNC_, " - " # expr ", error<0x%08X>.\n", GetLastError() ); ExitProcess( 0 ); } } }
 #else
-# include <GL/glew.h>
-# define GL( expr )               { expr; if( GameOpt.OpenGLDebug ) { GLenum err__ = glGetError(); if( err__ != GL_NO_ERROR ) { WriteLogF( _FUNC_, " - " # expr ", error<0x%08X - %s>.\n", err__, gluErrorString( err__ ) ); ExitProcess( 0 ); } } }
-# ifdef FO_WINDOWS
-#  include <GL/wglew.h>
-
-#  define WGL( expr )             { if( !(expr) ) { if( GameOpt.OpenGLDebug ) { WriteLogF( _FUNC_, " - " # expr ", error<0x%08X>.\n", GetLastError() ); ExitProcess( 0 ); } } }
-# else
-#  include <GL/glxew.h>
-# endif
-
-# define COLOR_FIX( c )           COLOR_ARGB( ( (uint8*)&(c) )[3], ( (uint8*)&(c) )[0], ( (uint8*)&(c) )[1], ( (uint8*)&(c) )[2] )
-# define Device_                  GLuint
-# define Surface_                 GLuint
-# define EffectValue_             GLint
-# define Material_                GLuint
-# define PresentParams_           GLuint
-# define Caps_                    GLuint
-# define VertexBuffer_            GLuint
-# define IndexBuffer_             GLuint
-# define PixelShader_             GLuint
-# define ConstantTable_           GLuint
-# define SkinInfo_                GLuint
-# define Light_                   GLuint
-# define ViewPort_                GLuint
-# define LockRect_                GLuint
-
-# define MATRIX_TRANSPOSE( m )
+# include <GL/glxew.h>
 #endif
+
+#define COLOR_FIX( c )           COLOR_ARGB( ( (uint8*)&(c) )[3], ( (uint8*)&(c) )[0], ( (uint8*)&(c) )[1], ( (uint8*)&(c) )[2] )
+#define EffectValue_             GLint
+#define VertexBuffer_            GLuint
+#define IndexBuffer_             GLuint
 
 struct Texture
 {
     const char*        Name;
 
-    #ifdef FO_D3D
-    LPDIRECT3DTEXTURE9 Instance;
-    Texture() : Name( NULL ), Instance( NULL ) {}
-    ~Texture() { SAFEREL( Instance ); }
-    #else
     GLuint             Id;
     uint8*             Data;
     uint               Size;
@@ -100,7 +57,6 @@ struct Texture
     inline uint& Pixel( uint x, uint y ) { return *( (uint*)Data + y * Width + x ); }
     bool         Update();
     bool         Update( const Rect& r );
-    #endif
 };
 
 struct EffectDefault
@@ -125,17 +81,6 @@ struct Effect
     const char*    Name;
     const char*    Defines;
 
-    #ifdef FO_D3D
-    LPD3DXEFFECT   DXInstance;
-    uint           EffectFlags;
-    EffectValue_   EffectParams;
-    EffectValue_   TechniqueSkinned;
-    EffectValue_   TechniqueSkinnedWithShadow;
-    EffectValue_   TechniqueSimple;
-    EffectValue_   TechniqueSimpleWithShadow;
-    EffectValue_   LightDir;
-    EffectValue_   LightDiffuse;
-    #else
     GLuint         Program;
     uint           Passes;
     GLint          ZoomFactor;
@@ -151,7 +96,6 @@ struct Effect
     GLint          ShadowMapMatrix;
     # endif
     GLint          SpriteBorder;
-    #endif
 
     EffectDefault* Defaults;
     EffectValue_   ProjectionMatrix;
@@ -184,9 +128,7 @@ struct Effect
     EffectValue_   Random4Effect;
     bool           IsTextures;
     EffectValue_   Textures[EFFECT_TEXTURES];
-    #ifndef FO_D3D
     EffectValue_   TexturesSize[EFFECT_TEXTURES];
-    #endif
     bool           IsScriptValues;
     EffectValue_   ScriptValues[EFFECT_SCRIPT_VALUES];
     bool           IsAnimPos;
@@ -213,65 +155,9 @@ struct Effect
     static Effect* Simple3dShadow, * Simple3dShadowDefault;
     static Effect* Skinned3dShadow, * Skinned3dShadowDefault;
 };
-#ifdef FO_D3D
-# define IS_EFFECT_VALUE( pos )                 ( (pos) != NULL )
-# define SET_EFFECT_VALUE( eff, pos, value )    eff->DXInstance->SetFloat( pos, value )
-#else
-# define IS_EFFECT_VALUE( pos )                 ( (pos) != -1 )
-# define SET_EFFECT_VALUE( eff, pos, value )    GL( glUniform1f( pos, value ) )
-#endif
+#define IS_EFFECT_VALUE( pos )                 ( (pos) != -1 )
+#define SET_EFFECT_VALUE( eff, pos, value )    GL( glUniform1f( pos, value ) )
 
-#ifdef FO_D3D
-struct MeshContainer
-{
-
-    ID3DXMesh*      InitMesh;
-    ID3DXMesh*      SkinMesh;
-    ID3DXMesh*      SkinMeshBlended;
-    Material_*      Materials;
-    EffectInstance* Effects;
-    uint            NumMaterials;
-    uint*           Adjacency;
-    SkinInfo_       Skin;
-    char**          TextureNames;
-    Matrix*         BoneOffsets;
-    Matrix**        FrameCombinedMatrixPointer;
-    ID3DXBuffer*    BoneCombinationBuf;
-    uint            NumAttributeGroups;
-    uint            NumPaletteEntries;
-    uint            NumInfluences;
-};
-typedef std::vector<MeshContainer*> MeshContainerVec;
-
-struct Frame
-{
-    char*          Name;
-    Matrix         TransformationMatrix;
-    Matrix         CombinedTransformationMatrix;
-    MeshContainer* DrawMesh;
-    Frame*         Sibling;
-    Frame*         FirstChild;
-
-    const char*    GetName()
-    {
-        return Name;
-    }
-
-    Frame* Find( const char* name )
-    {
-        if( Name && Str::Compare( Name, name ) )
-            return this;
-        Frame* frame = NULL;
-        if( Sibling )
-            frame = Sibling->Find( name );
-        if( !frame && FirstChild )
-            frame = FirstChild->Find( name );
-        return frame;
-    }
-};
-typedef std::vector<Frame*> FrameVec;
-typedef ID3DXMesh           MeshSubset;
-#else
 struct Vertex3D
 {
     Vector Position;
@@ -340,7 +226,6 @@ struct Frame
         return NULL;
     }
 };
-#endif
 
 typedef std::vector<Texture*> TextureVec;
 typedef std::vector<Effect*>  EffectVec;

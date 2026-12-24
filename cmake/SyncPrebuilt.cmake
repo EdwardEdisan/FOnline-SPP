@@ -26,13 +26,4 @@ sync_files(x64 Server Server.exe)
 sync_files(x64 Server/scripts ASCompiler.exe Utils64.dll client_utils64.dll
     parameters64.dll client_parameters64.dll check_look64.dll online_stats64.dll
     MapperUtils64.dll IntellisenseCreator64.dll)
-function(sync_tool app)
-    sync_files(Tools/x64 "Tools/${app}" "${app}.exe" "${app}.exe.config" ${ARGN})
-endfunction()
-sync_tool(CritableEditor)
-sync_tool(FOMonitor ObjectListView.dll)
-sync_tool(ObjectEditor FOCommon.dll DatLib.dll ScriptHost.dll CSScriptLibrary.dll
-    ObjectListView.dll Ionic.Zip.dll zlib.net.dll)
-sync_tool(TiledMapper FOCommon.dll)
-sync_tool(WorldEditor FOCommon.dll ScriptHost.dll CSScriptLibrary.dll ObjectListView.dll)
 message(STATUS "Release copies verified")

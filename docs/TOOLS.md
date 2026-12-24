@@ -2,7 +2,7 @@
 
 ## Готові програми x64
 
-У [PReloaded/Tools/x64](../PReloaded/Tools/x64) є п’ять програм Release, сім DLL і конфігурації для .NET Framework 4.8. Для першого запуску з кореня репозиторію виконай
+У [PReloaded/Tools](../PReloaded/Tools) кожна з 18 програм має окрему папку, один EXE для AMD64 і власні ресурси. Для першого запуску з кореня репозиторію виконай
 
 ```bat
 git lfs pull
@@ -28,7 +28,7 @@ Deploy-Tools.bat
 
 ## Результати перевірки на окремій копії даних
 
-Запускай EXE з розгорнутих каталогів, де є конфігурації й ресурси. Папка x64 призначена для постачання файлів.
+Запускай EXE з розгорнутих каталогів, де є конфігурації й ресурси. Папки DATLib, FOCommon і ScriptHost містять бібліотеки, які використовують редактори.
 
 | Програма | Перевірено |
 | --- | --- |
@@ -40,18 +40,35 @@ Deploy-Tools.bat
 
 Збереження світу й прототипів, ScriptHost, експорт карти у формат гри та журнал F2 з живої сесії потребують окремого тесту.
 
-## Старі Windows-програми
+## Оновлення програм
 
-Перевірено відкриття вікон DialogEditor, MacGyver, CritterTypesCFG_Editor, CritterProtoEditor, code_generator, FO2077_map_text_massive_critter_editor, fomap_5v4v_converter, MapperColorTool і fonline_color_converter. Редагування й конвертацію файлів не перевірено. Для редакторів персонажів потрібні супровідні ресурси, зокрема critter_editor.dat. Запускай CritterProtoEditor з його власної папки, щоб шлях до сервера визначився правильно.
+Після успішної збірки `Build-Tools.bat` виконай `cmake -DPUBLISH=ON -P cmake/ToolFolders.cmake`, щоб оновити готові файли в `PReloaded/Tools` і конфігуратор у `PReloaded/Client`. Перевірка без запису доступна через `cmake -P cmake/ToolFolders.cmake`. Команда `Deploy-Tools.bat` копіює виконувані файли, DLL і ресурси у відповідні папки в `runtime/x64/Tools`. Вона залишає локальні конфігурації та робочі дані редакторів.
+
+## Програми x64
+
+| Папка | Призначення |
+| --- | --- |
+| FOConfig | Налаштування сусіднього Client, включно з адресою та портом сервера |
+| DialogEditor | Записи вузлів і реплік та тексти у файлах .fodlg |
+| CritterTypesCFG_Editor | Параметри й анімації в Server/data/CritterTypes.cfg |
+| FonlineReloaded_Critter_Editor | Параметри прототипів за PID у Server/proto/critters |
+| fo2077_Map_Text_Massive_Critter_Editor | Параметри NPC на карті, фільтр і групова зміна однакових полів |
+| FOMAP_5v4v_Converter | Перетворення текстових карт версії 5 у версію 4. Копії потрапляють у Converted. Невідомі параметри та наявні файли викликають повідомлення про помилку |
+| CodeGenerator | Генерація коду Pascal за назвами з combat_perks.txt |
+| Fonline_Color_Converter | Перерахунок між RGB, ARGB, десятковим і шістнадцятковим записом |
+| MapperColorTool | Окремий інструмент кольорів Mapper |
+| MacGyver | Оригінальна .NET-програма з MacGyver.cfg і ObjectListView.dll |
+| CleaningTool | Пошук старіших за вихідні файли кешів .fosb, .fosp і .fomapb. Видалення після підтвердження |
+| Character-Planner | Планувальник персонажа |
+| FEV | Редактор і переглядач FRM. Вивід у Exports |
+
+Чотири табличні редактори написано заново в `tools-src/Editor.cs`. Вони редагують наявні поля. Використовуй Open, Filter та Save as. Для масової зміни виділи рядки з однаковою назвою поля, активуй рядок зі зразком і натисни Apply to selection. Під час перезапису попередня версія зберігається поряд із розширенням .bak. Редактори не відтворюють графічне дерево діалогів, попередній перегляд анімацій або всі команди старих інтерфейсів. Для них у Git є версія Win32 в коміті a4be90b.
+
+Тести `tests/ToolsX64.cs` перевіряють читання, побайтову тотожність без змін, запис і повторне читання копій даних чотирьох форматів. Також є перевірки конвертації, генерації та відбору застарілих кешів. Для MacGyver і MapperColorTool використано наявні IL-only збірки з a4be90b, повторно зібрані через ILDasm та ILAsm для AMD64. Вони постачаються готовими. Вихідні коди цих двох програм не входять до Build-Tools.bat.
 
 ## Java
 
-OpenJDK 21 повідомляє про пошкоджений центральний каталог ZIP у Character-Planner, усіх шести JAR версіях FEV і готовому CleaningTool. Правило в PReloaded/.gitattributes вимикає нормалізацію кінців рядків для JAR. Наявні файли потребують заміни або повторної збірки. Клас Cleaner, скомпільований окремо з вихідного коду, видалив два застарілі тестові кеші й зберіг новіший.
+Потрібен JDK 17+ x64. За потреби встанови JAVA_HOME на каталог JDK. Запускай EXE, який вибирає 64-бітну Java. Перевірено запуск обох вікон на Microsoft OpenJDK 21. Власні JAR у попередньому коміті були пошкоджені. Використані збірки автора Sasabmeg:
 
-## Решта каталогів
-
-- CleaningTool містить код Java. Character-Planner і FEV постачаються як JAR.
-- CritterTypesCFG_Editor, FOMAP_5v4v_Converter, FonlineReloaded_Critter_Editor і fo2077_Map_Text_Massive_Critter_Editor містять проєкти Delphi. Для них потрібна окрема перевірка компілятора й компонентів.
-- У DialogEditor, Fonline_Color_Converter і MacGyver немає локальних проєктів збірки. Для MacGyver є посилання в `PReloaded/Tools/MacGyver/SOURCE.md`.
-
-Старі двійкові файли bin та obj вилучено з Git. Проміжні файли ігноруються.
+- [Character Planner](https://github.com/Sasabmeg/foclassic-char-planner/tree/72a4d8fd326e52a4c53ea7ec040872f89baed4d5), target/foclassic-char-planner.jar, SHA-256 `54742E52704EB0992D2B3373982A2C4EC119F39D2A1F00EA5CA10C46055624B7`.
+- [FEV](https://github.com/Sasabmeg/FEV/tree/8e233a213fd1b22101b0ac80d998d02563751841), target/FEV.jar, SHA-256 оригіналу `611EC7B9B45EB3DF1224F9D55E65474046DC6D1F9DFADBE29F377F765C5F5027`. Для цієї версії `tools-src/ConfigureFEV.ps1 -Jar <копія оригіналу>` замінює два абсолютні шляхи розробника на поточну папку та Exports. Поставлений JAR уже адаптований.

@@ -21,17 +21,9 @@ const char* GetConfigFileName()
     static char name_full[15] =
     {
         #if defined (FOCLASSIC_CLIENT)
-        # if defined (FO_D3D)
-        "ClientDX.cfg\0"
-        # else
         "ClientGL.cfg\0"
-        # endif
         #elif defined (FOCLASSIC_MAPPER)
-        # if defined (FO_D3D)
-        "MapperDX.cfg\0"
-        # else
         "MapperGL.cfg\0"
-        # endif
         #elif defined (FOCLASSIC_SERVER)
         "Server.cfg\0"
         #endif
@@ -77,7 +69,7 @@ const char* GetConfigFileName()
     return name_fallback2;
 }
 
-bool LoadConfigFile( const char* fname, const char* main /* = NULL */, const char* detail /* = NULL */, const char* unused /* = NULL */ )
+bool LoadConfigFile( const char* fname, const char* main /* = NULL */, const char* detail /* = NULL */ )
 {
     if( CommandLine->IsOption( "dump-config" ) )
         WriteLog( "ConfigFile => %s\n", fname ? fname : "<NULL>" );
@@ -87,10 +79,9 @@ bool LoadConfigFile( const char* fname, const char* main /* = NULL */, const cha
 
     bool result = ConfigFile->LoadFile( fname );
 
-    if( result && main && detail && unused )
+    if( result && main && detail )
     {
         ConfigFile->MergeSections( main, detail, true );
-        ConfigFile->RemoveSection( unused );
     }
 
     return result;
@@ -187,13 +178,7 @@ void GetClientOptions()
         WriteLog( "ConfigFile Client => %s\n", FileManager::GetFullPath( cfg.c_str(), PATH_ROOT ) );
 
     ConfigFile->LoadFile( FileManager::GetFullPath( cfg.c_str(), PATH_ROOT ), false );
-    #  ifdef FO_D3D
-    ConfigFile->MergeSections( SECTION_CLIENT, SECTION_CLIENT_DX, true );
-    ConfigFile->RemoveSection( SECTION_CLIENT_GL );
-    #  else
     ConfigFile->MergeSections( SECTION_CLIENT, SECTION_CLIENT_GL, true );
-    ConfigFile->RemoveSection( SECTION_CLIENT_DX );
-    #  endif
     # endif
 
     // Language

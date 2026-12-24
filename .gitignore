@@ -103,7 +103,9 @@ PReloaded/Tools/PerkEditor/
 /runtime/
 /PReloaded/Tools/**/obj/
 /PReloaded/Tools/**/bin/
-/PReloaded/Tools/x64/*.log
-/PReloaded/Tools/x64/TiledMapper.cfg
 /foclassic/Legacy/TiledMapper/**/obj/
 /foclassic/Legacy/TiledMapper/**/bin/
+/PReloaded/Tools/FEV/Exports/
+/PReloaded/Tools/ObjectEditor/ObjectEditor.log
+/PReloaded/Tools/ObjectEditor/listview.bin
+/PReloaded/Tools/ObjectEditor/ObjectEditor.user.cfg

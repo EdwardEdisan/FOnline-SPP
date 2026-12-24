@@ -1,9 +1,7 @@
 #ifndef __CLIENT__
 #define __CLIENT__
 
-#ifndef FO_D3D
 # include "theoradec.h" // Video
-#endif
 #include "zlib.h"
 
 #include "scriptarray.h"
@@ -336,7 +334,6 @@ public:
 /************************************************************************/
 /* Video                                                                */
 /************************************************************************/
-    #ifndef FO_D3D
     struct ShowVideo
     {
         std::string FileName;
@@ -381,7 +378,6 @@ public:
     void PlayVideo();
     void NextVideo();
     void StopVideo();
-    #endif
 
 /************************************************************************/
 /* Animation                                                            */
@@ -436,19 +432,13 @@ public:
     float           ScreenOffsXf, ScreenOffsYf, ScreenOffsStep;
     uint            ScreenOffsNextTick;
     // Mirror
-    Texture*        ScreenMirrorTexture;
-    int             ScreenMirrorX, ScreenMirrorY;
-    uint            ScreenMirrorEndTick;
-    bool            ScreenMirrorStart;
 
     void ScreenFadeIn()  { ScreenFade( 1000, COLOR_ARGB( 0, 0, 0, 0 ), COLOR_ARGB( 255, 0, 0, 0 ), false ); }
     void ScreenFadeOut() { ScreenFade( 1000, COLOR_ARGB( 255, 0, 0, 0 ), COLOR_ARGB( 0, 0, 0, 0 ), false ); }
     void ScreenFade( uint time, uint from_color, uint to_color, bool push_back );
     void ScreenQuake( int noise, uint time );
-    void ScreenMirror();
     void ProcessScreenEffectFading();
     void ProcessScreenEffectQuake();
-    void ProcessScreenEffectMirror();
 
 /************************************************************************/
 /* Scripting                                                            */
@@ -1682,11 +1672,7 @@ public:
     bool       SaveLoadLoginScreen, SaveLoadSave;
     bool       SaveLoadProcessDraft, SaveLoadDraftValid;
 
-    #ifdef FO_D3D
-    Surface_     SaveLoadDraft;
-    #else
     RenderTarget SaveLoadDraft;
-    #endif
 
     struct SaveLoadDataSlot
     {

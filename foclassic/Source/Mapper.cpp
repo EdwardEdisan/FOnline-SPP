@@ -891,9 +891,7 @@ void FOMapper::ParseKeyboard()
                         MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT, MODE_WIDTH, MODE_HEIGHT );
                         GameOpt.FullScreen = false;
                     }
-                    #ifndef FO_D3D
                     SprMngr.RefreshViewPort();
-                    #endif
                     continue;
                 // Minimize
                 case DIK_F12:
@@ -1046,9 +1044,7 @@ void FOMapper::ParseKeyboard()
                 #endif
                 GameOpt.FullScreen = false;
             }
-            #ifndef FO_D3D
             SprMngr.RefreshViewPort();
-            #endif
             continue;
         }
 
@@ -1122,13 +1118,8 @@ void FOMapper::ParseMouse()
     // Mouse position
     int mx = 0, my = 0;
     Fl::get_mouse( mx, my );
-    #ifdef FO_D3D
-    GameOpt.MouseX = mx - (!GameOpt.FullScreen ? MainWindow->x() : 0);
-    GameOpt.MouseY = my - (!GameOpt.FullScreen ? MainWindow->y() : 0);
-    #else
     GameOpt.MouseX = mx - MainWindow->x();
     GameOpt.MouseY = my - MainWindow->y();
-    #endif
     GameOpt.MouseX = CLAMP( GameOpt.MouseX, 0, MODE_WIDTH - 1 );
     GameOpt.MouseY = CLAMP( GameOpt.MouseY, 0, MODE_HEIGHT - 1 );
 

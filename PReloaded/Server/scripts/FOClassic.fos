@@ -165,9 +165,7 @@
 
 // detail sections, available only when reading configuration from disk
 
-#define SECTION_CLIENT_DX                                 "ClientDX" // detail section
 #define SECTION_CLIENT_GL                                 "ClientGL" // detail section
-#define SECTION_MAPPER_DX                                 "MapperDX" // detail section
 #define SECTION_MAPPER_GL                                 "MapperGL" // detail section
 
 // sections merged into ConfigFile, available at runtime

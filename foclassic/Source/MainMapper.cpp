@@ -17,7 +17,7 @@
 #include "Timer.h"
 #include "Version.h"
 #include "Window.h"
-#if defined(SPP_GRAPHICS_TESTS) && !defined(FO_D3D)
+#if defined(SPP_GRAPHICS_TESTS)
 #include "GraphicsResourcesX64.h"
 #endif
 
@@ -33,19 +33,14 @@ int main( int argc, char** argv )
     pthread_win32_process_attach_np();
     #endif
     Thread::SetCurrentName( "GUI" );
-    #if defined(SPP_GRAPHICS_TESTS) && !defined(FO_D3D)
+    #if defined(SPP_GRAPHICS_TESTS)
     if( argc == 2 && !std::strcmp( argv[1], "--CheckGraphicsResources" ) )
         return GraphicsResourcesX64::Run() ? 0 : 1;
     #endif
 
     // Exceptions
-    #if defined (FO_D3D)
-    GameOpt.OpenGLRendering = false;
-    CatchExceptions( "MapperDX" );
-    #else
     GameOpt.OpenGLRendering = true;
     CatchExceptions( "MapperGL" );
-    #endif
 
     // Logging
     LogToFile( "Mapper.log" );
@@ -58,7 +53,7 @@ int main( int argc, char** argv )
         RestoreMainDirectory();
 
     // Options
-    LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_MAPPER_ROOT ), SECTION_MAIN, SECTION_DETAIL, SECTION_UNUSED );
+    LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_MAPPER_ROOT ), SECTION_MAIN, SECTION_DETAIL );
     GAME_OPTION_EXT( ConfigFile ) = ConfigFile;
     GetMapperOptions();
     GetClientOptions();
@@ -80,7 +75,7 @@ int main( int argc, char** argv )
         return -1;
     }
 
-    #if defined(FO_WINDOWS) && !defined(FO_D3D)
+    #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) )
         SprMngr.StartGraphicsSmoke();
     #endif
@@ -98,7 +93,7 @@ int main( int argc, char** argv )
     SAFEDEL( Mapper );
 
     int result = 0;
-    #if defined(FO_WINDOWS) && !defined(FO_D3D)
+    #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) && !SprMngr.GraphicsSmokePassed() )
     {
         WriteLog( "Graphics smoke failed during rendering or cleanup.\n" );

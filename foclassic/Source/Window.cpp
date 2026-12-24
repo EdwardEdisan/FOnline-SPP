@@ -85,9 +85,7 @@ FOWindow::FOWindow() : Fl_Window( 0, 0, "" ), Focused( true )
     # endif
 
     // OpenGL parameters
-    # ifndef FO_D3D
     Fl::gl_visual( FL_RGB | FL_RGB8 | FL_DOUBLE | FL_DEPTH | FL_STENCIL );
-    # endif
 
     // Fullscreen
     if( GameOpt.FullScreen )

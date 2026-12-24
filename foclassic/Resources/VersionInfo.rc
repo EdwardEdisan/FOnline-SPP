@@ -18,11 +18,7 @@
 #endif
 
 #if defined(FOCLASSIC_CLIENT) || defined(FOCLASSIC_MAPPER)
-    #ifdef FO_D3D
-        #define APPLICATION_NAME_SUFFIX "DX"
-    #else
         #define APPLICATION_NAME_SUFFIX "GL"
-    #endif
 #else
     #define APPLICATION_NAME_SUFFIX ""
 #endif
@@ -62,9 +58,4 @@ END
         #define IDI_ICON 101
     #endif
     IDI_ICON ICON APPLICATION_ICON
-#endif
-
-#if defined(FOCLASSIC_CLIENT) || defined(FOCLASSIC_MAPPER)
-    IDR_EFFECT_SKINNING RCDATA "../Source/3dSkinning.fx"
-    IDR_PS_CONTOUR      RCDATA "../Source/3dContourPS.txt"
 #endif

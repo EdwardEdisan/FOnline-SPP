@@ -1,6 +1,6 @@
 # Залежності SPP для Windows
 
-Стан на 23 грудня 2026 року. Збірка з кореня репозиторію через Build.bat використовує C++17, Ninja і статичний CRT MSVC (/MT). Версії та SHA-256 архівів зафіксовані у [cmake/Dependencies.cmake](../cmake/Dependencies.cmake). Це перевірені версії для цієї збірки. Окремий проєкт foclassic зберігає старий спосіб підключення бібліотек.
+Стан на 24 грудня 2026 року. Збірка з кореня репозиторію через Build.bat використовує C++20, Ninja і статичний CRT MSVC (/MT). Версії та SHA-256 архівів зафіксовані у [cmake/Dependencies.cmake](../cmake/Dependencies.cmake). Це перевірені версії для цієї збірки. Окремий проєкт foclassic зберігає старий спосіб підключення бібліотек.
 
 ## Підготовка
 
@@ -26,10 +26,10 @@ FLTK і libjpeg-turbo збираються як окремі Release-проєк�
 
 ## Компоненти, що залишилися
 
-- [AngelScript 2.39.0](https://www.angelcode.com/angelscript/sdk/files/angelscript_2.39.0.zip), препроцесор 0.7, GLEW 1.7.0, ACM і SHA-2 компілюються з локального коду.
+- [AngelScript 2.39.0](https://www.angelcode.com/angelscript/sdk/files/angelscript_2.39.0.zip), препроцесор 0.7, GLEW 2.3.1, ACM і SHA-2 компілюються з локального коду.
 - SHA-256 архіву SDK `F029BEA4E52C360C750D3A805B80F9317D177241FADBC8F93845E38355D11287`. Ядро й публічний заголовок взято з `sdk/angelscript`. Збережено власні доповнення FOClassic у `AngelScript/Addons`. Під час наступного оновлення перевір локальний шлях заголовка в `as_config.h` і дві правки з позначкою SPP у `as_compiler.cpp`. Вони забезпечують копіювання літерала для змінюваного `string&` та підтримку обох форм `array.length` і `array.length()`.
 - Динамічні розширення PReloaded у збірці SPP використовують заголовок FOClassic та AngelScript із каталогу Headers, створеного під час конфігурації рушія. Стара копія заголовка залишається для окремих проєктів Visual Studio. Для Win32 перевіряється розмір std::string у 24 байти. Сумісність не гарантується при змішуванні різних збірок EXE та DLL.
-- У кореневій збірці SPP графіку забезпечує OpenGL. DirectX 9 залишено для старого проєкту FOClassic.
+- ClientGL і MapperGL використовують лише OpenGL, GLEW і GLU. Шейдери GLSL постачаються в `PReloaded/Client/data/base.zip`. Версія з Direct3D 9 залишилась у [архівній збірці Win32](../BUILD-x86.md).
 - Assimp 6.0.6 збирається зі скороченого архіву SPP для x64. Тест ClientMediaX64 перевіряє імпорт моделі X.
 - event2 використовується на Unix. Старі каталоги .bin збережено для автономної збірки FOClassic.
 

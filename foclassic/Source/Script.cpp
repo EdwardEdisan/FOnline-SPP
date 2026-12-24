@@ -1569,13 +1569,6 @@ bool Script::LoadScript( const char* module_name, const char* source, bool skip_
     {
         FileManager file;
         file.LoadFile( fname_real, ScriptsPath );
-        #ifdef FOCLASSIC_SERVER
-        // AngelScript 2.39 can corrupt the heap when restoring the server module
-        // set on restart. Prefer source until cached reloads pass the restart test.
-        if( file.IsLoaded() )
-            skip_binary = true;
-        else
-        #endif
         file_bin.LoadFile( Str::FormatBuf( "%sb", fname_script ), ScriptsPath );
 
         if( file_bin.IsLoaded() && file_bin.GetFsize() > sizeof(ScriptSaveSignature) )
@@ -1672,6 +1665,10 @@ bool Script::LoadScript( const char* module_name, const char* source, bool skip_
                     int result = module->LoadByteCode( &binary );
                     if( result >= 0 )
                     {
+                        #ifdef FOCLASSIC_SERVER
+                        if( ConfigFile->GetBool( SECTION_SERVER, "ScriptMemoryAudit", false ) )
+                            WriteLog( "Restored script cache <%s>\n", module_real );
+                        #endif
                         ScriptPreprocessor->GetParsedPragmas() = pragmas;
                         modules.push_back( module );
                         return true;

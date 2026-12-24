@@ -42,6 +42,7 @@
 #include <stdio.h>
 #include <list>
 #include <map>
+#include <memory>
 #include <string>
 #include <sstream>
 #include <vector>
@@ -305,7 +306,7 @@ struct Preprocessor
 
     OutStream*               Errors;
     unsigned int             ErrorsCount;
-    LineNumberTranslator*    LNT;
+    std::unique_ptr<LineNumberTranslator> LNT;
     std::string              RootFile;
     std::string              RootPath;
     std::string              CurrentFile;

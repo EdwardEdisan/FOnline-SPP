@@ -3526,6 +3526,14 @@ void asCReader::SListAdjuster::SetRepeatCount(asUINT rc)
 
 void asCReader::SListAdjuster::AdjustAllocMem()
 {
+	// A repeated fixed type can end with implicit default values. No
+	// instruction references those slots, but the factory reads them all.
+	if( repeatCount && patternNode && patternNode->type == asLPT_TYPE )
+	{
+		const asCDataType &dt = reinterpret_cast<asSListPatternDataTypeNode*>(patternNode)->dataType;
+		if( dt.GetTokenType() != ttQuestion )
+			AdjustOffset(nextOffset + repeatCount - 1);
+	}
 	allocMemBC[1] = maxOffset;
 }
 

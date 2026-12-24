@@ -38,6 +38,7 @@
 
 #include <algorithm>
 #include <fstream>
+#include <limits>
 #include <iostream>
 #include <list>
 #include <map>
@@ -72,11 +73,10 @@ const Preprocessor::Lexem::LexemType Preprocessor::TrivialTypes[12]  =
 };
 
 Preprocessor::Preprocessor() :
-    IncludeTranslator(NULL),
-    CurPragmaCallback(NULL),
-    Errors(NULL),
+    IncludeTranslator(nullptr),
+    CurPragmaCallback(nullptr),
+    Errors(nullptr),
     ErrorsCount(0),
-    LNT(NULL),
     CurrentLine(0),
     LinesThisFile(0),
     SkipPragmas(false)
@@ -115,7 +115,8 @@ void Preprocessor::LineNumberTranslator::AddLineRange( const std::string& file, 
 
 void Preprocessor::PrintMessage( const std::string& msg )
 {
-    ( *Errors ) << CurrentFile << " (" << LinesThisFile << ") " << msg << "\n";
+    if( Errors )
+        ( *Errors ) << CurrentFile << " (" << LinesThisFile << ") " << msg << "\n";
 }
 
 void Preprocessor::PrintErrorMessage( const std::string& errmsg )
@@ -779,11 +780,8 @@ void Preprocessor::RecursivePreprocess( std::string filename, FileLoader& file_s
         return;
     }
 
-    if( data.size() == 0 )
-        return;
-    char* d_end = &data[data.size() - 1];
-    ++d_end;
-    Lex( &data[0], d_end, lexems );
+    if( !data.empty() )
+        Lex( data.data(), data.data() + data.size(), lexems );
 
     LexemList::iterator itr = lexems.begin();
     LexemList::iterator end = lexems.end();
@@ -935,17 +933,14 @@ void Preprocessor::RecursivePreprocess( std::string filename, FileLoader& file_s
 
 int Preprocessor::Preprocess( std::string file_path, OutStream& result, OutStream* errors, FileLoader* loader, bool skip_pragmas )
 {
-    static OutStream  null_stream;
-    static FileLoader default_loader;
+    FileLoader default_loader;
 
-    if( LNT )
-        delete LNT;
-    LNT = new LineNumberTranslator();
+    LNT = std::make_unique<LineNumberTranslator>();
 
     CurrentFile = "ERROR";
     CurrentLine = 0;
 
-    Errors = ( errors ? errors : &null_stream );
+    Errors = errors;
     ErrorsCount = 0;
 
     FileDependencies.clear();
@@ -963,6 +958,7 @@ int Preprocessor::Preprocess( std::string file_path, OutStream& result, OutStrea
 
     RecursivePreprocess( RootFile, loader ? *loader : default_loader, lexems, define_table );
     PrintLexemList( lexems, result );
+    Errors = nullptr;
     return ErrorsCount;
 }
 
@@ -972,10 +968,8 @@ void Preprocessor::Define( const std::string& str )
         return;
     std::string data = "#define ";
     data += str;
-    char*       d_end = &data[data.length() - 1];
-    ++d_end;
     LexemList   lexems;
-    Lex( &data[0], d_end, lexems );
+    Lex( data.data(), data.data() + data.size(), lexems );
 
     ParseDefine( CustomDefines, lexems );
 }
@@ -988,15 +982,7 @@ void Preprocessor::Define( const std::string& str, const std::string& val )
 
 void Preprocessor::Undef( const std::string& str )
 {
-    for( DefineTable::iterator it = CustomDefines.begin(), end = CustomDefines.end(); it != end; ++it )
-    {
-        if( ( *it ).first == str )
-        {
-            CustomDefines.erase( it );
-            Undef( str );
-            break;
-        }
-    }
+    CustomDefines.erase( str );
 }
 
 void Preprocessor::UndefAll()
@@ -1016,19 +1002,19 @@ bool Preprocessor::IsDefined( const std::string& str )
 
 Preprocessor::LineNumberTranslator* Preprocessor::GetLineNumberTranslator()
 {
-    return LNT;
+    return LNT.get();
 }
 
 std::string Preprocessor::ResolveOriginalFile( unsigned int line_number, LineNumberTranslator* lnt )
 {
-    lnt = ( lnt ? lnt : LNT );
-    return lnt ? lnt->Search( line_number ).File : "ERROR";
+    lnt = ( lnt ? lnt : LNT.get() );
+    return lnt && !lnt->lines.empty() ? lnt->Search( line_number ).File : "ERROR";
 }
 
 unsigned int Preprocessor::ResolveOriginalLine( unsigned int line_number, LineNumberTranslator* lnt )
 {
-    lnt = ( lnt ? lnt : LNT );
-    return lnt ? line_number - lnt->Search( line_number ).Offset : 0;
+    lnt = ( lnt ? lnt : LNT.get() );
+    return lnt && !lnt->lines.empty() ? line_number - lnt->Search( line_number ).Offset : 0;
 }
 
 std::vector<std::string>& Preprocessor::GetFileDependencies()
@@ -1072,24 +1058,16 @@ void Preprocessor::PrintLexemList( LexemList& out, OutStream& destination )
 
 bool Preprocessor::FileLoader::LoadFile( const std::string& dir, const std::string& file_name, std::vector<char>& data )
 {
-    FILE* fs = fopen( ( dir + file_name ).c_str(), "rb" );
-    if( !fs )
+    std::ifstream file( dir + file_name, std::ios::binary | std::ios::ate );
+    if( !file )
         return false;
 
-    fseek( fs, 0, SEEK_END );
-    int len = (int) ftell( fs );
-    fseek( fs, 0, SEEK_SET );
-
-    data.resize( len );
-
-    if( !fread( &data[0], len, 1, fs ) )
-    {
-        fclose( fs );
+    const std::streamoff length = file.tellg();
+    if( length < 0 || length > (std::numeric_limits<std::streamsize>::max)() ||
+        static_cast<unsigned long long>( length ) > data.max_size() || !file.seekg( 0 ) )
         return false;
-    }
-    fclose( fs );
-
-    return true;
+    data.resize( static_cast<size_t>( length ) );
+    return data.empty() || file.read( data.data(), static_cast<std::streamsize>( length ) );
 }
 
 /************************************************************************/

@@ -37,6 +37,8 @@ add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
 target_link_libraries(ClientMediaX64 PRIVATE assimp spp_test_encoder vorbisfile)
 add_executable(AngelScriptX64 tests/AngelScriptX64.cpp)
 target_link_libraries(AngelScriptX64 PRIVATE angelscript)
+add_executable(PreprocessorX64 tests/PreprocessorX64.cpp)
+target_link_libraries(PreprocessorX64 PRIVATE angelscript-preprocessor)
 foreach(target Server ClientGL MapperGL ASCompiler)
     target_include_directories(${target} PRIVATE tests)
 endforeach()
@@ -54,14 +56,14 @@ if(SPP_ASAN)
     get_property(extensions DIRECTORY PReloaded/Server/extensions PROPERTY BUILDSYSTEM_TARGETS)
     list(REMOVE_ITEM extensions PReloadedDLLs)
     foreach(target Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
-                   AngelScriptX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
+                   AngelScriptX64 PreprocessorX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/fsanitize=address;/Zi>")
         get_target_property(kind ${target} TYPE)
         if(NOT kind STREQUAL "STATIC_LIBRARY")
             target_link_options(${target} PRIVATE /INCREMENTAL:NO /DEBUG:FULL)
         endif()
     endforeach()
-    foreach(target angelscript angelscript-preprocessor AngelScriptX64 ClientMediaX64 ExtensionUnloadX64 ${extensions})
+    foreach(target angelscript angelscript-preprocessor AngelScriptX64 PreprocessorX64 ClientMediaX64 ExtensionUnloadX64 ${extensions})
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4>")
     endforeach()
 endif()
@@ -92,6 +94,11 @@ add_custom_target(check-world-memory
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}" -DWORLD_MEMORY=ON
         -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptMemoryX64.cmake"
     DEPENDS Server PReloadedDLLs VERBATIM)
+add_custom_target(check-script-restart
+    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
+        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}"
+        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptRestart.cmake"
+    DEPENDS Server PReloadedDLLs VERBATIM)
 add_custom_target(check-script-memory
     COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}"
@@ -103,6 +110,7 @@ add_custom_target(check-x64-buffers
 add_custom_target(check-x64-tools
     COMMAND ServerPngX64
     COMMAND AngelScriptX64
+    COMMAND PreprocessorX64
     COMMAND ${CMAKE_COMMAND} -E tar xf "${CMAKE_SOURCE_DIR}/PReloaded/Client/data/base.zip" sound/music/junkyard.ogg
     COMMAND ClientMediaX64 "${CMAKE_BINARY_DIR}/sound/music/junkyard.ogg"
     COMMAND ${CMAKE_COMMAND} ${stage_options}

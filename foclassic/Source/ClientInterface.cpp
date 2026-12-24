@@ -10301,10 +10301,6 @@ void FOClient::FixGenerate( int fix_mode )
                 i--;
                 cur_height = 0;
                 continue;
-
-                pos.T = FixWWin[1];
-                pos.B = FixWWin[1] + line_height;
-                cur_height = line_height;
             }
 
 			bool needSkill = true;

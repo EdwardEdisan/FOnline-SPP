@@ -46,8 +46,8 @@ struct ScopeInitializer
 };
 
 enum SubSystem { SysUnknown, SysServer, SysClient, SysMapper };
-char* FileNames[] = { "scripts/_solution/intellisense_unknown.h", "scripts/_solution/intellisense.h", "scripts/_solution/intellisense_client.h", "scripts/_solution/intellisense_mapper.h" };
-char* SubsystemNames[] = { "unknown", "server", "client", "mapper" };
+const char* FileNames[] = { "scripts/_solution/intellisense_unknown.h", "scripts/_solution/intellisense.h", "scripts/_solution/intellisense_client.h", "scripts/_solution/intellisense_mapper.h" };
+const char* SubsystemNames[] = { "unknown", "server", "client", "mapper" };
 
 extern "C" __declspec( dllexport ) void SERVER() { }
 extern "C" __declspec( dllexport ) void CLIENT() { }

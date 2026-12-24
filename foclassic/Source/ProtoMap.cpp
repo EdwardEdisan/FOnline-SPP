@@ -785,7 +785,6 @@ bool ProtoMap::ReadObjects( FileManager& fm, int version )
         }
         return true;
     }
-    return false;
 }
 
 bool ProtoMap::LoadTextFormat( const char* buf )

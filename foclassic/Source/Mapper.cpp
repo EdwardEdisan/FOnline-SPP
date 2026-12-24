@@ -5449,15 +5449,6 @@ ScriptString* FOMapper::SScriptFunc::MapperObject_get_PicInv( MapObject& mobj )
     if( mobj.MapObjType != MAP_OBJECT_ITEM && mobj.MapObjType != MAP_OBJECT_SCENERY )
         SCRIPT_ERROR_RX( "Map object is not item or scenery.", new ScriptString( "" ) );
     return new ScriptString( mobj.RunTime.PicInvName );
-    if( mobj.RunTime.PicMapName[0] )
-        return new ScriptString( mobj.RunTime.PicInvName );
-    ProtoItem* proto_item = ItemMngr.GetProtoItem( mobj.ProtoId );
-    if( !proto_item )
-        SCRIPT_ERROR_RX( "Proto item not found.", new ScriptString( "" ) );
-    const char* name = Str::GetName( proto_item->PicInv );
-    if( !name )
-        SCRIPT_ERROR_RX( "Name not found.", new ScriptString( "" ) );
-    return new ScriptString( name );
 }
 
 void FOMapper::SScriptFunc::MapperObject_set_PicInv( MapObject& mobj, ScriptString* str )

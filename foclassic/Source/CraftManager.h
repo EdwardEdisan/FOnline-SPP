@@ -94,7 +94,7 @@ private:
     CraftItemMap itemCraft;
 
 public:
-    bool operator==( const CraftManager& r );
+    bool operator==( const CraftManager& r ) const;
 
     #ifdef FONLINE_MRFIXIT
     // Return fail crafts

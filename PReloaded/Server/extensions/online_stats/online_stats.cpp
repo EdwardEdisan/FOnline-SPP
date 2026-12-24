@@ -28,7 +28,7 @@
  *	if value == 1 - save as: [param_number]
  *	anything else - save as: [param_number]:[param_value]
  */
-void SaveParamBlock( FILE *f, char *key, Critter& player, uint begin, uint end )
+void SaveParamBlock( FILE *f, const char *key, Critter& player, uint begin, uint end )
 {
 	bool found = false;
 	for( uint param = begin; param <= end; param++ )

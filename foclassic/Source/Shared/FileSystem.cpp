@@ -133,7 +133,10 @@ void* FileFindFirst( const char* path, const char* extension, FIND_DATA& fd )
     fd.IsDirectory = (wfd.dwFileAttributes & FILE_ATTRIBUTE_DIRECTORY) != 0;
     if( fd.IsDirectory && (Str::Compare( fd.FileName, "." ) || Str::Compare( fd.FileName, ".." ) ) )
         if( !FileFindNext( h, fd ) )
-            return false;
+        {
+            FileFindClose( h );
+            return nullptr;
+        }
 
     return h;
 }

@@ -10705,11 +10705,9 @@ bool FOClient::SScriptFunc::Item_GetMapPosition( Item* item, uint16& hx, uint16&
             if( !cont )
                 SCRIPT_ERROR_R0( "Container accessory, Container not found." );
             return Item_GetMapPosition( cont, hx, hy );         // Recursion
-            break;
         }
         default:
             SCRIPT_ERROR_R0( "Unknown accessory." );
-            return false;
     }
     return true;
 }

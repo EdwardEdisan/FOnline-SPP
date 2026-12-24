@@ -304,7 +304,7 @@ public:
     {
         uint Type;
         uint Param[6];
-        bool operator==( const ActionEvent& r ) { return Type == r.Type && Param[0] == r.Param[0] && Param[1] == r.Param[1] && Param[2] == r.Param[2] && Param[3] == r.Param[3] && Param[4] == r.Param[4] && Param[4] == r.Param[5]; }
+        bool operator==( const ActionEvent& r ) const { return Type == r.Type && Param[0] == r.Param[0] && Param[1] == r.Param[1] && Param[2] == r.Param[2] && Param[3] == r.Param[3] && Param[4] == r.Param[4] && Param[4] == r.Param[5]; }
         ActionEvent() {}
         ActionEvent( uint type, uint param0, uint param1, uint param2, uint param3, uint param4, uint param5 ) : Type( type )
         {
@@ -837,7 +837,7 @@ public:
 	enum ActiveQuestTab { ALL, ACTIVE, JOBS, COMPLETED, FAILED };
 	ActiveQuestTab activeQuestTab;
 	Rect		IntWPipQuestTabs, IntWPipQuestTabAll, IntWPipQuestTabActive, IntWPipQuestTabJobs, IntWPipQuestTabCompleted, IntWPipQuestTabFailed;
-	void FOClient::RecalcPipQuestTabRectangles();
+	void RecalcPipQuestTabRectangles();
 
     void IntDraw();
     int  IntLMouseDown();
@@ -931,7 +931,7 @@ public:
 
 	void RecalcDlgMainTextLinesReal();
 	void RecalcDlgMainTextLinesRect();
-	void FOClient::RecalcDlgAnswerPositions();
+	void RecalcDlgAnswerPositions();
 
     // Barter
     AnyFrames* BarterPMain, * BarterPBOfferDn, * BarterPBTalkDn,

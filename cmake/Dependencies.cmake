@@ -176,6 +176,8 @@ if(SPP_X64_TOOLS)
     set(ZLIB_INCLUDE_DIR "${zlib_src}" "${deps}/zlib")
     set(ASSIMP_BUILD_ZLIB ON CACHE BOOL "")
     add_subdirectory("${assimp_src}" "${deps}/assimp" EXCLUDE_FROM_ALL)
+    # Assimp sets its own C++17 default instead of inheriting the project standard.
+    target_compile_features(assimp PRIVATE cxx_std_20)
     # Assimp forces /D_DEBUG even when the project selects the release CRT.
     target_compile_options(assimp PRIVATE "$<$<CONFIG:Debug>:/U_DEBUG>")
 endif()

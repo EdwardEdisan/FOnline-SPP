@@ -539,7 +539,7 @@ void CraftItem::GetStrItem( char* pstr_out, UInt16Vec& pid_vec, UIntVec& count_v
 }
 #endif
 
-bool CraftManager::operator==( const CraftManager& r )
+bool CraftManager::operator==( const CraftManager& r ) const
 {
     if( itemCraft.size() != r.itemCraft.size() )
     {
@@ -548,7 +548,7 @@ bool CraftManager::operator==( const CraftManager& r )
     }
 
     auto it = itemCraft.begin(), end = itemCraft.end();
-    auto it_ = const_cast<CraftManager&>(r).itemCraft.begin(), end_ = const_cast<CraftManager&>(r).itemCraft.end();
+    auto it_ = r.itemCraft.begin(), end_ = r.itemCraft.end();
     for( ; it != end; ++it, ++it_ )
     {
         CraftItem* craft = (*it).second;

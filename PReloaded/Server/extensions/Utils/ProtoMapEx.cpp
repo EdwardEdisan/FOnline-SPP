@@ -62,22 +62,22 @@ void InitLocationEx()
 {
   char buffer[BUFFER_SIZE];
   char *arg;
-  char *area = "[Area";
-  char *prefix = "#@";
+  const char *area = "[Area";
+  const char *prefix = "#@";
 
   // add strings here
-  char *IsEncounter="IsEncounter";
-  char *IsTown="IsTown";
-  char *IsCityEncounter="IsCityEncounter";
-  char *IsInstancedQuest="IsInstancedQuest";
-  char *IsBase="IsBase";
-  char *IsReplication="IsReplication";
-  char *IsTCTown="IsTCTown";
-  char *IsTent="IsTent";
-  char *IsCave="IsCave";
-  char *IsMine="IsMine";
-  char *IsGuarded="IsGuarded";
-  char *IsPublic="IsPublic";
+  const char *IsEncounter="IsEncounter";
+  const char *IsTown="IsTown";
+  const char *IsCityEncounter="IsCityEncounter";
+  const char *IsInstancedQuest="IsInstancedQuest";
+  const char *IsBase="IsBase";
+  const char *IsReplication="IsReplication";
+  const char *IsTCTown="IsTCTown";
+  const char *IsTent="IsTent";
+  const char *IsCave="IsCave";
+  const char *IsMine="IsMine";
+  const char *IsGuarded="IsGuarded";
+  const char *IsPublic="IsPublic";
 
   int curpid=0;
   FILE *f=fopen("maps/Locations.cfg","r");

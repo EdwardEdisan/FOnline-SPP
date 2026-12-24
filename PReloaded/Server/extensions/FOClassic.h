@@ -1717,7 +1717,7 @@ struct Field
     const TileVec    Tiles;
     const TileVec    Roofs;
     const ItemVec    Items;
-    const int16      RoofNum;
+    const int        RoofNum;
     const bool       ScrollBlock;
     const bool       IsWall;
     const bool       IsWallSAI;

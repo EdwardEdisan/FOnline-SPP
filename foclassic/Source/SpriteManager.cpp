@@ -380,6 +380,21 @@ bool SpriteManager::Init( SpriteMngrParams& params )
     return true;
 }
 
+#ifndef FO_D3D
+void SpriteManager::FreeBuffers()
+{
+    if( vaMain )
+        GL( glDeleteVertexArrays( 1, &vaMain ) );
+    vaMain = 0;
+    if( vbMain )
+        GL( glDeleteBuffers( 1, &vbMain ) );
+    vbMain = 0;
+    if( ibMain )
+        GL( glDeleteBuffers( 1, &ibMain ) );
+    ibMain = 0;
+}
+#endif
+
 bool SpriteManager::InitBuffers()
 {
     #ifdef FO_D3D
@@ -413,15 +428,7 @@ bool SpriteManager::InitBuffers()
 
     vBuffer.resize( flushSprCnt * 4 );
     #else
-    if( vaMain )
-        GL( glDeleteVertexArrays( 1, &vaMain ) );
-    vaMain = 0;
-    if( vbMain )
-        GL( glDeleteBuffers( 1, &vbMain ) );
-    vbMain = 0;
-    if( ibMain )
-        GL( glDeleteBuffers( 1, &ibMain ) );
-    ibMain = 0;
+    FreeBuffers();
 
     // Vertex buffer
     vBuffer.resize( flushSprCnt * 4 );
@@ -574,7 +581,18 @@ bool SpriteManager::InitRenderStates()
 
 void SpriteManager::Finish()
 {
+    if( !isInit )
+        return;
     WriteLog( "Sprite manager finish...\n" );
+    #ifndef FO_D3D
+    while( !rtStack.empty() )
+        PopRenderTarget();
+    #endif
+    ClearFonts();
+    SAFEDEL( DummyAnimation );
+    sprEgg = nullptr;
+    eggValid = false;
+    createdSpriteContours.clear();
 
     for( auto it = surfList.begin(), end = surfList.end(); it != end; ++it )
         SAFEDEL( *it );
@@ -604,10 +622,13 @@ void SpriteManager::Finish()
     SAFEREL( contoursPS );
     SAFEREL( direct3D );
     #else
-    // Finish context
-    // Fl::lock();
-    // gl_finish();
-    // Fl::unlock();
+    FreeBuffers();
+    for( auto* rt : { &rt3DMSSprite, &rt3DSprite, &rt3DMS, &rt3D, &rtPrimitive, &rtContoursMid, &rtContours, &rtMain } )
+        DeleteRenderTarget( *rt );
+    samples = -1;
+    GraphicLoader::FreeEffects();
+    // FLTK owns the context created by gl_start().
+    gl_finish();
     #endif
 
     isInit = false;
@@ -634,6 +655,29 @@ bool SpriteManager::BeginScene( uint clear_color )
     return true;
 }
 
+#if defined(FO_WINDOWS) && !defined(FO_D3D)
+static int graphicsSmokeFrames = -1;
+
+bool SpriteManager::GraphicsSmokePassed() const
+{
+    return graphicsSmokeFrames == 10 && wglGetCurrentContext() == glContext && glGetError() == GL_NO_ERROR;
+}
+
+void SpriteManager::StartGraphicsSmoke()
+{
+    const auto* version = glGetString( GL_VERSION );
+    const auto* renderer = glGetString( GL_RENDERER );
+    if( !version || !renderer || wglGetCurrentContext() != glContext )
+    {
+        WriteLog( "Graphics smoke failed: missing OpenGL context.\n" );
+        GameOpt.Quit = true;
+        return;
+    }
+    WriteLog( "Graphics smoke OpenGL %s, renderer %s\n", version, renderer );
+    graphicsSmokeFrames = 0;
+}
+#endif
+
 void SpriteManager::EndScene()
 {
     Flush();
@@ -645,7 +689,21 @@ void SpriteManager::EndScene()
     DrawRenderTarget( rtMain, false );
     PushRenderTarget( rtMain );
     # ifdef FO_WINDOWS
-    SwapBuffers( deviceContext );
+    const BOOL presented = SwapBuffers( deviceContext );
+    if( graphicsSmokeFrames >= 0 && graphicsSmokeFrames < 10 )
+    {
+        const GLenum error = glGetError();
+        if( !presented || error != GL_NO_ERROR )
+        {
+            WriteLog( "Graphics smoke failed: present=%d GL=0x%X\n", presented, error );
+            GameOpt.Quit = true;
+        }
+        else if( ++graphicsSmokeFrames == 10 )
+        {
+            WriteLog( "Graphics smoke presented 10 frames.\n" );
+            GameOpt.Quit = true;
+        }
+    }
     # else
     glXSwapBuffers( fl_display, fl_window );
     # endif
@@ -712,7 +770,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
     height = (height ? height : modeHeight);
 
     // Multisampling
-    static int samples = -1;
+
     if( multisampling && samples == -1 && (GLEW_ARB_framebuffer_object || (GLEW_EXT_framebuffer_object && GLEW_EXT_framebuffer_multisample) ) )
     {
         if( GLEW_ARB_texture_multisample && GameOpt.MultiSampling != 0 )
@@ -829,6 +887,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( width_ < 0 || height_ < 0 || width != static_cast<uint>( width_ ) || height != static_cast<uint>( height_ ) )
         {
             WriteLogF( _FUNC_, " - PBuffer wrong sizes.\n" );
+            DeleteRenderTarget( rt );
             return false;
         }
 
@@ -948,6 +1007,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( status != GL_FRAMEBUFFER_COMPLETE )
         {
             WriteLogF( _FUNC_, " - Framebuffer not created, status<%08X>.\n", status );
+            DeleteRenderTarget( rt );
             return false;
         }
     }
@@ -958,6 +1018,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( status != GL_FRAMEBUFFER_COMPLETE_EXT )
         {
             WriteLogF( _FUNC_, " - FramebufferExt not created, status<%08X>.\n", status );
+            DeleteRenderTarget( rt );
             return false;
         }
     }
@@ -991,6 +1052,12 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
 
 void SpriteManager::DeleteRenderTarget( RenderTarget& rt )
 {
+    if( !rt.FBO && !rt.TargetTexture && !rt.DepthStencilBuffer
+        #ifdef FO_WINDOWS
+        && !rt.PBuffer
+        #endif
+        )
+        return;
     if( GLEW_ARB_framebuffer_object )
     {
         if( rt.DepthStencilBuffer )
@@ -3768,24 +3835,19 @@ uint SpriteManager::Render3dSprite( Animation3d* anim3d, int dir, int time_proc 
             rt_height *= 2;
 
         // Recreate
-        RenderTarget old_rt = rt3DSprite;
-        RenderTarget old_rtms = rt3DMSSprite;
-        bool         result;
-        if( rt3DMSSprite.FBO )
-            result = CreateRenderTarget( rt3DSprite, true, false, rt_width, rt_height ) &&
-                     CreateRenderTarget( rt3DMSSprite, true, true, rt_width, rt_height );
-        else
-            result = CreateRenderTarget( rt3DSprite, true, false, rt_width, rt_height );
-        if( !result )
+        RenderTarget replacement{}, replacement_ms{};
+        if( !CreateRenderTarget( replacement, true, false, rt_width, rt_height ) ||
+            (rt3DMSSprite.FBO && !CreateRenderTarget( replacement_ms, true, true, rt_width, rt_height )) )
         {
+            DeleteRenderTarget( replacement );
+            DeleteRenderTarget( replacement_ms );
             WriteLogF( _FUNC_, " - Size of model is too big.\n" );
-            rt3DSprite = old_rt;
-            rt3DMSSprite = old_rtms;
             return 0;
         }
-        DeleteRenderTarget( old_rt );
-        if( old_rtms.FBO )
-            DeleteRenderTarget( old_rtms );
+        DeleteRenderTarget( rt3DSprite );
+        DeleteRenderTarget( rt3DMSSprite );
+        rt3DSprite = replacement;
+        rt3DMSSprite = replacement_ms;
 
         // Try load again
         return Render3dSprite( anim3d, dir, time_proc );

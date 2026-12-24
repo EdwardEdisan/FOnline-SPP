@@ -3,6 +3,9 @@
 #include "Crypt.h"
 #include "GameOptions.h"
 #include "HexManager.h"
+#ifdef SPP_X64_TOOLS
+# include "FieldABI64.h"
+#endif
 #include "ItemManager.h"
 #include "Log.h"
 #include "Random.h"

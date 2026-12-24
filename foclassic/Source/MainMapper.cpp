@@ -17,6 +17,9 @@
 #include "Timer.h"
 #include "Version.h"
 #include "Window.h"
+#if defined(SPP_GRAPHICS_TESTS) && !defined(FO_D3D)
+#include "GraphicsResourcesX64.h"
+#endif
 
 FOWindow* MainWindow = NULL;
 FOMapper* Mapper = NULL;
@@ -30,6 +33,10 @@ int main( int argc, char** argv )
     pthread_win32_process_attach_np();
     #endif
     Thread::SetCurrentName( "GUI" );
+    #if defined(SPP_GRAPHICS_TESTS) && !defined(FO_D3D)
+    if( argc == 2 && !std::strcmp( argv[1], "--CheckGraphicsResources" ) )
+        return GraphicsResourcesX64::Run() ? 0 : 1;
+    #endif
 
     // Exceptions
     #if defined (FO_D3D)
@@ -70,8 +77,13 @@ int main( int argc, char** argv )
     {
         WriteLog( "FOnline engine initialization fail.\n" );
         GameOpt.Quit = true;
-        return 0;
+        return -1;
     }
+
+    #if defined(FO_WINDOWS) && !defined(FO_D3D)
+    if( CommandLine->IsOption( "GraphicsSmoke" ) )
+        SprMngr.StartGraphicsSmoke();
+    #endif
 
     // Loop
     while( !GameOpt.Quit && Fl::check() )
@@ -85,6 +97,15 @@ int main( int argc, char** argv )
     Mapper->Finish();
     SAFEDEL( Mapper );
 
+    int result = 0;
+    #if defined(FO_WINDOWS) && !defined(FO_D3D)
+    if( CommandLine->IsOption( "GraphicsSmoke" ) && !SprMngr.GraphicsSmokePassed() )
+    {
+        WriteLog( "Graphics smoke failed during rendering or cleanup.\n" );
+        result = 1;
+    }
+    #endif
+
     // Finish
     #ifdef FO_WINDOWS
     if( Singleplayer )
@@ -96,5 +117,5 @@ int main( int argc, char** argv )
     delete CommandLine;
     UnloadConfigFile();
 
-    return 0;
+    return result;
 }

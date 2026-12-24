@@ -1,6 +1,7 @@
 #ifndef __RESOURCE_MANAGER__
 #define __RESOURCE_MANAGER__
 
+#include <memory>
 #include "Defines.h"
 #include "SpriteManager.h"
 #include "FileManager.h"
@@ -21,19 +22,21 @@ struct AnyFrames;
 struct LoadedAnim
 {
     int        ResType;
-    AnyFrames* Anim;
+    std::unique_ptr<AnyFrames> Anim;
     LoadedAnim( int res_type, AnyFrames* anim ) : ResType( res_type ), Anim( anim ) {}
 };
 typedef std::map<uint, LoadedAnim, std::less<uint>> LoadedAnimMap;
 
 class ResourceManager
 {
+    friend struct GraphicsResourcesX64;
 private:
     PtrVec         processedDats;
     UIntStrMap     namesHash;
     LoadedAnimMap  loadedAnims;
     AnimMap        critterFrames;
     Animation3dVec critter3d;
+    AnyFrames*     splash = nullptr;
     StrVec         splashNames;
     StrMap         soundNames;
 

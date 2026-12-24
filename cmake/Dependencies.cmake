@@ -68,6 +68,16 @@ target_link_libraries(fltk INTERFACE "${deps}/fltk/lib/fltk.lib" comctl32)
 add_library(fltkgl INTERFACE)
 target_link_libraries(fltkgl INTERFACE "${deps}/fltk/lib/fltk_gl.lib" fltk)
 
+# PortAudio initializes every compiled host, including unused MME devices.
+# Keep Windows on shared WASAPI for both enumeration and playback.
+if(WIN32)
+    set(PA_USE_WMME OFF CACHE BOOL "PortAudio MME" FORCE)
+    set(PA_USE_DS OFF CACHE BOOL "PortAudio DirectSound" FORCE)
+    set(PA_USE_ASIO OFF CACHE BOOL "PortAudio ASIO" FORCE)
+    set(PA_USE_WDMKS OFF CACHE BOOL "PortAudio WDM/KS" FORCE)
+    set(PA_USE_WDMKS_DEVICE_INFO OFF CACHE BOOL "PortAudio WDM/KS device info" FORCE)
+    set(PA_USE_WASAPI ON CACHE BOOL "PortAudio WASAPI" FORCE)
+endif()
 set(PA_BUILD_SHARED OFF CACHE BOOL "")
 set(PA_DISABLE_INSTALL ON CACHE BOOL "")
 add_subdirectory("${portaudio_src}" "${deps}/portaudio" EXCLUDE_FROM_ALL)

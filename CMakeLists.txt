@@ -66,6 +66,12 @@ if(SPP_ASAN)
     endforeach()
 endif()
 add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
+set_property(SOURCE foclassic/Source/MainClient.cpp foclassic/Source/MainMapper.cpp
+    TARGET_DIRECTORY ClientGL APPEND PROPERTY COMPILE_DEFINITIONS SPP_GRAPHICS_TESTS)
+add_custom_target(check-graphics-resources
+    COMMAND ClientGL --CheckGraphicsResources
+    COMMAND MapperGL --CheckGraphicsResources
+    DEPENDS ClientGL MapperGL VERBATIM)
 add_custom_target(stage-x64-mapper
     COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:MapperGL>"
         "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/mapper-test"
@@ -105,7 +111,7 @@ add_custom_target(check-x64-tools
         "-DSCRIPTS=${CMAKE_SOURCE_DIR}/PReloaded/Server/scripts"
         "-DOUTPUT=${CMAKE_BINARY_DIR}/script-check"
         -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptsX64.cmake"
-    DEPENDS x64-tools check-x64-buffers ClientMediaX64 ServerPngX64 VERBATIM)
+    DEPENDS x64-tools check-x64-buffers check-graphics-resources ClientMediaX64 ServerPngX64 VERBATIM)
 if(SPP_ASAN)
     add_dependencies(check-x64-tools check-asan-unload)
 endif()

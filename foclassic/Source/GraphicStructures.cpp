@@ -16,7 +16,8 @@ Texture::Texture() : Name( NULL ), Id( 0 ), Data( NULL ), Size( 0 ), Width( 0 ),
 
 Texture::~Texture()
 {
-    GL( glDeleteTextures( 1, &Id ) );
+    if( Id )
+        GL( glDeleteTextures( 1, &Id ) );
     SAFEDELA( Data );
 }
 

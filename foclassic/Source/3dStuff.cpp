@@ -1806,6 +1806,9 @@ void Animation3d::Finish()
         delete *it;
     Animation3dXFile::xFiles.clear();
 
+    #ifndef FO_D3D
+    GraphicLoader::FreeModels();
+    #endif
     GraphicLoader::FreeTexture( NULL );
 }
 
@@ -2811,7 +2814,9 @@ Animation3dXFile::Animation3dXFile() : frameRoot( NULL )
 
 Animation3dXFile::~Animation3dXFile()
 {
+    #ifdef FO_D3D
     GraphicLoader::Free( frameRoot );
+    #endif
     frameRoot = NULL;
 }
 

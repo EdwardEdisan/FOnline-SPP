@@ -109,6 +109,17 @@ void ResourceManager::Finish()
 {
     WriteLog( "Resource manager finish...\n" );
     loadedAnims.clear();
+    for( auto& entry : critterFrames )
+        delete entry.second;
+    critterFrames.clear();
+    for( auto* anim : critter3d )
+        SprMngr.FreePure3dAnimation( anim );
+    critter3d.clear();
+    processedDats.clear();
+    namesHash.clear();
+    SAFEDEL( splash );
+    splashNames.clear();
+    soundNames.clear();
     WriteLog( "Resource manager finish complete.\n" );
 }
 
@@ -178,7 +189,7 @@ AnyFrames* ResourceManager::GetAnim( uint name_hash, int dir, int res_type )
     uint id = name_hash + dir;
     auto it = loadedAnims.find( id );
     if( it != loadedAnims.end() )
-        return (*it).second.Anim;
+        return it->second.Anim.get();
 
     // Load new animation
     const char* fname = Str::GetName( name_hash );
@@ -189,8 +200,7 @@ AnyFrames* ResourceManager::GetAnim( uint name_hash, int dir, int res_type )
     AnyFrames* anim = SprMngr.LoadAnimation( fname, PATH_DATA, ANIM_DIR( dir ) | ANIM_FRM_ANIM_PIX );
     SprMngr.SurfType = RES_NONE;
 
-    loadedAnims.insert( PAIR( id, LoadedAnim( res_type, anim ) ) );
-    return anim;
+    return loadedAnims.emplace( id, LoadedAnim( res_type, anim ) ).first->second.Anim.get();
 }
 
 uint AnimMapId( uint crtype, uint anim1, uint anim2, int dir, bool is_fallout )
@@ -732,7 +742,6 @@ AnyFrames* ResourceManager::GetRandomSplash()
     if( splashNames.empty() )
         return 0;
     int rnd = Random( 0, (int)splashNames.size() - 1 );
-    static AnyFrames* splash = NULL;
     SprMngr.SurfType = RES_SPLASH;
     splash = SprMngr.ReloadAnimation( splash, splashNames[rnd].c_str(), PATH_DATA );
     SprMngr.SurfType = RES_NONE;

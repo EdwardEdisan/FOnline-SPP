@@ -566,8 +566,11 @@ void FOMapper::Finish()
 {
     WriteLog( "Mapper finish...\n" );
     Keyb::Finish();
-    ResMngr.Finish();
     HexMngr.Finish();
+    for( auto* anim : Animations )
+        delete anim;
+    Animations.clear();
+    ResMngr.Finish();
     SprMngr.Finish();
     CrMngr.Finish();
     FileManager::EndOfWork();

@@ -163,6 +163,7 @@ typedef std::vector<RenderTarget*> RenderTargetVec;
 
 class SpriteManager
 {
+    friend struct GraphicsResourcesX64;
 private:
     bool             isInit;
     SpriteMngrParams mngrParams;
@@ -177,13 +178,15 @@ private:
     int              modeWidth, modeHeight;
     bool             sceneBeginned;
     #ifndef FO_D3D
-    RenderTarget     rtMain;
-    RenderTarget     rtContours;
-    RenderTarget     rtContoursMid;
-    RenderTarget     rtPrimitive;
-    RenderTarget     rt3D, rt3DMS;
-    RenderTarget     rt3DSprite, rt3DMSSprite;
+    RenderTarget     rtMain{};
+    RenderTarget     rtContours{};
+    RenderTarget     rtContoursMid{};
+    RenderTarget     rtPrimitive{};
+    RenderTarget     rt3D{}, rt3DMS{};
+    RenderTarget     rt3DSprite{}, rt3DMSSprite{};
     RenderTargetVec  rtStack;
+    int              samples = -1;
+    void             FreeBuffers();
     # ifdef FO_WINDOWS
     HDC              deviceContext;
     HGLRC            glContext;
@@ -202,6 +205,10 @@ public:
     Device_ GetDevice() { return d3dDevice; }
     bool    BeginScene( uint clear_color );
     void    EndScene();
+    #if defined(FO_WINDOWS) && !defined(FO_D3D)
+    void    StartGraphicsSmoke();
+    bool    GraphicsSmokePassed() const;
+    #endif
     bool    Restore();
     void ( * PreRestore )();
     void ( * PostRestore )();
@@ -371,6 +378,7 @@ public:
 
     // Fonts
 private:
+    void ClearFonts();
     bool BuildFont( int index, void* pfont, const char* image_name, bool make_gray );
 
 public:

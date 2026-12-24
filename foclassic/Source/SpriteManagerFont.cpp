@@ -1,4 +1,5 @@
 #include "Core.h"
+#include <memory>
 
 #include "Crypt.h"
 #include "FileManager.h"
@@ -58,12 +59,19 @@ struct FontData
         DrawEffect = Effect::Font;
     }
 };
-typedef vector<FontData*> FontDataVec;
+typedef vector<unique_ptr<FontData>> FontDataVec;
 
 FontDataVec Fonts;
 
 int         DefFontIndex = -1;
 uint        DefFontColor = 0;
+
+void SpriteManager::ClearFonts()
+{
+    Fonts.clear();
+    DefFontIndex = -1;
+    DefFontColor = 0;
+}
 
 FontData* GetFont( int num )
 {
@@ -71,7 +79,7 @@ FontData* GetFont( int num )
         num = DefFontIndex;
     if( num < 0 || num >= (int)Fonts.size() )
         return NULL;
-    return Fonts[num];
+    return Fonts[num].get();
 }
 
 struct FontFormatInfo
@@ -152,7 +160,7 @@ bool SpriteManager::BuildFont( int index, void* pfont, const char* image_name, b
     FontData& font = *(FontData*)pfont;
 
     // Load image
-    AnyFrames* image = LoadAnimation( image_name, PATH_FONTS );
+    unique_ptr<AnyFrames> image( LoadAnimation( image_name, PATH_FONTS ) );
     if( !image )
     {
         WriteLogF( _FUNC_, " - Image file<%s> not found.\n", image_name );
@@ -189,7 +197,7 @@ bool SpriteManager::BuildFont( int index, void* pfont, const char* image_name, b
         font.SpaceWidth = font.Letters[' '].XAdvance;
 
     // Create bordered instance
-    AnyFrames* image_bordered = LoadAnimation( image_name, PATH_FONTS );
+    unique_ptr<AnyFrames> image_bordered( LoadAnimation( image_name, PATH_FONTS ) );
     if( !image_bordered )
     {
         WriteLogF( _FUNC_, " - Can't load twice file<%s>.\n", image_name );
@@ -304,8 +312,7 @@ bool SpriteManager::BuildFont( int index, void* pfont, const char* image_name, b
     // Register
     if( index >= (int)Fonts.size() )
         Fonts.resize( index + 1 );
-    SAFEDEL( Fonts[index] );
-    Fonts[index] = new FontData( font );
+    Fonts[index] = make_unique<FontData>( font );
 
     return true;
 }

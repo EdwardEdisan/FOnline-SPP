@@ -578,8 +578,11 @@ void FOClient::Finish()
 
     Keyb::Finish();
     NetDisconnect();
-    ResMngr.Finish();
     HexMngr.Finish();
+    for( auto* anim : Animations )
+        delete anim;
+    Animations.clear();
+    ResMngr.Finish();
     SprMngr.Finish();
     SndMngr.Finish();
     QuestMngr.Finish();

@@ -9,6 +9,9 @@
 #include "ogg/vorbisfile.h"
 #endif
 #include "portaudio.h"
+#ifdef FO_WINDOWS
+# include "pa_win_wasapi.h"
+#endif
 
 #include "AutoPointers.h"
 #include "FileManager.h"
@@ -50,13 +53,27 @@ public:
         SampleSize( 0 ), Channels( 0 ), SampleRate( 0 ),
         IsMusic( false ), NextPlay( 0 ), RepeatTime( 0 ),
         Streamable( false ), StreamType( WAV ) {}
+    bool Close()
+    {
+        if( !Stream )
+            return true;
+        // The callback uses both Buf and OggDescriptor until the stream stops.
+        const PaError stop = Pa_AbortStream( Stream );
+        const PaError close = Pa_CloseStream( Stream );
+        Stream = nullptr;
+        if( (stop != paNoError && stop != paStreamIsStopped) || close != paNoError )
+        {
+            WriteLog( "PortAudio shutdown failed: abort=%d, close=%d.\n", stop, close );
+            return false;
+        }
+        return true;
+    }
     ~Sound()
     {
+        Close();
         SAFEDELA( Buf );
         if( Streamable && StreamType == OGG )
             ov_clear( &OggDescriptor );
-        if( Stream )
-            Pa_CloseStream( Stream );
     }
 };
 
@@ -80,13 +97,21 @@ bool SoundManager::Init()
     return true;
 }
 
-void SoundManager::Finish()
+bool SoundManager::Finish()
 {
+    if( !isActive )
+        return true;
     WriteLog( "Sound manager finish.\n" );
     ClearSounds();
-    Pa_Terminate();
+    const PaError err = Pa_Terminate();
     isActive = false;
+    if( err != paNoError )
+    {
+        WriteLog( "Pa_Terminate failed: %s.\n", Pa_GetErrorText( err ) );
+        return false;
+    }
     WriteLog( "Sound manager finish complete.\n" );
+    return true;
 }
 
 void SoundManager::Process()
@@ -111,7 +136,6 @@ void SoundManager::ClearSounds()
     for( auto it = soundsActive.begin(); it != soundsActive.end(); ++it )
     {
         Sound* sound = *it;
-        Pa_AbortStream( sound->Stream );
         delete sound;
     }
     soundsActive.clear();
@@ -262,6 +286,42 @@ Sound* SoundManager::Load( const char* fname, int path_type )
         return NULL;
     }
 
+    return OpenOutput( sound, fname_ );
+}
+
+bool SoundManager::CheckOutput()
+{
+    if( !isActive )
+        return false;
+    const auto* device = Pa_GetDeviceInfo( Pa_GetDefaultOutputDevice() );
+    if( !device )
+        return false;
+    WriteLog( "PortAudio output API: %s\n", Pa_GetHostApiInfo( device->hostApi )->name );
+    for( uint rate : { 22050u, 44100u, 48000u } )
+    {
+        auto* sound = new Sound();
+        sound->SampleSize = sizeof(short);
+        sound->Channels = rate == 22050 ? 1 : 2;
+        sound->SampleRate = rate;
+        sound->BufSize = rate * sound->Channels * sound->SampleSize * 2;
+        sound->Buf = new uint8[sound->BufSize]();
+        if( !OpenOutput( sound, "silent output test" ) || !StartOutput( sound ) )
+            return false;
+        Pa_Sleep( 250 );
+        const bool active = Pa_IsStreamActive( sound->Stream ) == 1;
+        const bool closed = sound->Close();
+        // Only read the callback cursor after closing the stream.
+        const bool passed = active && closed && sound->BufCur != 0;
+        WriteLog( "PortAudio test %u Hz, %u channels: %s.\n", rate, sound->Channels, passed ? "passed" : "failed" );
+        ClearSounds();
+        if( !passed )
+            return false;
+    }
+    return true;
+}
+
+Sound* SoundManager::OpenOutput( Sound* sound, const char* fname_ )
+{
     struct PaStreamProcessor
     {
         static int Process( const void* input [[maybe_unused]], void* output,
@@ -274,19 +334,54 @@ Sound* SoundManager::Load( const char* fname, int path_type )
         }
     };
 
-    PaStream* stream;
-    PaError   err = Pa_OpenDefaultStream( &stream, 0, sound->Channels, paInt16,
-                                          sound->SampleRate, paFramesPerBufferUnspecified, PaStreamProcessor::Process, sound );
+    PaStream* stream = nullptr;
+    PaStreamParameters output{};
+    output.device = Pa_GetDefaultOutputDevice();
+    const auto* device = Pa_GetDeviceInfo( output.device );
+    if( !device )
+    {
+        WriteLog( "PortAudio: no default output device.\n" );
+        delete sound;
+        return nullptr;
+    }
+    output.channelCount = sound->Channels;
+    output.sampleFormat = paInt16;
+    output.suggestedLatency = device->defaultLowOutputLatency;
+    #ifdef FO_WINDOWS
+    PaWasapiStreamInfo info{};
+    if( Pa_GetHostApiInfo( device->hostApi )->type == paWASAPI )
+    {
+        info.size = sizeof(info);
+        info.hostApiType = paWASAPI;
+        info.version = 1;
+        info.flags = paWinWasapiAutoConvert;
+        output.hostApiSpecificStreamInfo = &info;
+    }
+    #endif
+    const PaError err = Pa_OpenStream( &stream, nullptr, &output, sound->SampleRate,
+                                       paFramesPerBufferUnspecified, paNoFlag, PaStreamProcessor::Process, sound );
     if( err != paNoError )
     {
-        WriteLog( "Pa_OpenDefaultStream error<%s,%d>, file name<%s>.\n", Pa_GetErrorText( err ), err, fname_ );
+        WriteLog( "Pa_OpenStream error<%s,%d>, file name<%s>.\n", Pa_GetErrorText( err ), err, fname_ );
         delete sound;
         return NULL;
     }
     sound->Stream = stream;
 
-    soundsActive.push_back( sound );
     return sound;
+}
+
+bool SoundManager::StartOutput( Sound* sound )
+{
+    const PaError err = Pa_StartStream( sound->Stream );
+    if( err != paNoError )
+    {
+        WriteLog( "Pa_StartStream failed: %s.\n", Pa_GetErrorText( err ) );
+        delete sound;
+        return false;
+    }
+    soundsActive.push_back( sound );
+    return true;
 }
 
 bool SoundManager::LoadWAV( Sound* sound, const char* fname, int path_type )
@@ -582,8 +677,7 @@ bool SoundManager::PlaySound( const char* name )
     Sound* sound = Load( name, PATH_SND_SFX );
     if( !sound )
         return false;
-    Pa_StartStream( sound->Stream );
-    return true;
+    return StartOutput( sound );
 }
 
 bool SoundManager::PlaySoundType( uint8 sound_type, uint8 sound_type_ext, uint8 sound_id, uint8 sound_id_ext )
@@ -663,8 +757,7 @@ bool SoundManager::PlayMusic( const char* fname, uint pos [[maybe_unused]], uint
 
     sound->IsMusic = true;
     sound->RepeatTime = repeat;
-    Pa_StartStream( sound->Stream );
-    return true;
+    return StartOutput( sound );
 }
 
 void SoundManager::StopMusic()
@@ -675,7 +768,6 @@ void SoundManager::StopMusic()
         Sound* sound = *it;
         if( sound->IsMusic )
         {
-            Pa_AbortStream( sound->Stream );
             delete sound;
             it = soundsActive.erase( it );
         }

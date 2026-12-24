@@ -11,6 +11,7 @@ struct aiScene;
 
 class GraphicLoader
 {
+    friend struct GraphicsResourcesX64;
     // Models
 public:
     static Frame*   LoadModel( Device_ device, const char* fname );
@@ -45,6 +46,10 @@ public:
     static void    EffectProcessVariables( Effect* effect, int pass, float anim_proc = 0.0f, float anim_time = 0.0f, Texture** textures = NULL );
     static bool    EffectsPreRestore();
     static bool    EffectsPostRestore();
+    #ifndef FO_D3D
+    static void    FreeEffects();
+    static void    FreeModels();
+    #endif
     static bool    LoadDefaultEffects( Device_ device );
 
 private:

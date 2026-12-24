@@ -25,6 +25,7 @@
 # else
 #  include "ItemABI64.h"
 #  include "ClientABI64.h"
+#  include "FieldABI64.h"
 # endif
 #endif
 

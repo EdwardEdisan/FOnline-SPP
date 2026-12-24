@@ -17,7 +17,8 @@ public:
     SoundManager() : isActive( false ), soundVolume( 100 ), musicVolume( 100 ) {}
 
     bool Init();
-    void Finish();
+    bool CheckOutput();
+    bool Finish();
     void Process();
     void ClearSounds();
 
@@ -35,6 +36,8 @@ public:
 private:
     bool   ProcessSound( Sound* sound, uint8* output, uint outputSamples );
     Sound* Load( const char* fname, int path_type );
+    bool   StartOutput( Sound* sound );
+    Sound* OpenOutput( Sound* sound, const char* fname_ );
     bool   LoadWAV( Sound* sound, const char* fname, int path_type );
     bool   LoadACM( Sound* sound, const char* fname, int path_type );
     bool   LoadOGG( Sound* sound, const char* fname, int path_type );

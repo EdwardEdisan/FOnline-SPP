@@ -230,6 +230,47 @@ cmake --build --preset asan-x64 --target check-world-memory
 
 `CheckWorldX64.cmake` перевіряє баланс після обох запусків на копії збереження. У такому світі окремі типи можуть бути відсутні. Обсяг залишку обчислюється за `sizeof` і не охоплює внутрішні буфери чи інші виділення пам’яті сервера.
 
+### Перевірка графічних ресурсів ClientGL і MapperGL
+
+`check-x64-tools` запускає обидві програми з `--CheckGraphicsResources`. Для окремої перевірки виконай
+
+```bat
+cmake --build --preset release-x64 --target check-graphics-resources
+cmake --build --preset asan-x64 --target check-graphics-resources
+```
+
+Тест працює до створення вікна. Він перевіряє видалення анімацій із кешу та двічі повторює створення й очищення тестових ресурсів. Підставні функції GLEW рахують виклики видалення буферів, VAO, FBO, буфера глибини й програми шейдерів. Для перевірки реального драйвера, використання відеопам’яті та зміни карт потрібен окремий запуск із графічним контекстом.
+
+Для короткого тесту зі справжнім OpenGL у графічному сеансі Windows виконай з кореня проєкту у cmd.exe
+
+```bat
+cmake --build --preset release-x64 --target stage-x64-client stage-x64-mapper
+pushd build\x64\client-test
+start /wait "" ClientGL.exe --GraphicsSmoke
+popd
+pushd build\x64\mapper-test\Mapper
+start /wait "" MapperGL.exe --GraphicsSmoke --Map junktown
+popd
+```
+
+Клієнт ініціалізує PortAudio так само, як під час звичайного запуску. Обидві програми після ініціалізації виводять 10 кадрів і завершують роботу. Перевір код виходу, рядки `Graphics smoke OpenGL`, `Graphics smoke presented 10 frames.` та завершення роботи у свіжому файлі `clientlogs/client_*.log` і в `Mapper.log`. Для мапера також перевір `Loaded map<junktown>`. Для ASan заміни `release-x64` на `asan-x64` і `build\x64` на `build\x64-asan`.
+
+### Перевірка PortAudio
+
+Збірка Windows використовує спільний режим WASAPI з автоматичним перетворенням частоти дискретизації. Інші звукові інтерфейси PortAudio вимкнено, оскільки бібліотека ініціалізує всі підключені інтерфейси, а MME може зависати під час переліку пристроїв.
+
+У сеансі Windows із доступним пристроєм виведення виконай
+
+```bat
+cmake --build --preset release-x64 --target stage-x64-client
+pushd build\x64\client-test
+start /wait "" ClientGL.exe --AudioSmoke
+echo %ERRORLEVEL%
+popd
+```
+
+Тест без вікна відкриває три потоки з тишею по черзі (22 050 Гц моно, 44 100 та 48 000 Гц стерео). Він перевіряє активність потоку, читання даних у callback, закриття та завершення PortAudio. Ознаки успіху — код 0 і три рядки `PortAudio test` зі статусом `passed` у свіжому журналі `clientlogs`. Тест не перевіряє чутність або декодування звукових файлів.
+
 ### Перевірка ABI рушія та DLL
 
 Збірка `check-x64-tools` компілює перевірки з каталогу `tests` проти типів рушія та заголовків розширень. CMake генерує SDK з `foclassic/Extensions.Dynamic/FOClassic.h`. Після змін структур звір обидва описи й перебудуй DLL разом із рушієм.
@@ -239,6 +280,7 @@ cmake --build --preset asan-x64 --target check-world-memory
 | `ScriptABI64.h` | Версія AngelScript і розміри базових типів у рушії та всіх восьми DLL |
 | `ItemABI64.h` | Дані предметів і прототипів, включно з полем `CollectionName` мапера |
 | `ServerABI64.h` | Поля карт, локацій, криттерів і гравців у Server та серверних розширеннях, що використовують FOClassic |
+| `FieldABI64.h` | Розмір клітинки карти та зміщення полів для доступу з DLL через `GetField` |
 | `ClientABI64.h` | Спільні поля `CritterCl` у ClientGL, MapperGL та їхніх DLL |
 | `MapperABI64.h` | Розмір `MapObject` і зміщення полів `RunTime` у MapperGL та MapperUtils64 |
 

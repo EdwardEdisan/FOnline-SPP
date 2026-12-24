@@ -175,7 +175,12 @@ Frame* GraphicLoader::LoadModel( Device_ device [[maybe_unused]], const char* fn
     Frame* frame_root = FillNode( scene, scene->mRootNode );
     FixFrame( frame_root, frame_root, scene, scene->mRootNode );
     #endif
+    #ifdef FO_D3D
+    SAFEDELA( frame_root->Name );
     frame_root->Name = Str::Duplicate( fname );
+    #else
+    frame_root->Name = fname;
+    #endif
     loadedModels.push_back( frame_root );
 
     // Extract animations
@@ -841,6 +846,7 @@ void GraphicLoader::Free( Frame* frame )
     }
     for( auto it = frame->Children.begin(), end = frame->Children.end(); it != end; ++it )
         Free( *it );
+    delete frame;
     #endif
 }
 
@@ -959,32 +965,26 @@ Texture* GraphicLoader::LoadTexture( Device_ device [[maybe_unused]], const char
     return loadedTextures.back();
 }
 
-void GraphicLoader::FreeTexture( Texture* texture [[maybe_unused]] )
+void GraphicLoader::FreeTexture( Texture* texture )
 {
-    #ifdef FO_D3D
+    auto destroy = []( Texture* tex )
+    {
+        delete[] tex->Name;
+        delete tex;
+    };
     if( texture )
     {
-        for( auto it = loadedTextures.begin(), end = loadedTextures.end(); it != end; ++it )
+        auto it = std::find( loadedTextures.begin(), loadedTextures.end(), texture );
+        if( it != loadedTextures.end() )
         {
-            Texture* texture_ = *it;
-            if( texture_ == texture )
-            {
-                loadedTextures.erase( it );
-                break;
-            }
+            loadedTextures.erase( it );
+            destroy( texture );
         }
-
-        SAFEDELA( texture->Name );
-        SAFEREL( texture->Instance );
-        SAFEDEL( texture );
+        return;
     }
-    else
-    {
-        TextureVec textures = loadedTextures;
-        for( auto it = textures.begin(), end = textures.end(); it != end; ++it )
-            FreeTexture( *it );
-    }
-    #endif
+    for( auto* tex : loadedTextures )
+        destroy( tex );
+    loadedTextures.clear();
 }
 
 /************************************************************************/
@@ -1450,16 +1450,17 @@ Effect* GraphicLoader::LoadEffect( Device_ device [[maybe_unused]], const char* 
             GL( glProgramParameteri( program, GL_PROGRAM_BINARY_RETRIEVABLE_HINT, GL_TRUE ) );
 
         GL( glLinkProgram( program ) );
+        GL( glDetachShader( program, vs ) );
+        GL( glDetachShader( program, fs ) );
+        GL( glDeleteShader( vs ) );
+        GL( glDeleteShader( fs ) );
         GLint linked;
         GL( glGetProgramiv( program, GL_LINK_STATUS, &linked ) );
         if( !linked )
         {
             WriteLogF( _FUNC_, " - Failed to link shader program, effect<%s>.\n", fname );
             ShaderInfo::LogProgram( program );
-            GL( glDetachShader( program, vs ) );
-            GL( glDetachShader( program, fs ) );
-            GL( glDeleteShader( vs ) );
-            GL( glDeleteShader( fs ) );
+
             GL( glDeleteProgram( program ) );
             return NULL;
         }
@@ -1765,6 +1766,64 @@ Effect* Effect::Simple3d, * Effect::Simple3dDefault;
 Effect* Effect::Skinned3d, * Effect::Skinned3dDefault;
 Effect* Effect::Simple3dShadow, * Effect::Simple3dShadowDefault;
 Effect* Effect::Skinned3dShadow, * Effect::Skinned3dShadowDefault;
+
+#ifndef FO_D3D
+void GraphicLoader::FreeModels()
+{
+    // Animation-only imports also add roots that have no Animation3dXFile.
+    for( auto* frame : loadedModels )
+        Free( frame );
+    loadedModels.clear();
+    for( auto* anim : loadedAnimations )
+        delete static_cast<AnimSet*>( anim );
+    loadedAnimations.clear();
+    for( auto* name : loadedAnimationsFNames )
+        delete[] name;
+    loadedAnimationsFNames.clear();
+    for( auto* name : processedFiles )
+        delete[] name;
+    processedFiles.clear();
+}
+
+void GraphicLoader::FreeEffects()
+{
+    // Mutable effect slots borrow the program and strings from loadedEffects.
+    auto reset = []( Effect*& slot, Effect*& original )
+    {
+        SAFEDEL( slot );
+        original = nullptr;
+    };
+    reset( Effect::Contour, Effect::ContourDefault );
+    reset( Effect::Critter, Effect::CritterDefault );
+    reset( Effect::FlushMap, Effect::FlushMapDefault );
+    reset( Effect::FlushPrimitive, Effect::FlushPrimitiveDefault );
+    reset( Effect::FlushRenderTarget, Effect::FlushRenderTargetDefault );
+    reset( Effect::Font, Effect::FontDefault );
+    reset( Effect::Generic, Effect::GenericDefault );
+    reset( Effect::Iface, Effect::IfaceDefault );
+    reset( Effect::Light, Effect::LightDefault );
+    reset( Effect::Primitive, Effect::PrimitiveDefault );
+    reset( Effect::Rain, Effect::RainDefault );
+    reset( Effect::Roof, Effect::RoofDefault );
+    reset( Effect::Simple3d, Effect::Simple3dDefault );
+    reset( Effect::Simple3dShadow, Effect::Simple3dShadowDefault );
+    reset( Effect::Skinned3d, Effect::Skinned3dDefault );
+    reset( Effect::Skinned3dShadow, Effect::Skinned3dShadowDefault );
+    reset( Effect::Tile, Effect::TileDefault );
+    reset( Effect::FlushRenderTargetMS, Effect::FlushRenderTargetMSDefault );
+
+    if( !loadedEffects.empty() )
+        GL( glUseProgram( 0 ) );
+    for( auto* effect : loadedEffects )
+    {
+        GL( glDeleteProgram( effect->Program ) );
+        delete[] effect->Name;
+        delete[] effect->Defines;
+        delete effect;
+    }
+    loadedEffects.clear();
+}
+#endif
 
 bool GraphicLoader::LoadDefaultEffects( Device_ device )
 {

@@ -90,9 +90,9 @@ class CInputVisualizer {
         lClick = false;
         xAdjust = 30;
         yAdjust = __ScreenHeight - INT_PANEL_SIZE_H - 50;
-        xAdjustMessage = __ScreenWidth - (__ScreenWidth * 0.8);
-        messageWidth = __ScreenWidth * 0.6;
-        messageHeight = __ScreenHeight * 0.5;
+        xAdjustMessage = int(__ScreenWidth - (__ScreenWidth * 0.8));
+        messageWidth = int(__ScreenWidth * 0.6);
+        messageHeight = int(__ScreenHeight * 0.5);
         xAdjustSelectedInfo = 10;
         yAdjustSelectedInfo = OBJ_PANEL_SIZE_H + 10;
         selectedInfoWidth = OBJ_PANEL_SIZE_W;

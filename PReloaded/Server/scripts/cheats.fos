@@ -693,10 +693,9 @@ bool IsAllowed(uint playerId, const string& command)
     default:       // iii
         return GodOfTheRealm(playerId) || IsInArray(commandlist, command);
     }
-    return false;
 }
 
-bool IsInArray(array<string>& arr, string& str)
+bool IsInArray(array<string>& arr, const string& str)
 {
     for(uint i = 0, j = arr.length(); i < j; i++)
         if(arr[i] == str)
@@ -953,7 +952,6 @@ string GenderString(Critter& player, string male, string female, string it)
         return(it);
     }
     ;
-    return(it);
 }
 
 //
@@ -4909,16 +4907,16 @@ void ExecConditionCommand(array<string@>@ command, Critter& player, Critter@ tar
     }
     else
     {
-        Critter@ target = GetCritter(id);
-        if(!valid(target))
+        Critter@ selectedTarget = GetCritter(id);
+        if(!valid(selectedTarget))
         {
             player.Say(SAY_NETMSG, "Invalid player");
         }
         else
         {
             player.Say(SAY_NETMSG, "Conditions of " + command[2] + ":");
-            player.Say(SAY_NETMSG, "" + GetConditionOfCritter(target));
-            player.Say(SAY_NETMSG, "" + GetExtConditionOfCritter(target));
+            player.Say(SAY_NETMSG, "" + GetConditionOfCritter(selectedTarget));
+            player.Say(SAY_NETMSG, "" + GetExtConditionOfCritter(selectedTarget));
         }
     }
 }
@@ -5093,31 +5091,31 @@ void ExecBroadcastCommand(array<string@>@ command, Critter& player)
         if(filters.length() > 0)
         {
             ilog = false;
-            for(uint f = 0; f < filters.length(); f++)
+            for(uint filterIndex = 0; filterIndex < filters.length(); filterIndex++)
             {
                 // easy flags
-                if(filters[f] == "tester")
+                if(filters[filterIndex] == "tester")
                     msg.SetFilter(BROADCAST_FILTER_TESTER);
-                else if(filters[f] == "moder")
+                else if(filters[filterIndex] == "moder")
                     msg.SetFilter(BROADCAST_FILTER_MODER);
-                else if(filters[f] == "admin")
+                else if(filters[filterIndex] == "admin")
                     msg.SetFilter(BROADCAST_FILTER_ADMIN);
-                else if(filters[f] == "auth" || filters[f] == "authenticated")
+                else if(filters[filterIndex] == "auth" || filters[filterIndex] == "authenticated")
                     msg.SetFilter(BROADCAST_FILTER_AUTHENTICATED);
-                else if(filters[f] == "god")
+                else if(filters[filterIndex] == "god")
                     msg.SetFilter(BROADCAST_FILTER_GOD);
-                else if(filters[f] == "mortal")
+                else if(filters[filterIndex] == "mortal")
                     msg.SetFilter(BROADCAST_FILTER_MORTAL);
-                else if(filters[f] == "female")
+                else if(filters[filterIndex] == "female")
                     msg.SetFilter(BROADCAST_FILTER_FEMALE);
-                else if(filters[f] == "male")
+                else if(filters[filterIndex] == "male")
                     msg.SetFilter(BROADCAST_FILTER_MALE);
-                else if(filters[f] == "wm" || filters[f] == "worldmap")
+                else if(filters[filterIndex] == "wm" || filters[filterIndex] == "worldmap")
                     msg.SetFilter(BROADCAST_FILTER_MODER);
                 // things get worse
-                else if(substring(filters[f], 0, 3) == "map")
+                else if(substring(filters[filterIndex], 0, 3) == "map")
                 {
-                    array<string@>@ map = split(filters[f], ":");
+                    array<string@>@ map = split(filters[filterIndex], ":");
                     if(map.length() == 1)                         // map
                     {
                         if(valid(player.GetMap()))
@@ -5161,9 +5159,9 @@ void ExecBroadcastCommand(array<string@>@ command, Critter& player)
                         return;
                     }
                 }
-                else if(substring(filters[f], 0, 3) == "loc")
+                else if(substring(filters[filterIndex], 0, 3) == "loc")
                 {
-                    array<string@>@ loc = split(filters[f], ":");
+                    array<string@>@ loc = split(filters[filterIndex], ":");
                     if(loc.length() == 1)                         // loc
                     {
                         if(valid(player.GetMap()) && valid(player.GetMap().GetLocation()))
@@ -5200,9 +5198,9 @@ void ExecBroadcastCommand(array<string@>@ command, Critter& player)
                         return;
                     }
                 }
-                else if(substring(filters[f], 0, 3) == "lvl")
+                else if(substring(filters[filterIndex], 0, 3) == "lvl")
                 {
-                    array<string@>@ lvl = split(filters[f], ":");
+                    array<string@>@ lvl = split(filters[filterIndex], ":");
                     if(lvl.length() == 1)                         // lvl
                     {
                         player.Say(SAY_NETMSG, "Level not given.");
@@ -5233,9 +5231,9 @@ void ExecBroadcastCommand(array<string@>@ command, Critter& player)
                         return;
                     }
                 }
-                else if(substring(filters[f], 0, 7) == "faction" || substring(filters[f], 0, 4) == "gang")
+                else if(substring(filters[filterIndex], 0, 7) == "faction" || substring(filters[filterIndex], 0, 4) == "gang")
                 {
-                    array<string@>@ faction = split(filters[f], ":");
+                    array<string@>@ faction = split(filters[filterIndex], ":");
                     if(faction.length() == 1)                         // faction/gang
                     {
                         player.Say(SAY_NETMSG, "Faction not given.");
@@ -5988,12 +5986,12 @@ void ExecSafeRegenCommand(array<string@>@ command, Critter@ player)
 
         array<Critter@> crits;
         uint            num = maps[i].GetCritters(0, FIND_ALL | FIND_ONLY_NPC, crits);
-        for(uint i = 0; i < num; i++)
+        for(uint critterIndex = 0; critterIndex < num; critterIndex++)
         {
-            if(!_IsFollower(crits[i]))
+            if(!_IsFollower(crits[critterIndex]))
                 continue;
 
-            TransferToNPCMap(crits[i]);
+            TransferToNPCMap(crits[critterIndex]);
         }
     }
     loc.Reload();
@@ -6002,18 +6000,18 @@ void ExecSafeRegenCommand(array<string@>@ command, Critter@ player)
     {
         array<Critter@> crits;
         uint            num = maps[i].GetCritters(0, FIND_ALL | FIND_ONLY_NPC, crits);
-        for(uint i = 0; i < num; i++)
-            crits[i].ChangeCrType(crits[i].StatBase[ST_BASE_CRTYPE]);
+        for(uint critterIndex = 0; critterIndex < num; critterIndex++)
+            crits[critterIndex].ChangeCrType(crits[critterIndex].StatBase[ST_BASE_CRTYPE]);
 
         for(uint16 x = 0; x < maps[i].GetWidth(); x++)
         {
             for(uint16 y = 0; y < maps[i].GetHeight(); y++)
             {
                 array<Item@> items;
-                uint         num = maps[i].GetItems(x, y, items);
-                if(num > 0)
+                uint         itemCount = maps[i].GetItems(x, y, items);
+                if(itemCount > 0)
                 {
-                    for(uint j = 0; j < num; j++)
+                    for(uint j = 0; j < itemCount; j++)
                     {
                         if(items[j].GetType() == ITEM_TYPE_CONTAINER)                           // TODO: additional checks
                         {
@@ -6807,14 +6805,14 @@ uint GMTrack(uint targetId, string@ message)   // Export
         if(GodOfTheRealm(target.Id) || target.GetAccess() > target.GetAccess())
         {
             target.Say(SAY_NETMSG, "|" + color + " > " + hunter.Name + " was trying to track you when you was offline.");
-            IConfigVar@ var = GetConfigVar(CHEATS_CFG, CFG_TRACKING, "" + target.Id);
-            if(!valid(var))
+            IConfigVar@ trackingVar = GetConfigVar(CHEATS_CFG, CFG_TRACKING, "" + target.Id);
+            if(!valid(trackingVar))
             {
                 target.Say(SAY_NETMSG, "|" + color + " > Error #1 during removing you from list.");
             }
             else
             {
-                array<string> innocent = var.GetValueAsArray(",");
+                array<string> innocent = trackingVar.GetValueAsArray(",");
                 remove_all_from_array(innocent, "" + target.Id);
                 if(Present("" + target.Id, innocent))
                 {
@@ -6824,7 +6822,7 @@ uint GMTrack(uint targetId, string@ message)   // Export
                 {
                     remove_duplicates_from_array(innocent, array<string>);
                     innocent.sortAsc();
-                    var.SetValue(innocent);
+                    trackingVar.SetValue(innocent);
                     SaveConfig(CHEATS_CFG);
                     target.Say(SAY_NETMSG, "|" + color + "> Successfully removed you from list.");
                 }

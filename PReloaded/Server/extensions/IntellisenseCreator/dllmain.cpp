@@ -99,7 +99,7 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 	// forward declarations of global types
 	for(unsigned int i = 0, j = ASEngine->GetObjectTypeCount(); i < j; i++)
 	{
-		asIObjectType* obj = ASEngine->GetObjectTypeByIndex(i);
+		asITypeInfo* obj = ASEngine->GetObjectTypeByIndex(i);
 		bool is_template = obj->GetSubTypeId()>=0;
 		Class* cl=  new Class();
 		cl->BaseName = string(obj->GetName());
@@ -116,10 +116,10 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 	// enums
 	for( unsigned int i = 0, j = ASEngine->GetEnumCount(); i < j; i++ )
 	{
-		int typeId;
-		const char* nameSpace;
-		const char* name = ASEngine->GetEnumByIndex( i, &typeId, &nameSpace );
-		int eLen = ASEngine->GetEnumValueCount( typeId );
+		auto* enumType = ASEngine->GetEnumByIndex( i );
+        const int typeId = enumType->GetTypeId();
+        const char* name = enumType->GetName();
+		int eLen = enumType->GetEnumValueCount();
 		if( !eLen )
 			continue;
 
@@ -134,10 +134,10 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 
 		for( int e=0; e < eLen; e++ )
 		{
-			int value = 0;
-			const char* name = ASEngine->GetEnumValueByIndex( typeId, e, &value );
+			asINT64 value = 0;
+			const char* name = enumType->GetEnumValueByIndex( e, &value );
 			enum_->ValueName.push_back( name );
-			enum_->ValueVal.push_back( value );
+			enum_->ValueVal.push_back( static_cast<int>(value) );
 
 			size_t len = strlen(name);
 			if( enum_->ValueNameMax < len )
@@ -173,7 +173,7 @@ extern "C" __declspec( dllexport ) void DllMainEx(bool compiler)
 	for(int i =0 , j = ASEngine->GetObjectTypeCount(); i < j; i++)
 	{
 		// properties
-		asIObjectType* obj = ASEngine->GetObjectTypeByIndex(i);
+		asITypeInfo* obj = ASEngine->GetObjectTypeByIndex(i);
 		bool is_template = obj->GetSubTypeId() >= 0;
 		string class_name(obj->GetName());
 		Class* cl = Global->Classes[i];

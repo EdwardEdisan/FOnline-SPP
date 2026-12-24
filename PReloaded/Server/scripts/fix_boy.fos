@@ -286,7 +286,6 @@ uint GetItemType(uint pid)
         case ITEM_TYPE_DRUG: return FIX_FILTER_DRUGS;
         default: return FIX_FILTER_MISC;
     };
-    return FIX_FILTER_MISC;
 }
 
 bool FilterItems(Critter& player, uint pid)
@@ -688,7 +687,7 @@ bool ReverseItemCrafted(Critter& cr, Item& item, bool isMassScience)
                 cr.Say(SAY_NETMSG, "Crafting recipe contains weapon or armor!");
             }
         }
-        for (uint j = 0; j < counts[i] * scienceTimes; j++) {
+        for (uint craftIndex = 0; craftIndex < counts[i] * scienceTimes; craftIndex++) {
             if (force || Random(1, 1000) < factor) {
                 Item@ addedItem = cr.AddItem(items[i], 1);
                 if (deteriorate && addedItem.IsDeteriorable()) {

@@ -449,7 +449,7 @@ bool Script::InitThread()
         if( !GlobalCtx[i] )
         {
             WriteLogF( _FUNC_, " - Create global contexts fail.\n" );
-            Engine->Release();
+            Engine->ShutDownAndRelease();
             Engine = NULL;
             return false;
         }
@@ -1081,11 +1081,11 @@ void Script::FinishEngine( asIScriptEngine*& engine )
     if( engine )
     {
         EngineData* edata = (EngineData*)engine->SetUserData( nullptr );
+        engine->ShutDownAndRelease();
         delete edata->PragmaCallback;
         for( auto it = edata->LoadedDlls.begin(), end = edata->LoadedDlls.end(); it != end; ++it )
             DLL_Free( (*it).second.second );
         delete edata;
-        engine->Release();
         engine = nullptr;
     }
 }
@@ -1775,7 +1775,7 @@ public:
         IntVec bad_typeids_class;
         for( int m = 0, n = module->GetObjectTypeCount(); m < n; m++ )
         {
-            asIObjectType* ot = module->GetObjectTypeByIndex( m );
+            asITypeInfo* ot = module->GetObjectTypeByIndex( m );
             for( int i = 0, j = ot->GetPropertyCount(); i < j; i++ )
             {
                 int type = 0;
@@ -1800,7 +1800,7 @@ public:
 
             while( type & asTYPEID_TEMPLATE )
             {
-                asIObjectType* obj = (asIObjectType*)Engine->GetObjectTypeById( type );
+                asITypeInfo* obj = (asITypeInfo*)Engine->GetTypeInfoById( type );
                 if( !obj )
                     break;
                 type = obj->GetSubTypeId();
@@ -2858,7 +2858,7 @@ void Script::CallbackException( asIScriptContext* ctx, void* param [[maybe_unuse
 
 ScriptArray* Script::CreateArray( const char* type )
 {
-    return new ScriptArray( 0, Engine->GetObjectTypeById( Engine->GetTypeIdByDecl( type ) ) );
+    return new ScriptArray( 0, Engine->GetTypeInfoById( Engine->GetTypeIdByDecl( type ) ) );
 }
 
 /************************************************************************/

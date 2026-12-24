@@ -13,7 +13,7 @@ public:
     static ScriptString& Create( const char* str = NULL ) // TODO asIScriptEngine* engine
     {
         static int    typeId = ASEngine->GetTypeIdByDecl( "string" );
-        ScriptString* scriptString = (ScriptString*)ASEngine->CreateScriptObject( ASEngine->GetObjectTypeById( typeId ) );
+        ScriptString* scriptString = (ScriptString*)ASEngine->CreateScriptObject( ASEngine->GetTypeInfoById( typeId ) );
         if( str )
             scriptString->assign( str );
         return *scriptString;

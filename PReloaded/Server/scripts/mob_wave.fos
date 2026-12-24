@@ -264,13 +264,13 @@ void SpawnMobWaveAtCritter(Critter@ cr, array<uint>@ data, array<Item@>@ spots)
         uint distance = GetDistantion(cr.HexX, cr.HexY, spots[iFixed].HexX, spots[iFixed].HexY);
         if(distance > 20)
         {
-            for(uint i = 1, j = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)].length(); i < j; i += 4)
+            for(uint mobIndex = 1, mobDataLength = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)].length(); mobIndex < mobDataLength; mobIndex += 4)
             {
 
-                uint param  = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][i];
-                uint num    = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][i + 1];
-                uint bag    = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][i + 2];
-                uint level  = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][i + 3];
+                uint param  = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][mobIndex];
+                uint num    = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][mobIndex + 1];
+                uint bag    = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][mobIndex + 2];
+                uint level  = MobWaves[MOB_WAVE_TYPE(data)][MOB_WAVE_LEVEL(data)][MOB_WAVE_MOBS(data)][mobIndex + 3];
                 if(level == 0)
                 {
                     level = cr.Param[ST_LEVEL];

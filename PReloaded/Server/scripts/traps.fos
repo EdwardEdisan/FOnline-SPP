@@ -369,21 +369,21 @@ uint e_Clamp(array<uint>@ values) {
                 cr.Say(SAY_NORM, "GM Debug: Knockdown by Trap.");
             }
             cr.ToKnockout(KNOCKOUT_ANIM2_DEFAULT(false), 0, cr.HexX, cr.HexY);
-            targetAp -= quick ? 1 : (3 * intellectFactor);
+            targetAp = int(targetAp - (quick ? 1 : (3 * intellectFactor)));
             cr.StatBase[ST_CURRENT_AP] = targetAp * 100;
         } else if (damage < cr.Stat[ST_MAX_LIFE] * 9 / 10) {
             if (cr.IsPlayer() && cr.GetAccess() >= ACCESS_TESTER) {
                 cr.Say(SAY_NORM, "GM Debug: Lost Turn by Trap.");
             }
             cr.ToKnockout(KNOCKOUT_ANIM2_DEFAULT(false), 0, cr.HexX, cr.HexY);
-            targetAp = quick ? (-maxAp / 3) : (-maxAp * intellectFactor);
+            targetAp = int(quick ? (-maxAp / 3) : (-maxAp * intellectFactor));
             cr.StatBase[ST_CURRENT_AP] = targetAp * 100;
         } else {
             if (cr.IsPlayer() && cr.GetAccess() >= ACCESS_TESTER) {
                 cr.Say(SAY_NORM, "GM Debug: Knockout by Trap.");
             }
             cr.ToKnockout(KNOCKOUT_ANIM2_DEFAULT(false), 0, cr.HexX, cr.HexY);
-            targetAp = quick ? -Random(maxAp, 3 * maxAp) / 3 : -Random(maxAp, 3 * maxAp) * intellectFactor;
+            targetAp = int(quick ? -Random(maxAp, 3 * maxAp) / 3 : -Random(maxAp, 3 * maxAp) * intellectFactor);
             if (cr.IsPlayer() && cr.GetAccess() >= ACCESS_TESTER) {
                 cr.Say(SAY_NORM, "GM Debug: Knockout by Trap - Target AP = " + targetAp);
             }

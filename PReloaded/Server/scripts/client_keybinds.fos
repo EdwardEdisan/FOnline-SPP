@@ -141,17 +141,17 @@ bool InitGMBinds()
             array<int> modifiers;
             string     mainkey;
 
-            uint       l = 0;
+            uint       lineIndex = 0;
             for(uint j = 0; j < param.length(); j++)
             {
                 if(substring(param[j], 0, 3) == "DIK")
-                    l++;
+                    lineIndex++;
             }
-            if(l > 1)
+            if(lineIndex > 1)
             {
-                for(uint j = 0; j < l; j++)
+                for(uint j = 0; j < lineIndex; j++)
                 {
-                    if(j == (l - 1))
+                    if(j == (lineIndex - 1))
                         mainkey = param[j];
                     else
                     {
@@ -164,7 +164,7 @@ bool InitGMBinds()
             else
                 mainkey = param[0];
 
-            for(uint k = l; k < param.length(); k++)
+            for(uint k = lineIndex; k < param.length(); k++)
             {
                 if(k == param.length() - 1)
                     command += substring(param[k], 0, param[k].length() - 1);   // don't add \n
@@ -198,30 +198,30 @@ bool InitUseBinds()
         bool          parsepids = false;
         array<uint16> pids;
         int           key = 0;
-        for(uint i = 0, j = splitted.length(); i < j; i++)
+        for(uint bindingIndex = 0, j = splitted.length(); bindingIndex < j; bindingIndex++)
         {
             if(!parsepids)
             {
-                if(splitted[i] == "Ctrl")
+                if(splitted[bindingIndex] == "Ctrl")
                     ctrl = true;
-                else if(splitted[i] == "Shift")
+                else if(splitted[bindingIndex] == "Shift")
                     shift = true;
-                else if(splitted[i] == "Alt")
+                else if(splitted[bindingIndex] == "Alt")
                     alt = true;
-                else if(splitted[i] == "|")
+                else if(splitted[bindingIndex] == "|")
                 {
-                    if(i == 0)
+                    if(bindingIndex == 0)
                         return false;
-                    if(!KeyMapRaw.exists(splitted[i - 1]))
+                    if(!KeyMapRaw.exists(splitted[bindingIndex - 1]))
                         return false;
-                    KeyMapRaw.get(splitted[i - 1], key);
+                    KeyMapRaw.get(splitted[bindingIndex - 1], key);
                     parsepids = true;
                 }
             }
             else
             {
                 int pid;
-                StrToInt(splitted[i], pid);
+                StrToInt(splitted[bindingIndex], pid);
                 pids.insertLast(uint16(pid));
             }
         }

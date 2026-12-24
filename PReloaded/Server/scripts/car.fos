@@ -137,21 +137,21 @@ bool UseItemOnCar(Critter& cr, Item& car, Item& item)   // Export
             if(car.Val2 > car.Val1)
                 car.Val2 = car.Val1;
 
-            uint16 pid = item.Proto.ProtoId;
+            uint16 itemPid = item.Proto.ProtoId;
 
-            if(pid == PID_WATERBAG || pid == PID_BOTTLE_FULL)
+            if(itemPid == PID_WATERBAG || itemPid == PID_BOTTLE_FULL)
             {
                 uint16 newpid = 0;
-                if(pid == PID_WATERBAG)
+                if(itemPid == PID_WATERBAG)
                     newpid = PID_WATERBAG_EMPTY;
-                else if(pid == PID_BOTTLE_FULL)
+                else if(itemPid == PID_BOTTLE_FULL)
                     newpid = PID_BOTTLE_EMPTY;
                 // else
 
-                int max = CLAMP(int(_CritCountItem(cr, pid)), 0, car.Val1  - car.Val2);
+                int max = CLAMP(int(_CritCountItem(cr, itemPid)), 0, car.Val1  - car.Val2);
                 if(max > 0)
                 {
-                    _CritDeleteItem(cr, pid, max);
+                    _CritDeleteItem(cr, itemPid, max);
                     _CritAddItem(cr, newpid, max);
                     car.Val2 += max;
                     DSay(cr, "added " + max + " water");
@@ -166,18 +166,18 @@ bool UseItemOnCar(Critter& cr, Item& car, Item& item)   // Export
 
                 return(true);
             }
-            else if(pid == PID_WATERBAG_EMPTY || pid == PID_BOTTLE_EMPTY)
+            else if(itemPid == PID_WATERBAG_EMPTY || itemPid == PID_BOTTLE_EMPTY)
             {
                 uint16 newpid = 0;
-                if(pid == PID_WATERBAG_EMPTY)
+                if(itemPid == PID_WATERBAG_EMPTY)
                     newpid = PID_WATERBAG;
-                else if(pid == PID_BOTTLE_EMPTY)
+                else if(itemPid == PID_BOTTLE_EMPTY)
                     newpid = PID_BOTTLE_FULL;
 
-                int max = CLAMP(car.Val2, 0, int(_CritCountItem(cr, pid)));
+                int max = CLAMP(car.Val2, 0, int(_CritCountItem(cr, itemPid)));
                 if(max > 0)
                 {
-                    _CritDeleteItem(cr, pid, max);
+                    _CritDeleteItem(cr, itemPid, max);
                     _CritAddItem(cr, newpid, max);
                     car.Val2 -= max;
                     DSay(cr, "removed " + max + " water");
@@ -270,7 +270,6 @@ int GetFumbleThreshold(Item& car)
     default:
         return 75;
     }
-    return 75;
 }
 
 void RemoveTool(Item& tool)

@@ -1,6 +1,6 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2012 Andreas Jonsson
+   Copyright (c) 2003-2016 Andreas Jonsson
 
    This software is provided 'as-is', without any express or implied
    warranty. In no event will the authors be held liable for any
@@ -41,11 +41,16 @@
 
 #ifndef AS_MAX_PORTABILITY
 #ifdef AS_PPC_64
+#if AS_PTR_SIZE == 2
+// TODO: Add support for PPC 64bit platforms with 64bit pointers, for example Linux PPC64 (big endian) and PPC64 (little endian)
+#error This code has not been prepared for PPC with 64bit pointers. Most likely the ABI is different
+#else
 
 #include "as_callfunc.h"
 #include "as_scriptengine.h"
 #include "as_texts.h"
 #include "as_tokendef.h"
+#include "as_context.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -57,8 +62,8 @@
 
 BEGIN_AS_NAMESPACE
 
-// This part was written and tested by Jeff Slutter 
-// from Reactor Zero, Abril, 2007, for PlayStation 3, which 
+// This part was written and tested by Jeff Slutter
+// from Reactor Zero, Abril, 2007, for PlayStation 3, which
 // is a PowerPC 64bit based architecture. Even though it is
 // 64bit it seems the pointer size is still 32bit.
 
@@ -130,7 +135,7 @@ asm(""
 	"sub %r0,%r0,%r0\n"      // zero out r0
 	"mr  %r23,%r0\n"         // zero out r23, which holds the number of used GPR registers
 	"mr  %r22,%r0\n"         // zero our r22, which holds the number of used float registers
-	
+
 	// load the global ppcArgsType which holds the types of arguments for each argument
 	"lis %r25, ppcArgsType@ha\n"       // load the upper 16 bits of the address to r25
 	"addi %r25, %r25, ppcArgsType@l\n" // load the lower 16 bits of the address to r25
@@ -506,7 +511,7 @@ static asQWORD CallThisCallFunction(const void *obj, const asDWORD* pArgs, const
 }
 
 // This function is identical to CallCDeclFunction, with the only difference that
-// the value in the last parameter is the object 
+// the value in the last parameter is the object
 // NOTE: on PPC the order for the args is reversed
 static asQWORD CallThisCallFunction_objLast(const void *obj, const asDWORD* pArgs, const asBYTE *pArgsType, int argSize, asDWORD func, void *retInMemory)
 {
@@ -546,8 +551,10 @@ inline bool IsVariableArgument( asCDataType type )
 	return (type.GetTokenType() == ttQuestion) ? true : false;
 }
 
-asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, void *obj, asDWORD *args, void *retPointer, asQWORD &/*retQW2*/)
+asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, void *obj, asDWORD *args, void *retPointer, asQWORD &/*retQW2*/, void */*secondObject*/)
 {
+	// TODO: PPC 64 does not yet support THISCALL_OBJFIRST/LAST
+
 	// use a working array of types, we'll configure the final one in stackArgs
 	asBYTE argsType[AS_PPC_MAX_ARGS + 1 + 1 + 1];
 	memset( argsType, 0, sizeof(argsType));
@@ -662,10 +669,11 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 
 		for( asUINT n = 0; n < descr->parameterTypes.GetLength(); n++ )
 		{
-			if( descr->parameterTypes[n].IsObject() && !descr->parameterTypes[n].IsObjectHandle() && !descr->parameterTypes[n].IsReference() )
+			if( descr->parameterTypes[n].IsObject() && !descr->parameterTypes[n].IsObjectHandle() && !descr->parameterTypes[n].IsReference() &&
+				!(descr->parameterTypes[n].GetTypeInfo()->flags & asOBJ_APP_ARRAY) )
 			{
 #ifdef COMPLEX_OBJS_PASSED_BY_REF
-				if( descr->parameterTypes[n].GetObjectType()->flags & COMPLEX_MASK )
+				if( descr->parameterTypes[n].GetTypeInfo()->flags & COMPLEX_MASK )
 				{
 					paramBuffer[dpos++] = args[spos++];
 					++paramSize;
@@ -708,7 +716,7 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 		// Keep a free location at the beginning
 		args = &paramBuffer[1];
 	}
-	
+
 	// one last verification to make sure things are how we expect
 	switch( callConv )
 	{
@@ -759,6 +767,6 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 
 END_AS_NAMESPACE
 
+#endif // AS_PTR_SIZE == 2
 #endif // AS_PPC_64
 #endif // AS_MAX_PORTABILITY
-

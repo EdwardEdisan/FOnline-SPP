@@ -23,7 +23,7 @@ import uint8 GetCurrentAim() from "client_keybinds";
 import bool GUI_IsKeyPressed(uint8 key) from "client_gui";
 import int GUI_GetActiveMainScreen() from "client_gui";
 import int GUI_GetActiveScreen() from "client_gui";
-import int toHitUncapped(CritterCl& chosen, CritterCl& target, ProtoItem& weapon, uint8 weaponMode) from "client_combat";
+import int toHitUncapped(CritterCl& chosen, CritterCl& target, const ProtoItem& weapon, uint8 weaponMode) from "client_combat";
 
 class CursorExt {
     uint drawLayer;

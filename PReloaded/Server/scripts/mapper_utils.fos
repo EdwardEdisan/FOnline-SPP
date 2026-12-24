@@ -122,7 +122,7 @@ bool StrToIntFromHexadecimalFormat(string& str, uint& value) {
     return true;
 }
 
-int getValue(string& letter) {
+int getValue(const string& letter) {
     if (letter[0] == "0") return 0;
     if (letter[0] == "1") return 1;
     if (letter[0] == "2") return 2;

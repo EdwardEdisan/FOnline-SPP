@@ -127,8 +127,8 @@ void removeitems(Critter& cr, int p0, int p1, int p2)
     {
         array<Item@> items;
         uint         num = crits[i].GetItems(-1, items);
-        for(uint i = 0; i < num; i++)
-            DeleteItem(items[i]);
+        for(uint itemIndex = 0; itemIndex < num; itemIndex++)
+            DeleteItem(items[itemIndex]);
     }
 }
 

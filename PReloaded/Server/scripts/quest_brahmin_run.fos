@@ -129,7 +129,7 @@ void r_InitiateRun(Critter& player, Critter@ npc, int destinationInd, int factio
         return;
     int xCoordLen = loc.WorldX - playerLoc.WorldX;
     int yCoordLen = loc.WorldY - playerLoc.WorldY;
-    int pathLength = sqrt(xCoordLen * xCoordLen + yCoordLen * yCoordLen);
+    int pathLength = int(sqrt(xCoordLen * xCoordLen + yCoordLen * yCoordLen));
 
     SetLvar(player, LVAR_q_ncr_brahm_run_length, pathLength);
 

@@ -25,14 +25,14 @@ struct SArrayCache
 // through 1999 for this purpose, so we should be fine.
 const asPWORD ARRAY_CACHE = 1000;
 
-static void CleanupObjectTypeArrayCache( asIObjectType* type )
+static void CleanupObjectTypeArrayCache( asITypeInfo* type )
 {
     SArrayCache* cache = reinterpret_cast<SArrayCache*>(type->GetUserData( ARRAY_CACHE ) );
     if( cache )
         delete cache;
 }
 
-static ScriptArray* ScriptArrayFactory2( asIObjectType* ot, asUINT length )
+static ScriptArray* ScriptArrayFactory2( asITypeInfo* ot, asUINT length )
 {
     ScriptArray* a = new ScriptArray( length, ot );
 
@@ -48,7 +48,43 @@ static ScriptArray* ScriptArrayFactory2( asIObjectType* ot, asUINT length )
     return a;
 }
 
-static ScriptArray* ScriptArrayFactoryDefVal( asIObjectType* ot, asUINT length, void* defVal )
+ScriptArray* ScriptArray::CreateList( asITypeInfo* type, void* list )
+{
+    const asUINT count = *static_cast<asUINT*>( list );
+    auto* src = static_cast<asBYTE*>( list ) + sizeof(asUINT);
+    ScriptArray* result = ScriptArrayFactory2( type, 0 );
+    if( !result || !count )
+        return result;
+    const int subtype = type->GetSubTypeId();
+    const bool object = (subtype & asTYPEID_MASK_OBJECT) != 0;
+    const bool transfer = object && ((subtype & asTYPEID_OBJHANDLE) || (type->GetSubType()->GetFlags() & asOBJ_REF));
+    // Reference values are already constructed in the VM list buffer.
+    if( transfer )
+        result->subTypeId |= asTYPEID_OBJHANDLE;
+    result->Resize( count );
+    result->subTypeId = subtype;
+    if( result->GetSize() != count )
+    {
+        result->Release();
+        return nullptr;
+    }
+    if( transfer || !object )
+    {
+        const size_t bytes = size_t( count ) * result->elementSize;
+        memcpy( result->buffer->data, src, bytes );
+        if( transfer )
+            memset( src, 0, bytes );
+    }
+    else
+    {
+        const size_t stride = type->GetSubType()->GetSize();
+        for( asUINT i = 0; i < count; ++i )
+            result->SetValue( i, src + i * stride );
+    }
+    return result;
+}
+
+static ScriptArray* ScriptArrayFactoryDefVal( asITypeInfo* ot, asUINT length, void* defVal )
 {
     ScriptArray* a = new ScriptArray( length, defVal, ot );
 
@@ -64,7 +100,7 @@ static ScriptArray* ScriptArrayFactoryDefVal( asIObjectType* ot, asUINT length, 
     return a;
 }
 
-static ScriptArray* ScriptArrayFactory( asIObjectType* ot )
+static ScriptArray* ScriptArrayFactory( asITypeInfo* ot )
 {
     return ScriptArrayFactory2( ot, 0 );
 }
@@ -74,7 +110,7 @@ static ScriptArray* ScriptArrayFactory( asIObjectType* ot )
 // subtype at compile time, instead of at runtime. The output argument dontGarbageCollect
 // allow the callback to tell the engine if the template instance type shouldn't be garbage collected,
 // i.e. no asOBJ_GC flag.
-static bool ScriptArrayTemplateCallback( asIObjectType* ot, bool& dontGarbageCollect )
+static bool ScriptArrayTemplateCallback( asITypeInfo* ot, bool& dontGarbageCollect )
 {
     // Make sure the subtype can be instanciated with a default factory/constructor,
     // otherwise we won't be able to instanciate the elements.
@@ -83,7 +119,7 @@ static bool ScriptArrayTemplateCallback( asIObjectType* ot, bool& dontGarbageCol
         return false;
     if( (typeId & asTYPEID_MASK_OBJECT) && !(typeId & asTYPEID_OBJHANDLE) )
     {
-        asIObjectType* subtype = ot->GetEngine()->GetObjectTypeById( typeId );
+        asITypeInfo* subtype = ot->GetEngine()->GetTypeInfoById( typeId );
         asDWORD        flags = subtype->GetFlags();
         if( (flags & asOBJ_VALUE) && !(flags & asOBJ_POD) )
         {
@@ -173,7 +209,7 @@ static void RegisterScriptArray_Native( asIScriptEngine* engine )
     int r;
 
     // Register the object type user data clean up
-    engine->SetObjectTypeUserDataCleanupCallback( CleanupObjectTypeArrayCache, ARRAY_CACHE );
+    engine->SetTypeInfoUserDataCleanupCallback( CleanupObjectTypeArrayCache, ARRAY_CACHE );
 
     // Register the array type as a template
     r = engine->RegisterObjectType( "array<class T>", 0, asOBJ_REF | asOBJ_GC | asOBJ_TEMPLATE );
@@ -184,15 +220,15 @@ static void RegisterScriptArray_Native( asIScriptEngine* engine )
     assert( r >= 0 );
 
     // Templates receive the object type as the first parameter. To the script writer this is hidden
-    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in)", asFUNCTIONPR( ScriptArrayFactory, (asIObjectType*), ScriptArray* ), asCALL_CDECL );
+    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in)", asFUNCTIONPR( ScriptArrayFactory, (asITypeInfo*), ScriptArray* ), asCALL_CDECL );
     assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in, uint)", asFUNCTIONPR( ScriptArrayFactory2, (asIObjectType*, asUINT), ScriptArray* ), asCALL_CDECL );
+    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in, uint)", asFUNCTIONPR( ScriptArrayFactory2, (asITypeInfo*, asUINT), ScriptArray* ), asCALL_CDECL );
     assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in, uint, const T &in)", asFUNCTIONPR( ScriptArrayFactoryDefVal, (asIObjectType*, asUINT, void*), ScriptArray* ), asCALL_CDECL );
+    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in, uint, const T &in)", asFUNCTIONPR( ScriptArrayFactoryDefVal, (asITypeInfo*, asUINT, void*), ScriptArray* ), asCALL_CDECL );
     assert( r >= 0 );
 
     // Register the factory that will be used for initialization lists
-    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_LIST_FACTORY, "array<T>@ f(int&in, uint)", asFUNCTIONPR( ScriptArrayFactory2, (asIObjectType*, asUINT), ScriptArray* ), asCALL_CDECL );
+    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_LIST_FACTORY, "array<T>@ f(int&in, int&in) {repeat T}", asFUNCTION( ScriptArray::CreateList ), asCALL_CDECL );
     assert( r >= 0 );
 
     // The memory management methods
@@ -317,7 +353,7 @@ void ScriptArray::Assign( const ScriptArray& other )
     }
 }
 
-ScriptArray::ScriptArray( asUINT length, asIObjectType* ot )
+ScriptArray::ScriptArray( asUINT length, asITypeInfo* ot )
 {
     refCount = 1;
     gcFlag = false;
@@ -368,7 +404,7 @@ ScriptArray::ScriptArray( const ScriptArray& other )
     *this = other;
 }
 
-ScriptArray::ScriptArray( asUINT length, void* defVal, asIObjectType* ot )
+ScriptArray::ScriptArray( asUINT length, void* defVal, asITypeInfo* ot )
 {
     refCount = 1;
     gcFlag = false;
@@ -642,7 +678,7 @@ bool ScriptArray::CheckMaxSize( asUINT numElements )
     return true;
 }
 
-asIObjectType* ScriptArray::GetArrayObjectType() const
+asITypeInfo* ScriptArray::GetArrayObjectType() const
 {
     return objType;
 }
@@ -798,7 +834,7 @@ void ScriptArray::Construct( ArrayBuffer* buf, asUINT start, asUINT end )
         void**           d = (void**)(buf->data + start * sizeof(void*) );
 
         asIScriptEngine* engine = objType->GetEngine();
-        asIObjectType*   subType = objType->GetSubType();
+        asITypeInfo*   subType = objType->GetSubType();
 
         for( ; d < max; d++ )
             *d = (void*)engine->CreateScriptObject( subType );
@@ -1089,7 +1125,7 @@ int ScriptArray::Find( asUINT index, void* value ) const
         if( !cache || (cache->cmpFunc == 0 && cache->eqFunc == 0) )
         {
             asIScriptContext* ctx = asGetActiveContext();
-            asIObjectType* subType = objType->GetEngine()->GetObjectTypeById( subTypeId );
+            asITypeInfo* subType = objType->GetEngine()->GetTypeInfoById( subTypeId );
 
             // Throw an exception
             if( ctx )
@@ -1237,7 +1273,7 @@ void ScriptArray::Sort( asUINT index, asUINT count, bool asc )
         if( !cache || cache->cmpFunc == 0 )
         {
             asIScriptContext* ctx = asGetActiveContext();
-            asIObjectType* subType = objType->GetEngine()->GetObjectTypeById( subTypeId );
+            asITypeInfo* subType = objType->GetEngine()->GetTypeInfoById( subTypeId );
 
             // Throw an exception
             if( ctx )
@@ -1378,7 +1414,7 @@ void ScriptArray::CopyBuffer( ArrayBuffer* dst, ArrayBuffer* src )
                 void** d = (void**)dst->data;
                 void** s = (void**)src->data;
 
-                asIObjectType* subType = objType->GetSubType();
+                asITypeInfo* subType = objType->GetSubType();
                 for( ; d < max; d++, s++ )
                     engine->AssignScriptObject( *d, *s, subType );
             }
@@ -1430,7 +1466,7 @@ void ScriptArray::Precache()
     // If the sub type is a handle to const, then the methods must be const too
     bool mustBeConst = (subTypeId & asTYPEID_HANDLETOCONST) ? true : false;
 
-    asIObjectType* subType = objType->GetEngine()->GetObjectTypeById( subTypeId );
+    asITypeInfo* subType = objType->GetEngine()->GetTypeInfoById( subTypeId );
     if( subType )
     {
         for( asUINT i = 0; i < subType->GetMethodCount(); i++ )
@@ -1457,7 +1493,8 @@ void ScriptArray::Precache()
                     continue;
 
                 // The parameter must either be a reference to the subtype or a handle to the subtype
-                int paramTypeId = func->GetParamTypeId( 0, &flags );
+                int paramTypeId = 0;
+                func->GetParam( 0, &paramTypeId, &flags );
 
                 if( (paramTypeId & ~(asTYPEID_OBJHANDLE | asTYPEID_HANDLETOCONST) ) != (subTypeId &  ~(asTYPEID_OBJHANDLE | asTYPEID_HANDLETOCONST) ) )
                     continue;
@@ -1574,14 +1611,20 @@ bool ScriptArray::GetFlag()
 
 static void ScriptArrayFactory_Generic( asIScriptGeneric* gen )
 {
-    asIObjectType* ot = *(asIObjectType**)gen->GetAddressOfArg( 0 );
+    asITypeInfo* ot = *(asITypeInfo**)gen->GetAddressOfArg( 0 );
 
     *(ScriptArray**)gen->GetAddressOfReturnLocation() = ScriptArrayFactory( ot );
 }
 
+static void ScriptArrayListFactory_Generic( asIScriptGeneric* gen )
+{
+    auto* type = *static_cast<asITypeInfo**>( gen->GetAddressOfArg( 0 ) );
+    *static_cast<ScriptArray**>( gen->GetAddressOfReturnLocation() ) = ScriptArray::CreateList( type, gen->GetArgAddress( 1 ) );
+}
+
 static void ScriptArrayFactory2_Generic( asIScriptGeneric* gen )
 {
-    asIObjectType* ot = *(asIObjectType**)gen->GetAddressOfArg( 0 );
+    asITypeInfo* ot = *(asITypeInfo**)gen->GetAddressOfArg( 0 );
     asUINT length = gen->GetArgDWord( 1 );
 
     *(ScriptArray**)gen->GetAddressOfReturnLocation() = ScriptArrayFactory2( ot, length );
@@ -1589,7 +1632,7 @@ static void ScriptArrayFactory2_Generic( asIScriptGeneric* gen )
 
 static void ScriptArrayFactoryDefVal_Generic( asIScriptGeneric* gen )
 {
-    asIObjectType* ot = *(asIObjectType**)gen->GetAddressOfArg( 0 );
+    asITypeInfo* ot = *(asITypeInfo**)gen->GetAddressOfArg( 0 );
     asUINT length = gen->GetArgDWord( 1 );
     void* defVal = gen->GetArgAddress( 2 );
 
@@ -1598,7 +1641,7 @@ static void ScriptArrayFactoryDefVal_Generic( asIScriptGeneric* gen )
 
 static void ScriptArrayTemplateCallback_Generic( asIScriptGeneric* gen )
 {
-    asIObjectType* ot = *(asIObjectType**)gen->GetAddressOfArg( 0 );
+    asITypeInfo* ot = *(asITypeInfo**)gen->GetAddressOfArg( 0 );
     bool* dontGarbageCollect = *(bool**)gen->GetAddressOfArg( 1 );
     *(bool*)gen->GetAddressOfReturnLocation() = ScriptArrayTemplateCallback( ot, *dontGarbageCollect );
 }
@@ -1779,7 +1822,7 @@ static void RegisterScriptArray_Generic( asIScriptEngine* engine )
 {
     int r;
 
-    engine->SetObjectTypeUserDataCleanupCallback( CleanupObjectTypeArrayCache, ARRAY_CACHE );
+    engine->SetTypeInfoUserDataCleanupCallback( CleanupObjectTypeArrayCache, ARRAY_CACHE );
 
     r = engine->RegisterObjectType( "array<class T>", 0, asOBJ_REF | asOBJ_GC | asOBJ_TEMPLATE );
     assert( r >= 0 );
@@ -1792,7 +1835,7 @@ static void RegisterScriptArray_Generic( asIScriptEngine* engine )
     assert( r >= 0 );
     r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_FACTORY, "array<T>@ f(int&in, uint, const T &in)", asFUNCTION( ScriptArrayFactoryDefVal_Generic ), asCALL_GENERIC );
     assert( r >= 0 );
-    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_LIST_FACTORY, "array<T>@ f(int&in, uint)", asFUNCTION( ScriptArrayFactory2_Generic ), asCALL_GENERIC );
+    r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_LIST_FACTORY, "array<T>@ f(int&in, int&in) {repeat T}", asFUNCTION( ScriptArrayListFactory_Generic ), asCALL_GENERIC );
     assert( r >= 0 );
     r = engine->RegisterObjectBehaviour( "array<T>", asBEHAVE_ADDREF, "void f()", asFUNCTION( ScriptArrayAddRef_Generic ), asCALL_GENERIC );
     assert( r >= 0 );

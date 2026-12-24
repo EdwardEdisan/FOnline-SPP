@@ -424,11 +424,31 @@ static void SetStringAt( int i, ScriptString& value, ScriptString& str )
 // AngelScript functions
 // -----------------------
 
-// This is the string factory that creates new strings for the script based on string literals
-static ScriptString* StringFactory( asUINT length, const char* s )
+// The VM holds one reference per literal until its module is released.
+class ScriptStringFactory final : public asIStringFactory
 {
-    return new ScriptString( s, length );
-}
+public:
+    const void* GetStringConstant( const char* data, asUINT length ) override
+    {
+        return new ScriptString( data, length );
+    }
+
+    int ReleaseStringConstant( const void* value ) override
+    {
+        static_cast<const ScriptString*>( value )->Release();
+        return asSUCCESS;
+    }
+
+    int GetRawStringData( const void* value, char* data, asUINT* length ) const override
+    {
+        const auto& str = *static_cast<const ScriptString*>( value );
+        if( length )
+            *length = static_cast<asUINT>( str.length() );
+        if( data )
+            memcpy( data, str.c_str(), str.length() );
+        return asSUCCESS;
+    }
+};
 
 // This is the default string factory, that is responsible for creating empty string objects, e.g. when a variable is declared
 static ScriptString* StringDefaultFactory()
@@ -471,7 +491,8 @@ void RegisterScriptString( asIScriptEngine* engine )
     // Register the factory to return a handle to a new string
     // Note: We must register the string factory after the basic behaviours,
     // otherwise the library will not allow the use of object handles for this type
-    r = engine->RegisterStringFactory( "string@", asFUNCTION( StringFactory ), asCALL_CDECL );
+    static ScriptStringFactory factory;
+    r = engine->RegisterStringFactory( "string", &factory );
     assert( r >= 0 );
 
     r = engine->RegisterObjectMethod( "string", "bool opEquals(const string &in) const", asFUNCTION( StringEquals ), asCALL_CDECL_OBJFIRST );
@@ -642,7 +663,7 @@ ScriptArray* StringSplit( ScriptString* str, ScriptString* delim )
 
     // TODO: This should only be done once
     // TODO: This assumes that ScriptArray was already registered
-    asIObjectType* arrayType = engine->GetObjectTypeById( engine->GetTypeIdByDecl( "array<string@>" ) );
+    asITypeInfo* arrayType = engine->GetTypeInfoById( engine->GetTypeIdByDecl( "array<string@>" ) );
 
     // Create the array object
     ScriptArray* array = new ScriptArray( 0, arrayType );
@@ -689,7 +710,7 @@ ScriptArray* StringSplitEx( ScriptString* str, ScriptString* delim )
 
     // TODO: This should only be done once
     // TODO: This assumes that ScriptArray was already registered
-    asIObjectType* arrayType = engine->GetObjectTypeById( engine->GetTypeIdByDecl( "array<string@>" ) );
+    asITypeInfo* arrayType = engine->GetTypeInfoById( engine->GetTypeIdByDecl( "array<string@>" ) );
 
     // Create the array object
     ScriptArray* array = new ScriptArray( 0, arrayType );

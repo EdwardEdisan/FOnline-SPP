@@ -233,7 +233,7 @@ class CCarTracker {
                             " " + (cars[i].Deterioration * 100 / cars[i].MaxDeterioration) + "%";
                         headerColor = cars[i].OwnerId == chosen.Id ? COLOR_CONTOUR_GREEN : COLOR_CONTOUR_YELLOW;
                         int w = 0, h = 0, l = 0;
-                        carY -= carYAdjust / __SpritesZoom;
+                        carY = int(carY - carYAdjust / __SpritesZoom);
 
                         if (ownerName.length() > 0) {
                             GetTextInfo(ownerName, 0, 0, FONT_TYPE_DEFAULT, FONT_FLAG_BORDERED, w, h, l);
@@ -254,7 +254,7 @@ class CCarTracker {
                             " " + (cars[i].Deterioration * 100 / cars[i].MaxDeterioration) + "%";
                         headerColor = cars[i].OwnerId == chosen.Id ? COLOR_CONTOUR_GREEN : COLOR_CONTOUR_YELLOW;
                         int w = 0, h = 0, l = 0;
-                        carY -= carYAdjust / __SpritesZoom;
+                        carY = int(carY - carYAdjust / __SpritesZoom);
 
                         GetTextInfo(ownerName, 0, 0, FONT_TYPE_DEFAULT, FONT_FLAG_BORDERED, w, h, l);
                         carXAdjust = carX - w / 2;
@@ -355,45 +355,45 @@ string getCarTypeName(uint protoId) {
 
 void AdjustCArTrackerTextCoords(uint protoId, int& x, int& y) {
     if (protoId == PID_HUMMER) {
-        x += 40 / __SpritesZoom;
-        y -= 20 / __SpritesZoom;
+        x = int(x + 40 / __SpritesZoom);
+        y = int(y - 20 / __SpritesZoom);
     } else if (protoId == PID_BUGGY) {
-        x -= 2 / __SpritesZoom;
-        y -= 0 / __SpritesZoom;
+        x = int(x - 2 / __SpritesZoom);
+
     } else if (protoId == PID_SCOUT) {
-        y -= 6 / __SpritesZoom;
+        y = int(y - 6 / __SpritesZoom);
     } else if (protoId == PID_VERTIBIRD) {
     } else if (protoId == PID_HIGHWAYMAN) {
-        x -= 24 / __SpritesZoom;
-        y += 0 / __SpritesZoom;
+        x = int(x - 24 / __SpritesZoom);
+
     } else if (protoId == PID_RUSTY_HIGHWAYMAN) {
     } else if (protoId == PID_CARAVAN_WHITE) {
-        x -= 0 / __SpritesZoom;
-        y -= 12 / __SpritesZoom;
+
+        y = int(y - 12 / __SpritesZoom);
     } else if (protoId == PID_CARAVAN_ORANGE) {
-        x -= 0 / __SpritesZoom;
-        y -= 12 / __SpritesZoom;
+
+        y = int(y - 12 / __SpritesZoom);
     } else if (protoId == PID_COCKROACH) {
-        x += 23 / __SpritesZoom;
-        y += 7 / __SpritesZoom;
+        x = int(x + 23 / __SpritesZoom);
+        y = int(y + 7 / __SpritesZoom);
     } else if (protoId == PID_WRECKED_CAR) {
     } else if (protoId == PID_BOAT) {
     } else if (protoId == PID_CORVEGA) {
-        x += 0 / __SpritesZoom;
-        y += 7 / __SpritesZoom;
+
+        y = int(y + 7 / __SpritesZoom);
     } else if (protoId == PID_TARDIS) {
     } else if (protoId == PID_POLICE_CAR) {
-        x -= 15 / __SpritesZoom;
-        y += 6 / __SpritesZoom;
+        x = int(x - 15 / __SpritesZoom);
+        y = int(y + 6 / __SpritesZoom);
     } else if (protoId == PID_MOTORCYCLE) {
-        x -= 4 / __SpritesZoom;
-        y += 4 / __SpritesZoom;
+        x = int(x - 4 / __SpritesZoom);
+        y = int(y + 4 / __SpritesZoom);
     } else if (protoId == PID_FIRETRUCK) {
-        x -= 23 / __SpritesZoom;
-        y -= 43 / __SpritesZoom;
+        x = int(x - 23 / __SpritesZoom);
+        y = int(y - 43 / __SpritesZoom);
     } else if (protoId == PID_TRUCK) {
-        x -= 0 / __SpritesZoom;
-        y -= 60 / __SpritesZoom;
+
+        y = int(y - 60 / __SpritesZoom);
     } else if (protoId == PID_BARGE) {
     }
 }

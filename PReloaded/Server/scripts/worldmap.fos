@@ -748,10 +748,10 @@ class CZone : IZone
             uint groupidx = Groups[available[i]];
             if(i == already)
                 continue;
-            int  roll = Random(1, 2*sum); // mnozenie przez 2 w celu zmniejszenia liczby grup w jednym enco; bylo int  roll = Random(1, sum);
-            bool success = roll <= quantity;
+            int  groupRoll = Random(1, 2*sum); // mnozenie przez 2 w celu zmniejszenia liczby grup w jednym enco; bylo int  roll = Random(1, sum);
+            bool success = groupRoll <= quantity;
 
-            DPlayerLog(leader, "Roll for group: " + groupidx + ": " + roll + " vs " + quantity + "/" + sum);
+            DPlayerLog(leader, "Roll for group: " + groupidx + ": " + groupRoll + " vs " + quantity + "/" + sum);
 			//Log("Roll for group: " + groupidx + ": " + roll + " vs " + quantity + "/" + sum);
             #ifndef __DEBUG__
             // if(success && EncounterGroups[groupidx].CheckTimeout(leader))
@@ -876,10 +876,10 @@ class CZone : IZone
             uint groupidx = Groups[available[i]];
             if(i == already)
                 continue;
-            int  roll = Random(1, 2*sum); // mnozenie przez 2 w celu zmniejszenia liczby grup w jednym enco; bylo int  roll = Random(1, sum);
-            bool success = roll <= quantity;
+            int  groupRoll = Random(1, 2*sum); // mnozenie przez 2 w celu zmniejszenia liczby grup w jednym enco; bylo int  roll = Random(1, sum);
+            bool success = groupRoll <= quantity;
 
-            DPlayerLog(leader, "Roll for group: " + groupidx + ": " + roll + " vs " + quantity + "/" + sum);
+            DPlayerLog(leader, "Roll for group: " + groupidx + ": " + groupRoll + " vs " + quantity + "/" + sum);
 			//Log("Roll for group: " + groupidx + ": " + roll + " vs " + quantity + "/" + sum);
             #ifndef __DEBUG__
             // if(success && EncounterGroups[groupidx].CheckTimeout(leader))
@@ -953,9 +953,9 @@ void InjectValue(uint x, uint y, uint amount, uint from)
     _InjectLog(amount + " " + from);
     while(amount > 0)
     {
-        uint   x = Random(MAX(0, zx - spread), MIN(zx + spread, ZONE_COUNT_X - 1));
-        uint   y = Random(MAX(0, zy - spread), MIN(zy + spread, ZONE_COUNT_Y - 1));
-        IZone@ zone = Worldmap[ZONE_IDX(x, y)];
+        uint   zoneX = Random(MAX(0, zx - spread), MIN(zx + spread, ZONE_COUNT_X - 1));
+        uint   zoneY = Random(MAX(0, zy - spread), MIN(zy + spread, ZONE_COUNT_Y - 1));
+        IZone@ zone = Worldmap[ZONE_IDX(zoneX, zoneY)];
         uint   am = Random(1, amount);
         zone.AddValue(am);
         amount -= am;
@@ -1028,20 +1028,20 @@ bool CheckChecks(array<CCheck>@ checks, array<Critter@>@ critters)
                 return false;
             break;
         case CHECK_STAT:
-            for(uint i = 0, j = critters.length(); i < j; i++)
-                if(!CheckCompare(critters[i].Stat[check.Index], check.Operator, check.Value))
+            for(uint critterIndex = 0, critterCount = critters.length(); critterIndex < critterCount; critterIndex++)
+                if(!CheckCompare(critters[critterIndex].Stat[check.Index], check.Operator, check.Value))
                     return false;
             break;
         // case CHECK_SKILL: for(uint i=0,j=critters.length();i<j;i++) if(not CheckCompare(critters[i].Skill[check.Index],check.Operator,check.Value)) return false; break;
         case CHECK_PERK:
-            for(uint i = 0, j = critters.length(); i < j; i++)
-                if(!CheckCompare(critters[i].Perk[check.Index], check.Operator, check.Value))
+            for(uint critterIndex = 0, critterCount = critters.length(); critterIndex < critterCount; critterIndex++)
+                if(!CheckCompare(critters[critterIndex].Perk[check.Index], check.Operator, check.Value))
                     return false;
             break;
         case CHECK_LVAR:
-            for(uint i = 0, j = critters.length(); i < j; i++)
+            for(uint critterIndex = 0, critterCount = critters.length(); critterIndex < critterCount; critterIndex++)
             {
-                GameVar@ lvar = GetLocalVar(check.Index, critters[i].Id);
+                GameVar@ lvar = GetLocalVar(check.Index, critters[critterIndex].Id);
                 if(!valid(lvar))
                 {
                     Log("Local var !found.");

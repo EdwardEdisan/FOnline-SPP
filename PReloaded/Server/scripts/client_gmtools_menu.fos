@@ -81,62 +81,62 @@ bool GMToolsLoadMenu(string filename)   // Export
                 int  ispid = 0;
                 array<string@>@ sflags = split(arg[0], ",");
                 bool ignore = false;
-                for(uint f = 0; f < sflags.length(); f++)
+                for(uint flagIndex = 0; flagIndex < sflags.length(); flagIndex++)
                 {
                     // GMTDebugMessage( "GMT: Checking flag: <"+sflags[f]+">" );
 
-                    if(sflags[f] == "TODO" || sflags[f] == "IGNORE")
+                    if(sflags[flagIndex] == "TODO" || sflags[flagIndex] == "IGNORE")
                     {
                         ignore = true;
                         break;
                     }
 
                     // primary flags
-                    else if(sflags[f] == "ONCHOSEN")
+                    else if(sflags[flagIndex] == "ONCHOSEN")
                         SETFLAG(flags, GMT_BUTTON_ONCHOSEN);
-                    else if(sflags[f] == "ONPLAYER")
+                    else if(sflags[flagIndex] == "ONPLAYER")
                         SETFLAG(flags, GMT_BUTTON_ONPLAYER);
-                    else if(sflags[f] == "ONNPC")
+                    else if(sflags[flagIndex] == "ONNPC")
                         SETFLAG(flags, GMT_BUTTON_ONNPC);
-                    else if(sflags[f] == "ONITEM")
+                    else if(sflags[flagIndex] == "ONITEM")
                         SETFLAG(flags, GMT_BUTTON_ONITEM);
-                    else if(sflags[f] == "ONGROUND" || sflags[f] == "ONHEX")
+                    else if(sflags[flagIndex] == "ONGROUND" || sflags[flagIndex] == "ONHEX")
                         SETFLAG(flags, GMT_BUTTON_ONGROUND);
 
                     // secondary flags - shared
-                    else if(sflags[f].length() >= 7 && substring(sflags[f], 0, 6) == "ISPID:")
+                    else if(sflags[flagIndex].length() >= 7 && substring(sflags[flagIndex], 0, 6) == "ISPID:")
                     {
-                        GMTDebugMessage("GMT: ISPID: " + substring(sflags[f], 6, sflags[f].length() - 6));
-                        if(StrToInt(substring(sflags[f], 6, sflags[f].length() - 6), ispid))
+                        GMTDebugMessage("GMT: ISPID: " + substring(sflags[flagIndex], 6, sflags[flagIndex].length() - 6));
+                        if(StrToInt(substring(sflags[flagIndex], 6, sflags[flagIndex].length() - 6), ispid))
                             SETFLAG(flags, GMT_BUTTON_ISPID);
                     }
 
                     // secondary flags - critter
-                    else if(sflags[f] == "ISALIVE")
+                    else if(sflags[flagIndex] == "ISALIVE")
                         SETFLAG(flags, GMT_BUTTON_ISALIVE);
-                    else if(sflags[f] == "ISKNOCK")
+                    else if(sflags[flagIndex] == "ISKNOCK")
                     {
                         SETFLAG(flags, GMT_BUTTON_ISKNOCK);
                         UNSETFLAG(flags, GMT_BUTTON_ISNTKNOCK);
                     }
-                    else if(sflags[f] == "ISNTKNOCK")
+                    else if(sflags[flagIndex] == "ISNTKNOCK")
                     {
                         SETFLAG(flags, GMT_BUTTON_ISNTKNOCK);
                         UNSETFLAG(flags, GMT_BUTTON_ISKNOCK);
                     }
-                    else if(sflags[f] == "ISDEAD")
+                    else if(sflags[flagIndex] == "ISDEAD")
                         SETFLAG(flags, GMT_BUTTON_ISDEAD);
-                    else if(sflags[f] == "ISPOSSESS")
+                    else if(sflags[flagIndex] == "ISPOSSESS")
                         SETFLAG(flags, GMT_BUTTON_ISPOSSESS);
 
                     // secondary flags - item
-                    else if(sflags[f] == "ISCONTAINER")                       // TODO
+                    else if(sflags[flagIndex] == "ISCONTAINER")                       // TODO
                         SETFLAG(flags, GMT_BUTTON_ISCONTAINER);
 
                     // button flags
-                    else if(sflags[f] == "NOHIDE")
+                    else if(sflags[flagIndex] == "NOHIDE")
                         SETFLAG(flags, GMT_BUTTON_NOHIDE);
-                    else if(sflags[f] == "SUBMENU")
+                    else if(sflags[flagIndex] == "SUBMENU")
                         SETFLAG(flags, GMT_BUTTON_SUBMENU);
                     // TODO?
                     // else if( sflags[f] == "DISABLED" )

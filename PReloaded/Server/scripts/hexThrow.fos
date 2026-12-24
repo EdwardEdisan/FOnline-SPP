@@ -54,7 +54,7 @@ uint HexThrowGetMaxRange(CritterMutual& cr, ItemMutual@ item)
     }
 }
 
-bool IsHexThrowable(ProtoItem& weapon)
+bool IsHexThrowable(const ProtoItem& weapon)
 {
     if(!valid(weapon))
         false;
@@ -64,7 +64,7 @@ bool IsHexThrowable(ProtoItem& weapon)
     return !(weapon.Type == ITEM_TYPE_WEAPON && weapon.Weapon_IsUnarmed);
 }
 
-int HexThrowingToHit(CritterMutual& cr, uint16 tx, uint16 ty, ProtoItem& weapon)
+int HexThrowingToHit(CritterMutual& cr, uint16 tx, uint16 ty, const ProtoItem& weapon)
 {
     if (!valid(weapon))
         return 0;

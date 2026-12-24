@@ -18,7 +18,7 @@ public:
     static ScriptDictionary& Create() // TODO asIScriptEngine* engine
     {
         static int        typeId = ASEngine->GetTypeIdByDecl( "dictionary" );
-        ScriptDictionary* scriptDictionary = (ScriptDictionary*)ASEngine->CreateScriptObject( ASEngine->GetObjectTypeById( typeId ) );
+        ScriptDictionary* scriptDictionary = (ScriptDictionary*)ASEngine->CreateScriptObject( ASEngine->GetTypeInfoById( typeId ) );
         return *scriptDictionary;
     }
 protected:

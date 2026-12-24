@@ -787,8 +787,8 @@ void render_iface(uint layer)
                                 string _helmet = "No helmet";
                                 uint dist = GetDistantion(chosen.HexX, chosen.HexY, cr.HexX, cr.HexY);
                                 uint16 bonus = 0;
-                                ItemCl@ item = cr.GetItem(0, SLOT_HAND1);
-                                if(valid(item) && item.GetProtoId() == PID_BINOCULARS) {
+                                ItemCl@ heldItem = cr.GetItem(0, SLOT_HAND1);
+                                if(valid(heldItem) && heldItem.GetProtoId() == PID_BINOCULARS) {
                                     bonus = 6;
                                 }
                                 uint cSight = chosen.IsLife() ? __LookNormal + chosen.Stat[ST_PERCEPTION] * 3 + chosen.Param[PE_SHARPSHOOTER] * 6 + bonus: __LookMinimum;
@@ -802,8 +802,8 @@ void render_iface(uint layer)
                                     nightMalus = CLAMP(7 - hour, 0, 4) * 3;
                                 }
                                 if (nightMalus > 0) {
-                                    ItemCl@ helmet = cr.GetItem(0, SLOT_HEAD);
-                                    if (valid(helmet) && helmet.Proto.Armor_Perk == HELMET_PERK_NIGHT_SIGHT) {
+                                    ItemCl@ wornHelmet = cr.GetItem(0, SLOT_HEAD);
+                                    if (valid(wornHelmet) && wornHelmet.Proto.Armor_Perk == HELMET_PERK_NIGHT_SIGHT) {
                                         nightMalus = 0;
                                     }
                                     ItemCl@ activeWeapon = cr.GetItem(0, SLOT_HAND1);
@@ -3084,7 +3084,7 @@ void item_inv_in(ItemCl& item, float netGain, string& debugMessage)
         item.GetProtoId() != PID_WORKBENCH &&
         item.GetProtoId() != PID_WORKBENCH_RAIDERS)
     {
-        AddItemToInventoryTracker(item, netGain);
+        AddItemToInventoryTracker(item, int(netGain));
         ActivateInventoryTracker();
     }
 }
@@ -3096,7 +3096,7 @@ void item_inv_out(ItemCl& item, float netGain, string& debugMessage)
         item.GetProtoId() != PID_WORKBENCH &&
         item.GetProtoId() != PID_WORKBENCH_RAIDERS)
     {
-        AddItemToInventoryTracker(item, netGain);
+        AddItemToInventoryTracker(item, int(netGain));
         ActivateInventoryTracker();
     }
 }

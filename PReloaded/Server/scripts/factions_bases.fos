@@ -281,15 +281,15 @@ void test_bases()
     array<IFactionBase@> bases;
     for(uint i = 0, j = GetFactionBases(1, bases); i < j; i++)
     {
-        IFactionBase@ base = bases[i];
-        Log("" + base.FactionId + ": " + base.Name + "@" + base.LocationId);
+        IFactionBase@ currentBase = bases[i];
+        Log("" + currentBase.FactionId + ": " + currentBase.Name + "@" + currentBase.LocationId);
     }
     Log(bases.length() == 3 ? "ok" : "nok");
     bases.resize(0);
     for(uint i = 0, j = GetFactionBases(2, bases); i < j; i++)
     {
-        IFactionBase@ base = bases[i];
-        Log("" + base.FactionId + ": " + base.Name + "@" + base.LocationId);
+        IFactionBase@ currentBase = bases[i];
+        Log("" + currentBase.FactionId + ": " + currentBase.Name + "@" + currentBase.LocationId);
     }
     Log(bases.length() == 1 ? "ok" : "nok");
 
@@ -311,23 +311,23 @@ void test_bases()
     bases.resize(0);
     for(uint i = 0, j = GetFactionBases(1, bases); i < j; i++)
     {
-        IFactionBase@ base = bases[i];
-        Log("" + base.FactionId + ": " + base.Name + "@" + base.LocationId);
+        IFactionBase@ currentBase = bases[i];
+        Log("" + currentBase.FactionId + ": " + currentBase.Name + "@" + currentBase.LocationId);
     }
     Log(bases.length() == 2 ? "ok" : "nok");
     bases.resize(0);
     for(uint i = 0, j = GetFactionBases(2, bases); i < j; i++)
     {
-        IFactionBase@ base = bases[i];
-        Log("" + base.FactionId + ": " + base.Name + "@" + base.LocationId);
+        IFactionBase@ currentBase = bases[i];
+        Log("" + currentBase.FactionId + ": " + currentBase.Name + "@" + currentBase.LocationId);
     }
     Log(bases.length() == 1 ? "ok" : "nok");
     RemoveFactionBase(2, "Base");
     bases.resize(0);
     for(uint i = 0, j = GetFactionBases(2, bases); i < j; i++)
     {
-        IFactionBase@ base = bases[i];
-        Log("" + base.FactionId + ": " + base.Name + "@" + base.LocationId);
+        IFactionBase@ currentBase = bases[i];
+        Log("" + currentBase.FactionId + ": " + currentBase.Name + "@" + currentBase.LocationId);
     }
     Log(bases.length() == 0 ? "ok" : "nok");
 }

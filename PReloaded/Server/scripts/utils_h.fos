@@ -251,7 +251,7 @@ import bool IsDisposableEncounter(Location@ loc) from "utils";
 
 import bool isOnFriendList(Critter@ crFrom, Critter@ crTo) from "utils";
 
-import int getWeaponSizeRank(ProtoItem& item) from "utils";
+import int getWeaponSizeRank(const ProtoItem& item) from "utils";
 #endif
 
 shared class CPosition

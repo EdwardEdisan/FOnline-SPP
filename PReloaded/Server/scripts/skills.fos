@@ -168,7 +168,7 @@ bool UseFirstAidOnCritter(Critter& cr, Critter& targetCr, Item@ item)
             healReduce = (healReduce * (3 - mdc - fmdc)) / 3;
             float healFactor2 = float(CLAMP(100 - healReduce, 25, 100)) / 100;
             int oldAmount = heal;
-            heal = heal * healFactor2;
+            heal = int(heal * healFactor2);
             //cr.Say(SAY_NETMSG, "Heal factor = " + healFactor2 + ", healReduce = " + healReduce + ", irremediable% = " + _GetPlasmaBurntValue(targetCr) + ", oldAmount = " + oldAmount + ", newAmount = " + heal);
             //Log("Heal factor = " + healFactor2 + "healReduce = " + healReduce + ", irremediable% = " + _GetPlasmaBurntValue(targetCr) + ", oldAmount = " + oldAmount + ", newAmount = " + heal);
         }
@@ -225,7 +225,7 @@ bool UseFirstAidOnCritter(Critter& cr, Critter& targetCr, Item@ item)
     if (isFieldMedic) {
         healXpFactor *= 2;
     } else if (isMedic) {
-        healXpFactor *= 1.5;
+        healXpFactor = int(healXpFactor * 1.5);
     }
     cr.StatBase[ST_EXPERIENCE] += heal * healXpFactor;
     if (_IsTrueNpc(targetCr) && cr.Id != targetCr.Id && IsHumanoid(targetCr) && !IsCurrentEnemy(targetCr, cr.Id)) {
@@ -549,7 +549,6 @@ int GetCraftXpByPid(uint pid) {
         default:
             return 0;
     }
-    return 0;
 }
 
 

@@ -95,7 +95,7 @@ int to_hit(CritterCl& chosen, CritterCl& target, ProtoItem& weapon, uint8 weapon
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // To-hit chance.
-int toHitUncapped(CritterCl& chosen, CritterCl& target, ProtoItem& weapon, uint8 weaponMode)
+int toHitUncapped(CritterCl& chosen, CritterCl& target, const ProtoItem& weapon, uint8 weaponMode)
 {
     int use = _WeaponModeUse(weaponMode);
     int hitLocation = _WeaponModeAim(weaponMode);

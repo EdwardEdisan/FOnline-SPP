@@ -98,8 +98,8 @@ void WorldmapUpdatePlayer(Critter@ player)
     else if(!nw && ow)
     {
         // remove player from old zone
-        uint idx = oy * ZONE_COUNT_X + ox;
-        Zones[idx].RemovePlayer(player);
+        uint oldZoneIndex = oy * ZONE_COUNT_X + ox;
+        Zones[oldZoneIndex].RemovePlayer(player);
         if(player.GetAccess() == ACCESS_ADMIN)
             player.Say(SAY_NETMSG, "Removed from: " + ox + ", " + oy);
         // time when player left worldmap
@@ -114,8 +114,8 @@ void WorldmapUpdatePlayer(Critter@ player)
     else if(nw && !ow)
     {
         // add player to zone
-        uint idx = ny * ZONE_COUNT_X + nx;
-        Zones[idx].AddPlayer(player);
+        uint newZoneIndex = ny * ZONE_COUNT_X + nx;
+        Zones[newZoneIndex].AddPlayer(player);
 
         // time when player entered worldmap
         vw = ELAPSED_TIME;

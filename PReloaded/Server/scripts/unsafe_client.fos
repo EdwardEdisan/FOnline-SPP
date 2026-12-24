@@ -1910,7 +1910,7 @@ void SendCarInfoToPlayer(Critter& player) {
     }
     //  if we send empty string over to client, the server will nullify the pointer to it and client will log null ptr exception
     //  and not clear car names when map has no cars, this is why "No cars." is sent if empty
-    player.RunClientScript("client_main@_ShowCarOwnerIndicator", 0, 0, 0, foundValidCars ? ownerList : "No cars.", cars);
+    player.RunClientScript("client_main@_ShowCarOwnerIndicator", 0, 0, 0, string(foundValidCars ? ownerList : "No cars."), cars);
 }
 
 void SendCarInfoToPlayersOnMap(Map& map) {

@@ -12,7 +12,7 @@ public:
     static ScriptArray& Create( const char* type ) // TODO asIScriptEngine* engine
     {
         int          typeId = ASEngine->GetTypeIdByDecl( std::string( type ).append( "[]" ).c_str() );
-        ScriptArray* scriptArray = (ScriptArray*)ASEngine->CreateScriptObject( ASEngine->GetObjectTypeById( typeId ) );
+        ScriptArray* scriptArray = (ScriptArray*)ASEngine->CreateScriptObject( ASEngine->GetTypeInfoById( typeId ) );
         return *scriptArray;
     }
 protected:
@@ -20,8 +20,8 @@ protected:
 
     ScriptArray();
     ScriptArray( const ScriptArray& );
-    ScriptArray( asUINT length, asIObjectType* ot );
-    ScriptArray( asUINT length, void* defVal, asIObjectType* ot );
+    ScriptArray( asUINT length, asITypeInfo* ot );
+    ScriptArray( asUINT length, void* defVal, asITypeInfo* ot );
     virtual ~ScriptArray();
 
 public:
@@ -29,7 +29,7 @@ public:
     virtual void Release() const;
 
     // Type information
-    virtual asIObjectType* GetArrayObjectType() const;
+    virtual asITypeInfo* GetArrayObjectType() const;
     virtual int            GetArrayTypeId() const;
     virtual int            GetElementTypeId() const;
 
@@ -88,7 +88,7 @@ protected:
 
     mutable int    refCount;
     mutable bool   gcFlag;
-    asIObjectType* objType;
+    asITypeInfo* objType;
     ArrayBuffer*   buffer;
     int            elementSize;
     int            subTypeId;

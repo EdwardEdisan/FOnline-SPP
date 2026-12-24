@@ -153,11 +153,10 @@ uint e_SpawnSteamItem(array<uint>@ values)
     Map@            map = GetMap(values[1]);
     if(!valid(spawner) || !valid(map))
         return 0;
-    Item@ steam;
     if(values[2] != 0)
     {
-        Item@ steam = GetItem(values[2]);
-        @steamItem = MapSteamObject(spawner, map, STEAM_PID, steam);
+        Item@ existingSteam = GetItem(values[2]);
+        @steamItem = MapSteamObject(spawner, map, STEAM_PID, existingSteam);
     }
     else
         @steamItem = MapSteamObject(spawner, map, STEAM_PID);

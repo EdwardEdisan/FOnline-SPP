@@ -1,24 +1,24 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2012 Andreas Jonsson
+   Copyright (c) 2003-2026 Andreas Jonsson
 
-   This software is provided 'as-is', without any express or implied 
-   warranty. In no event will the authors be held liable for any 
+   This software is provided 'as-is', without any express or implied
+   warranty. In no event will the authors be held liable for any
    damages arising from the use of this software.
 
-   Permission is granted to anyone to use this software for any 
-   purpose, including commercial applications, and to alter it and 
+   Permission is granted to anyone to use this software for any
+   purpose, including commercial applications, and to alter it and
    redistribute it freely, subject to the following restrictions:
 
-   1. The origin of this software must not be misrepresented; you 
+   1. The origin of this software must not be misrepresented; you
       must not claim that you wrote the original software. If you use
-      this software in a product, an acknowledgment in the product 
+      this software in a product, an acknowledgment in the product
       documentation would be appreciated but is not required.
 
-   2. Altered source versions must be plainly marked as such, and 
+   2. Altered source versions must be plainly marked as such, and
       must not be misrepresented as being the original software.
 
-   3. This notice may not be removed or altered from any source 
+   3. This notice may not be removed or altered from any source
       distribution.
 
    The original version of this library can be located at:
@@ -72,6 +72,7 @@ public:
 	void OptimizeLocally(const asCArray<int> &tempVariableOffsets);
 	void ExtractLineNumbers();
 	void ExtractObjectVariableInfo(asCScriptFunction *outFunc);
+	void ExtractTryCatchInfo(asCScriptFunction *outFunc);
 	int  ResolveJumpAddresses();
 	int  FindLabel(int label, asCByteInstruction *from, asCByteInstruction **dest, int *positionDelta);
 
@@ -83,9 +84,10 @@ public:
 	void PostProcess();
 
 #ifdef AS_DEBUG
-	void DebugOutput(const char *name, asCScriptEngine *engine, asCScriptFunction *func);
+	void DebugOutput(const char *name, asCScriptFunction *func);
 #endif
 
+	asCByteInstruction *GetFirstInstr();
 	int  GetLastInstr();
 	int  RemoveLastInstr();
 	asDWORD GetLastInstrValueDW();
@@ -100,10 +102,12 @@ public:
 	void Line(int line, int column, int scriptIdx);
 	void ObjInfo(int offset, int info);
 	void Block(bool start);
+	void TryBlock(short catchLabel);
+
 	void VarDecl(int varDeclIdx);
-	void Call(asEBCInstr bc, int funcID, int pop);
-	void CallPtr(asEBCInstr bc, int funcPtrVar, int pop);
-	void Alloc(asEBCInstr bc, void *objID, int funcID, int pop);
+	void Call(asEBCInstr bc, int funcID, int pop, asWORD argCount);
+	void CallPtr(asEBCInstr bc, int funcPtrVar, int pop, asWORD argCount);
+	void Alloc(asEBCInstr bc, void *objID, int funcID, int pop, asWORD argCount);
 	void Ret(int pop);
 	void JmpP(int var, asDWORD max);
 
@@ -128,6 +132,9 @@ public:
 	int InstrW_PTR(asEBCInstr bc, short a, void *param);
 	int InstrW_FLOAT(asEBCInstr bc, asWORD a, float b);
 	int InstrW_W(asEBCInstr bc, int w, int b);
+	int InstrSHORT_DW_DW(asEBCInstr bc, short a, asDWORD b, asDWORD c);
+
+	asCScriptEngine *GetEngine() const { return engine; };
 
 	asCArray<int> lineNumbers;
 	asCArray<int> sectionIdxs;
@@ -182,7 +189,7 @@ public:
 	asCByteInstruction *prev;
 
 	asEBCInstr op;
-	asQWORD arg;
+	asQWORD arg[2];
 	short wArg[3];
 	int size;
 	int stackInc;

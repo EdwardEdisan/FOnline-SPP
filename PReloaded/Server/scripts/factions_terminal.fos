@@ -889,10 +889,10 @@ bool _ExpelMember(uint expellerId, uint exileId)
         if(valid(player))
         {
             uint      factionId = GetTerminalFaction(player);
-            IFaction@ faction = GetFaction(factionId);
+            IFaction@ selectedFaction = GetFaction(factionId);
             Critter@  exile = GetCritter(exileId);
             if(valid(exile))
-                UpdateBasesVisibility(faction, exile);
+                UpdateBasesVisibility(selectedFaction, exile);
         }
         return true;
     }

@@ -209,7 +209,7 @@ void handshake_result(Critter& player, uint8 result, int id_source, int id_targe
     if(id_target >= 0)
         buff << id_target;
     buff >> >= data;
-    RunTargetScript(player, "handshake", int(0), int(0), int(0), @ " ", data);
+    RunTargetScript(player, "handshake", int(0), int(0), int(0), string(" "), data);
 
     #ifdef __SERVER
     if(result == BL_HANDSHAKE_DENIED)
@@ -341,7 +341,7 @@ void unsafe_handshake(Critter& player, int p0, int p1, int p2, string@ p3, array
             #ifdef __SERVER
             unsafe_request(player,
             #endif
-            id_source, id_target, int(0), @ " ", null);
+            id_source, id_target, int(0), string(" "), null);
 
         };
             break;
@@ -391,7 +391,7 @@ void unsafe_request(Critter& player, int id_source, int id_target, int position,
     DebugLog("size " + size + " position " + position + " positionMax " + positionMax);
 
     RunTargetScript(player, "receive", id_source, id_target, position,
-                    (dataEnd == true ? "-" : "+"), data);
+                    string(dataEnd ? "-" : "+"), data);
 }
 
 #ifdef __CLIENT

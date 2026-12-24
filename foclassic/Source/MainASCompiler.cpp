@@ -24,6 +24,8 @@
 #include "FileManager.h"
 #include "FileSystem.h"
 #include "Ini.h"
+#include <memory>
+#include "Log.h"
 #include "ScriptBind.h"
 #include "ScriptPragmas.h"
 #include "ScriptUtils.h"
@@ -74,7 +76,7 @@ int Exit( int code, string error = string() )
         delete ScriptPreprocessor;
 
     if( Engine )
-        Engine->Release();
+        Engine->ShutDownAndRelease();
 
     if( Buf )
         delete Buf;
@@ -159,7 +161,9 @@ void RunMain( asIScriptModule* module, string func_str )
 
     // Run
     printf( "Executing '%s'.\n", func_str.c_str() );
-    asIScriptContext*  ctx = Engine->CreateContext();
+    auto release = []( asIScriptContext* context ) { context->Release(); };
+    std::unique_ptr<asIScriptContext, decltype(release)> owner( Engine->CreateContext(), release );
+    asIScriptContext* ctx = owner.get();
     asIScriptFunction* func = module->GetFunctionByDecl( func_decl );
     if( !func )
     {
@@ -246,6 +250,7 @@ int main( int argc, char** argv )
         return ExitUsage( ErrorNoCMS );
 
     string     filename; // path to .fos file or scripts.cfg
+    bool buildFailed = false;
     const bool batch_mode = CommandLine->IsOption( "ScriptsCfg" );
 
     // Batch mode
@@ -407,7 +412,7 @@ int main( int argc, char** argv )
         Engine->SetDefaultNamespace( "" );
     }
 
-    // Bind
+    LogToFunc( []( const char* message ) { fputs( message, stderr ); }, true );
     if( !Script::BindDummy::RegisterAll( Engine, AppType ) )
         return Exit( -1, "Cannot register script interface" );
 
@@ -493,7 +498,12 @@ int main( int argc, char** argv )
             return Exit( -1, "Unable to add scipt section" );
 
         if( module->Build() < 0 )
-            return Exit( -1, "Unable to build" );
+        {
+            if( !batch_mode )
+                return Exit( -1, "Unable to build" );
+            buildFailed = true;
+            continue;
+        }
         build_tick = Timer::AccurateTick() - build_tick;
         build_time += build_tick;
 
@@ -523,7 +533,7 @@ int main( int argc, char** argv )
             vector<int> bad_typeids_class;
             for( int m = 0, n = module->GetObjectTypeCount(); m < n; m++ )
             {
-                asIObjectType* ot = module->GetObjectTypeByIndex( m );
+                asITypeInfo* ot = module->GetObjectTypeByIndex( m );
                 for( int i = 0, j = ot->GetPropertyCount(); i < j; i++ )
                 {
                     int type = 0;
@@ -549,7 +559,7 @@ int main( int argc, char** argv )
 
                 while( type & asTYPEID_TEMPLATE )
                 {
-                    asIObjectType* obj = (asIObjectType*)Engine->GetObjectTypeById( type );
+                    asITypeInfo* obj = (asITypeInfo*)Engine->GetTypeInfoById( type );
                     if( !obj )
                         break;
                     type = obj->GetSubTypeId();
@@ -632,5 +642,5 @@ int main( int argc, char** argv )
         printf( "main()      %g ms\n\n", Timer::AccurateTick() - main_tick );
     }
 
-    return Exit( 0 );
+    return buildFailed ? Exit( -1, "Unable to build all modules" ) : Exit( 0 );
 }

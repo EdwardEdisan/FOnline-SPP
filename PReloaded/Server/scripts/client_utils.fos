@@ -232,8 +232,8 @@ uint range_string2uint(string& text, uint& from, uint& to)
 
         if(range.length() >= 2)
         {
-            uint _uint = string2uint(range[1]);
-            to = _uint;
+            uint rangeEnd = string2uint(range[1]);
+            to = rangeEnd;
             if(to < from)
                 to = from;
 
@@ -274,8 +274,8 @@ uint range_string2int(string& text, int& from, int& to)
 
         if(range.length() >= 2)
         {
-            int _int = string2int(range[1]);
-            to = _int;
+            int rangeEnd = string2int(range[1]);
+            to = rangeEnd;
             if(to < from)
                 to = from;
 

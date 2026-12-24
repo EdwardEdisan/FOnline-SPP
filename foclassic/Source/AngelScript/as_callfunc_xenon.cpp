@@ -1,6 +1,6 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2012 Andreas Jonsson
+   Copyright (c) 2003-2015 Andreas Jonsson
 
    This software is provided 'as-is', without any express or implied
    warranty. In no event will the authors be held liable for any
@@ -43,32 +43,34 @@
 // various fixes in asm ppcFunc
 // fix for variable arguments
 //
-
+// Modified by Anthony Clark May 2015
+// Fixed the issue where int64 and uint64 could not be passed nativly
+// few minor fixes within asm ppcFunc to handle int64 and uint64
 
 
 // XBox 360 calling convention
 // ===========================
-// I've yet to find an official document with the ABI for XBox 360, 
+// I've yet to find an official document with the ABI for XBox 360,
 // but I'll describe what I've gathered from the code and tests
 // performed by the AngelScript community.
 //
 // Arguments are passed in the following registers:
 // r3  - r10   : integer/pointer arguments (each register is 64bit)
 // fr1 - fr13  : float/double arguments    (each register is 64bit)
-// 
+//
 // Arguments that don't fit in the registers will be pushed on the stack.
-// 
+//
 // When a float or double is passed as argument, its value will be placed
 // in the next available float register, but it will also reserve general
-// purpose register. 
-// 
+// purpose register.
+//
 // Example: void foo(float a, int b). a will be passed in fr1 and b in r4.
 //
-// For each argument passed to a function an 8byte slot is reserved on the 
+// For each argument passed to a function an 8byte slot is reserved on the
 // stack, so that the function can offload the value there if needed. The
 // first slot is at r1+20, the next at r1+28, etc.
 //
-// If the function is a class method, the this pointer is passed as hidden 
+// If the function is a class method, the this pointer is passed as hidden
 // first argument. If the function returns an object in memory, the address
 // for that memory is passed as hidden first argument.
 //
@@ -87,7 +89,6 @@
 // References:
 // https://www-01.ibm.com/chips/techlib/techlib.nsf/techdocs/852569B20050FF77852569970071B0D6/$file/eabi_app.pdf
 //
-// TODO: The code doesn't handle int64 and uint64 parameters
 // TODO: The code doesn't handle objects passed by value (unless they are max 4 bytes in size)
 
 
@@ -101,6 +102,7 @@
 #include "as_scriptengine.h"
 #include "as_texts.h"
 #include "as_tokendef.h"
+#include "as_context.h"
 
 #include <stdio.h>
 #include <stdlib.h>
@@ -127,7 +129,7 @@ enum argTypes
 // pArgs     is the array of the argument values
 // pArgTypes is an array containing a byte indicating the type (enum argTypes) for each argument.
 // dwFunc    is the address of the function that will be called
-asQWORD __declspec( naked ) ppcFunc(const asDWORD* pArgs, asDWORD dwFunc, const asBYTE* pArgTypes)
+asQWORD __declspec( naked ) ppcFunc(const asQWORD* pArgs, asDWORD dwFunc, const asBYTE* pArgTypes)
 {
 	__asm
 	{
@@ -159,8 +161,8 @@ _ppcFunc:
 		// r31 is our pointer into the stack where the arguments will be place
 		// The MSVC optimizer seems to rely on nobody copying the r1 register directly
 		// so we can't just do a simple 'addi r31, r1, 14h' as the optimizer may
-		// end up moving this instruction to before the update of r1 above. 
-		// Instead we'll read the previous stack pointer from the stack, and then 
+		// end up moving this instruction to before the update of r1 above.
+		// Instead we'll read the previous stack pointer from the stack, and then
 		// subtract to get the correct offset.
 		lwz		r31, 0(r1)
 		subi	r31, r31, 1ECh	// prev r1 - 512 + 20 = curr r1 + 20
@@ -201,7 +203,7 @@ ppcNextArg:
 //////////////////////////////////////////////////////////////////////////
 ppcArgIsInteger:
 		// Get the arg from the stack
-		lwz r12, 0(r26)
+		ld  r12, 0(r26)
 
 		// r23 holds the integer arg count so far
 		cmplwi cr6, r23, 0
@@ -250,11 +252,11 @@ ppcArgIsInteger:
 		b ppcLoadIntRegUpd
 
 		ppcLoadIntRegUpd:
-		stw	    r12, 0(r31)			// push on the stack
+		std	    r12, 0(r31)			// push on the stack
 		addi	r31, r31, 8			// inc stack by 1 reg
 
 		addi r23, r23, 1			// Increment used int register count
-		addi r26, r26, 4			// Increment pArgs
+		addi r26, r26, 8			// Increment pArgs
 		b ppcNextArg				// Call next arg
 
 //////////////////////////////////////////////////////////////////////////
@@ -338,9 +340,9 @@ ppcArgIsFloat:
 		ppcLoadFloatRegUpd:
 		stfs	fr0, 0(r31)			// push on the stack
 		addi	r31, r31, 8			// inc stack by 1 reg
-		
+
 		addi r22, r22, 1			// Increment used float register count
-		addi r23, r23, 1			// Increment used int register count - a float reg eats up a GPR		
+		addi r23, r23, 1			// Increment used int register count - a float reg eats up a GPR
 		addi r26, r26, 4			// Increment pArgs
 		b ppcNextArg				// Call next arg
 
@@ -425,8 +427,8 @@ ppcArgIsDouble:
 		ppcLoadDoubleRegUpd:
 		stfd	fr0, 0(r31)			// push on the stack
 		addi	r31, r31, 8			// inc stack by 1 reg
-		
-		addi r22, r22, 1			// Increment used float register count		
+
+		addi r22, r22, 1			// Increment used float register count
 		addi r23, r23, 1			// Increment used int register count
 		addi r26, r26, 8			// Increment pArgs
 		b ppcNextArg
@@ -461,7 +463,7 @@ ppcArgsEnd:
 
 asDWORD GetReturnedFloat()
 {
-	// This variable must be declared volatile so that the 
+	// This variable must be declared volatile so that the
 	// compiler optimizations do not remove its initialization
 	// with the fr1 register due to believing the fr1 register
 	// isn't initialized.
@@ -477,7 +479,7 @@ asDWORD GetReturnedFloat()
 
 asQWORD GetReturnedDouble()
 {
-	// This variable must be declared volatile so that the 
+	// This variable must be declared volatile so that the
 	// compiler optimizations do not remove its initialization
 	// with the fr1 register due to believing the fr1 register
 	// isn't initialized.
@@ -497,10 +499,12 @@ inline bool IsVariableArgument( asCDataType type )
 	return (type.GetTokenType() == ttQuestion) ? true : false;
 }
 
-asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, void *obj, asDWORD *args, void *retPointer, asQWORD &/*retQW2*/)
+asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, void *obj, asDWORD *args, void *retPointer, asQWORD &/*retQW2*/, void */*secondObject*/)
 {
+	// TODO: Xenon does not yet support THISCALL_OBJFIRST/LAST
+
 	asCScriptEngine            *engine    = context->m_engine;
-	asSSystemFunctionInterface *sysFunc   = descr->sysFuncIntf;	
+	asSSystemFunctionInterface *sysFunc   = descr->sysFuncIntf;
 	int                         callConv  = sysFunc->callConv;
 	asQWORD                     retQW     = 0;
 	void                       *func      = (void*)sysFunc->func;
@@ -508,7 +512,7 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 
 	// Pack the arguments into an array that ppcFunc() can use to load each CPU register properly
 	asBYTE  ppcArgsType[AS_PPC_MAX_ARGS + AS_PPC_RETURNINMEM_REG + AS_PPC_THISCALL_REG + AS_PPC_ENDOFARGS];
-	asDWORD ppcArgs[AS_PPC_MAX_ARGS + AS_PPC_RETURNINMEM_REG + AS_PPC_THISCALL_REG];
+	asQWORD ppcArgs[AS_PPC_MAX_ARGS + AS_PPC_RETURNINMEM_REG + AS_PPC_THISCALL_REG];
 	int     argsCnt = 0;
 
 	// If the function returns an object in memory, we allocate the memory and put the ptr to the front (will go to r3)
@@ -529,7 +533,7 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 		argsCnt++;
 	}
 
-	// If the function takes any objects by value, they must be copied 
+	// If the function takes any objects by value, they must be copied
 	// to the stack, shifting the other arguments as necessary. paramBuffer
 	// will then replace the args pointer that was received from the VM.
 	// TODO: Is this really how XBox 360 passes objects by value?
@@ -543,12 +547,12 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 		for( asUINT n = 0; n < descr->parameterTypes.GetLength(); n++ )
 		{
 			// Parameter object by value
-			if( descr->parameterTypes[n].IsObject() && 
+			if( descr->parameterTypes[n].IsObject() &&
 				!descr->parameterTypes[n].IsObjectHandle() &&
 				!descr->parameterTypes[n].IsReference() )
 			{
 #ifdef COMPLEX_OBJS_PASSED_BY_REF
-				if( descr->parameterTypes[n].GetObjectType()->flags & COMPLEX_MASK )
+				if( descr->parameterTypes[n].GetTypeInfo()->flags & COMPLEX_MASK )
 				{
 					paramBuffer[dpos++] = args[spos++];
 					paramSize++;
@@ -599,7 +603,7 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 	asBYTE * pCurStackArgValue	= (asBYTE*)args;
 
 	for( asUINT n = 0; n < paramCount; n++ )
-	{		
+	{
 		argsCnt++;
 
 		if (descr->parameterTypes[n].IsFloatType() && !descr->parameterTypes[n].IsReference())
@@ -622,41 +626,40 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 		}
 		else
 		{
-			// TODO: How should int64 and uint64 be passed natively? 
-			//       Currently the code doesn't handle these types
-
 			// TODO: The code also ignore the fact that large objects
 			//       passed by value has been copied to the stack
 			//       in the above loop.
 
 			*pCurArgType++ = ppcINTARG;
 
-			*((int*) pCurFixedArgValue) = *((int*) pCurStackArgValue);
+			*((asQWORD*) pCurFixedArgValue) = *((asUINT*) pCurStackArgValue);
 
 			if( !descr->parameterTypes[n].IsReference() )
 			{
-				// If the arg is less that 4 bytes, then move the  
-				// bytes to the higher bytes within the dword
+				// If the arg is not 4 bytes which we coppied, lets do it again the right way
 				asUINT numBytes = descr->parameterTypes[n].GetSizeInMemoryBytes();
 				if( numBytes == 1 )
 				{
-					pCurFixedArgValue[3] = pCurFixedArgValue[0];
-					pCurFixedArgValue[0] = 0;
+					*((asQWORD*) pCurFixedArgValue) = *((asBYTE*) pCurStackArgValue);
 				}
 				else if( numBytes == 2 )
 				{
-					*(asWORD*)&pCurFixedArgValue[2] = *(asWORD*)&pCurFixedArgValue[0];
-					*(asWORD*)&pCurFixedArgValue[0] = 0;
+					*((asQWORD*) pCurFixedArgValue) = *((asWORD*) pCurStackArgValue);
+				}
+				else if( numBytes == 8 )
+				{
+					*((asQWORD*) pCurFixedArgValue) = *((asQWORD*) pCurStackArgValue);
+					pCurStackArgValue += 4; // Increase our cur stack arg value by 4 bytes to = 8 total later
 				}
 			}
 
-			pCurFixedArgValue += 4;
+			pCurFixedArgValue += 8;
 			pCurStackArgValue += 4;
 
 			// if it is a variable argument, account for the typeId
 			// implicitly add another parameter (AFTER the parameter above) for the typeId
 			if( IsVariableArgument(descr->parameterTypes[n]) )
-			{			
+			{
 				argsCnt++;
 
 				*pCurArgType++ = ppcINTARG;
@@ -700,7 +703,7 @@ asQWORD CallSystemFunctionNative(asCContext *context, asCScriptFunction *descr, 
 		// Add the object pointer as the last argument
 		ppcArgsType[argsCnt++] = ppcINTARG;
 		ppcArgsType[argsCnt] = ppcENDARG;
-		*((asPWORD*)pCurFixedArgValue) = (asPWORD)obj;
+		*((asQWORD*)pCurFixedArgValue) = (asPWORD)obj;
 		retQW = ppcFunc( ppcArgs, (asDWORD)func, ppcArgsType );
 		break;
 	}
@@ -729,6 +732,3 @@ END_AS_NAMESPACE
 
 #endif // AS_XENON
 #endif // AS_MAX_PORTABILITY
-
-
-

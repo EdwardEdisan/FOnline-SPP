@@ -178,7 +178,6 @@ uint r_TellWeaponSkill(Critter& player, Critter@ follower)
     default:
         return 0;
     }
-    return 0;
 }
 
 uint GetLoyality(Critter& follower) { return follower.FollowerVar[FV_LOYALITY]; }

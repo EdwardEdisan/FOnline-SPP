@@ -55,14 +55,14 @@ uint GetMaxRange(CritterMutual& cr, ItemMutual@ item)
     }
 }
 
-bool IsThrowable(ProtoItem& weapon)
+bool IsThrowable(const ProtoItem& weapon)
 {
     if(!valid(weapon))
         false;
     return !(weapon.Type == ITEM_TYPE_WEAPON && weapon.Weapon_IsUnarmed);
 }
 
-int ThrowingToHit(CritterMutual& cr, uint16 tx, uint16 ty, ProtoItem& weapon)
+int ThrowingToHit(CritterMutual& cr, uint16 tx, uint16 ty, const ProtoItem& weapon)
 {
     if(!valid(weapon))
         return 0;

@@ -1,24 +1,24 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2012 Andreas Jonsson
+   Copyright (c) 2003-2016 Andreas Jonsson
 
-   This software is provided 'as-is', without any express or implied 
-   warranty. In no event will the authors be held liable for any 
+   This software is provided 'as-is', without any express or implied
+   warranty. In no event will the authors be held liable for any
    damages arising from the use of this software.
 
-   Permission is granted to anyone to use this software for any 
-   purpose, including commercial applications, and to alter it and 
+   Permission is granted to anyone to use this software for any
+   purpose, including commercial applications, and to alter it and
    redistribute it freely, subject to the following restrictions:
 
-   1. The origin of this software must not be misrepresented; you 
+   1. The origin of this software must not be misrepresented; you
       must not claim that you wrote the original software. If you use
-      this software in a product, an acknowledgment in the product 
+      this software in a product, an acknowledgment in the product
       documentation would be appreciated but is not required.
 
-   2. Altered source versions must be plainly marked as such, and 
+   2. Altered source versions must be plainly marked as such, and
       must not be misrepresented as being the original software.
 
-   3. This notice may not be removed or altered from any source 
+   3. This notice may not be removed or altered from any source
       distribution.
 
    The original version of this library can be located at:
@@ -38,17 +38,21 @@
 
 #include "as_config.h"
 
+#if defined(AS_DEBUG)
+
 #ifndef AS_WII
 // The Wii SDK doesn't have these, we'll survive without AS_DEBUG
 
 #ifndef _WIN32_WCE
 // Neither does WinCE
 
+#ifndef AS_PSVITA
+// Possible on PSVita, but requires SDK access
 
-#if defined(__GNUC__) || defined( AS_MARMALADE )
+#if !defined(_MSC_VER) && (defined(__GNUC__) || defined(AS_MARMALADE))
 
-#ifdef __ghs__ 
-// WIIU defines __GNUC__ but types are not defined here in 'conventional' way 
+#ifdef __ghs__
+// WIIU defines __GNUC__ but types are not defined here in 'conventional' way
 #include <types.h>
 typedef signed char int8_t;
 typedef unsigned char uint8_t;
@@ -70,11 +74,19 @@ typedef double float64_t;
 #include <direct.h>
 #endif
 
+#endif // AS_PSVITA
+#endif // _WIN32_WCE
+#endif // AS_WII
+
+#endif // !defined(AS_DEBUG)
+
+
 
 #if defined(_MSC_VER) && defined(AS_PROFILE)
 // Currently only do profiling with MSVC++
 
 #include <mmsystem.h>
+#include <direct.h>
 #include "as_string.h"
 #include "as_map.h"
 #include "as_string_util.h"
@@ -121,7 +133,7 @@ public:
 
 			return double(ticks)/ticksPerSecond - timeOffset;
 		}
-		
+
 		return double(timeGetTime())/1000.0 - timeOffset;
 	}
 
@@ -140,7 +152,7 @@ public:
 		return time;
 	}
 
-	void End(const char *name, double beginTime)
+	void End(const char * /*name*/, double beginTime)
 	{
 		double time = GetTime();
 
@@ -152,9 +164,9 @@ public:
 		{
 			cursor->value.time += elapsed;
 			cursor->value.count++;
-			if( cursor->value.max < elapsed ) 
+			if( cursor->value.max < elapsed )
 				cursor->value.max = elapsed;
-			if( cursor->value.min > elapsed ) 
+			if( cursor->value.min > elapsed )
 				cursor->value.min = elapsed;
 		}
 		else
@@ -173,7 +185,7 @@ public:
 		// Compensate for the time spent writing to the file
 		timeOffset += GetTime() - time;
 	}
-	
+
 protected:
 	void WriteSummary()
 	{
@@ -243,23 +255,14 @@ protected:
 
 END_AS_NAMESPACE
 
-#else // _MSC_VER && AS_PROFILE
+#else // !(_MSC_VER && AS_PROFILE)
 
 // Define it so nothing is done
-#define TimeIt(x) 
+#define TimeIt(x)
 
 #endif // !(_MSC_VER && AS_PROFILE)
 
 
 
 
-
-
-
-
-#endif // _WIN32_WCE
-#endif // AS_WII
-
-#endif
-
-
+#endif // defined(AS_DEBUG_H)

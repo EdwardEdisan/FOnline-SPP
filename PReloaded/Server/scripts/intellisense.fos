@@ -7,3 +7,6 @@
 #ifdef __MAPPER
 #pragma bindfunc "void dummy2() -> IntellisenseCreator.dll Dummy"
 #endif
+
+// AngelScript 2.39 requires a declaration after processing the pragmas.
+void IntellisenseModule() {}

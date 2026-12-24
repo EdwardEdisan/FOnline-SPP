@@ -322,7 +322,7 @@ uint CaptureDSpawnTick(array<int>@ eventValues)
     bool            captureTickSuccess = false;
     for(uint i = 0; i < num; i += 1)
     {
-        if(_getMinigameTeamAndId(players[i].Param[ST_MINIGAME_DATA]) == uint(eventValues[1]))
+        if(_getMinigameTeamAndId(players[i].Param[ST_MINIGAME_DATA]) == eventValues[1])
         {
             if(eventValues[0] > 0)
                 eventValues[0] -= 1;

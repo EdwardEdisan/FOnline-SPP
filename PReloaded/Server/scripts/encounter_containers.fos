@@ -119,7 +119,6 @@ uint GetTrapsLevel(uint spawner)
     default:
         return 0;
     }
-    return 0;
 }
 
 uint RollFlags(uint type)

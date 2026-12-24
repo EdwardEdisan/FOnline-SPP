@@ -1,6 +1,6 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2013 Andreas Jonsson
+   Copyright (c) 2003-2026 Andreas Jonsson
 
    This software is provided 'as-is', without any express or implied
    warranty. In no event will the authors be held liable for any
@@ -58,8 +58,8 @@ BEGIN_AS_NAMESPACE
 
 // AngelScript version
 
-#define ANGELSCRIPT_VERSION        22701
-#define ANGELSCRIPT_VERSION_STRING "2.27.1"
+#define ANGELSCRIPT_VERSION        23900
+#define ANGELSCRIPT_VERSION_STRING "2.39.0"
 
 // Data types
 
@@ -68,128 +68,51 @@ class asIScriptModule;
 class asIScriptContext;
 class asIScriptGeneric;
 class asIScriptObject;
-class asIObjectType;
+class asITypeInfo;
 class asIScriptFunction;
 class asIBinaryStream;
-class asIJITCompiler;
+class asIJITCompilerAbstract;
 class asIThreadManager;
 class asILockableSharedBool;
+class asIStringFactory;
+
+//
+// asBYTE  =  8 bits
+// asWORD  = 16 bits
+// asDWORD = 32 bits
+// asQWORD = 64 bits
+// asPWORD = size of pointer
+//
+typedef signed char    asINT8;
+typedef signed short   asINT16;
+typedef signed int     asINT32;
+typedef unsigned char  asBYTE;
+typedef unsigned short asWORD;
+typedef unsigned int   asUINT;
+#if (defined(_MSC_VER) && _MSC_VER <= 1200) || defined(__S3E__) || (defined(_MSC_VER) && defined(__clang__))
+// size_t is not really correct, since it only guaranteed to be large enough to hold the segment size.
+// For example, on 16bit systems the size_t may be 16bits only even if pointers are 32bit. But nobody
+// is likely to use MSVC6 to compile for 16bit systems anymore, so this should be ok.
+typedef size_t         asPWORD;
+#else
+typedef uintptr_t      asPWORD;
+#endif
+#ifdef __LP64__
+typedef unsigned int  asDWORD;
+typedef unsigned long asQWORD;
+typedef long asINT64;
+#else
+typedef unsigned long asDWORD;
+#if !defined(_MSC_VER) && (defined(__GNUC__) || defined(__MWERKS__) || defined(__SUNPRO_CC) || defined(__psp2__))
+typedef uint64_t asQWORD;
+typedef int64_t asINT64;
+#else
+typedef unsigned __int64 asQWORD;
+typedef __int64 asINT64;
+#endif
+#endif
 
 // Enumerations and constants
-
-// Engine properties
-enum asEEngineProp
-{
-	asEP_ALLOW_UNSAFE_REFERENCES            = 1,
-	asEP_OPTIMIZE_BYTECODE                  = 2,
-	asEP_COPY_SCRIPT_SECTIONS               = 3,
-	asEP_MAX_STACK_SIZE                     = 4,
-	asEP_USE_CHARACTER_LITERALS             = 5,
-	asEP_ALLOW_MULTILINE_STRINGS            = 6,
-	asEP_ALLOW_IMPLICIT_HANDLE_TYPES        = 7,
-	asEP_BUILD_WITHOUT_LINE_CUES            = 8,
-	asEP_INIT_GLOBAL_VARS_AFTER_BUILD       = 9,
-	asEP_REQUIRE_ENUM_SCOPE                 = 10,
-	asEP_SCRIPT_SCANNER                     = 11,
-	asEP_INCLUDE_JIT_INSTRUCTIONS           = 12,
-	asEP_STRING_ENCODING                    = 13,
-	asEP_PROPERTY_ACCESSOR_MODE             = 14,
-	asEP_EXPAND_DEF_ARRAY_TO_TMPL           = 15,
-	asEP_AUTO_GARBAGE_COLLECT               = 16,
-	asEP_DISALLOW_GLOBAL_VARS               = 17,
-	asEP_ALWAYS_IMPL_DEFAULT_CONSTRUCT      = 18,
-	asEP_COMPILER_WARNINGS                  = 19,
-	asEP_DISALLOW_VALUE_ASSIGN_FOR_REF_TYPE = 20
-};
-
-// Calling conventions
-enum asECallConvTypes
-{
-	asCALL_CDECL             = 0,
-	asCALL_STDCALL           = 1,
-	asCALL_THISCALL_ASGLOBAL = 2,
-	asCALL_THISCALL          = 3,
-	asCALL_CDECL_OBJLAST     = 4,
-	asCALL_CDECL_OBJFIRST    = 5,
-	asCALL_GENERIC           = 6
-};
-
-// Object type flags
-enum asEObjTypeFlags
-{
-	asOBJ_REF                        = 0x01,
-	asOBJ_VALUE                      = 0x02,
-	asOBJ_GC                         = 0x04,
-	asOBJ_POD                        = 0x08,
-	asOBJ_NOHANDLE                   = 0x10,
-	asOBJ_SCOPED                     = 0x20,
-	asOBJ_TEMPLATE                   = 0x40,
-	asOBJ_ASHANDLE                   = 0x80,
-	asOBJ_APP_CLASS                  = 0x100,
-	asOBJ_APP_CLASS_CONSTRUCTOR      = 0x200,
-	asOBJ_APP_CLASS_DESTRUCTOR       = 0x400,
-	asOBJ_APP_CLASS_ASSIGNMENT       = 0x800,
-	asOBJ_APP_CLASS_COPY_CONSTRUCTOR = 0x1000,
-	asOBJ_APP_CLASS_C                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR),
-	asOBJ_APP_CLASS_CD               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR),
-	asOBJ_APP_CLASS_CA               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
-	asOBJ_APP_CLASS_CK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_CDA              = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
-	asOBJ_APP_CLASS_CDK              = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_CAK              = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_CDAK             = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_D                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR),
-	asOBJ_APP_CLASS_DA               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
-	asOBJ_APP_CLASS_DK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_DAK              = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_A                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_ASSIGNMENT),
-	asOBJ_APP_CLASS_AK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_CLASS_K                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
-	asOBJ_APP_PRIMITIVE              = 0x2000,
-	asOBJ_APP_FLOAT                  = 0x4000,
-	asOBJ_APP_CLASS_ALLINTS          = 0x8000,
-	asOBJ_APP_CLASS_ALLFLOATS        = 0x10000,
-	asOBJ_NOCOUNT                    = 0x20000,
-	asOBJ_APP_CLASS_ALIGN8           = 0x40000,
-	asOBJ_MASK_VALID_FLAGS           = 0x7FFFF,
-	asOBJ_SCRIPT_OBJECT              = 0x80000,
-	asOBJ_SHARED                     = 0x100000,
-	asOBJ_NOINHERIT                  = 0x200000,
-	asOBJ_SCRIPT_FUNCTION            = 0x400000
-};
-
-// Behaviours
-enum asEBehaviours
-{
-	// Value object memory management
-	asBEHAVE_CONSTRUCT,
-	asBEHAVE_DESTRUCT,
-
-	// Reference object memory management
-	asBEHAVE_FACTORY,
-	asBEHAVE_LIST_FACTORY,
-	asBEHAVE_ADDREF,
-	asBEHAVE_RELEASE,
-	asBEHAVE_GET_WEAKREF_FLAG,
-
-	// Object operators
-	asBEHAVE_VALUE_CAST,
-	asBEHAVE_IMPLICIT_VALUE_CAST,
-	asBEHAVE_REF_CAST,
-	asBEHAVE_IMPLICIT_REF_CAST,
-	asBEHAVE_TEMPLATE_CALLBACK,
-
-	// Garbage collection behaviours
-	asBEHAVE_FIRST_GC,
-	 asBEHAVE_GETREFCOUNT = asBEHAVE_FIRST_GC,
-	 asBEHAVE_SETGCFLAG,
-	 asBEHAVE_GETGCFLAG,
-	 asBEHAVE_ENUMREFS,
-	 asBEHAVE_RELEASEREFS,
-	asBEHAVE_LAST_GC = asBEHAVE_RELEASEREFS,
-
-	asBEHAVE_MAX
-};
 
 // Return codes
 enum asERetCodes
@@ -221,20 +144,170 @@ enum asERetCodes
 	asWRONG_CALLING_CONV                   = -24,
 	asBUILD_IN_PROGRESS                    = -25,
 	asINIT_GLOBAL_VARS_FAILED              = -26,
-	asOUT_OF_MEMORY                        = -27
+	asOUT_OF_MEMORY                        = -27,
+	asMODULE_IS_IN_USE                     = -28
+};
+
+// Engine properties
+enum asEEngineProp
+{
+	asEP_ALLOW_UNSAFE_REFERENCES            = 1,
+	asEP_OPTIMIZE_BYTECODE                  = 2,
+	asEP_COPY_SCRIPT_SECTIONS               = 3,
+	asEP_MAX_STACK_SIZE                     = 4,
+	asEP_USE_CHARACTER_LITERALS             = 5,
+	asEP_ALLOW_MULTILINE_STRINGS            = 6,
+	asEP_ALLOW_IMPLICIT_HANDLE_TYPES        = 7,
+	asEP_BUILD_WITHOUT_LINE_CUES            = 8,
+	asEP_INIT_GLOBAL_VARS_AFTER_BUILD       = 9,
+	asEP_REQUIRE_ENUM_SCOPE                 = 10,
+	asEP_SCRIPT_SCANNER                     = 11,
+	asEP_INCLUDE_JIT_INSTRUCTIONS           = 12,
+	asEP_STRING_ENCODING                    = 13,
+	asEP_PROPERTY_ACCESSOR_MODE             = 14,
+	asEP_EXPAND_DEF_ARRAY_TO_TMPL           = 15,
+	asEP_AUTO_GARBAGE_COLLECT               = 16,
+	asEP_DISALLOW_GLOBAL_VARS               = 17,
+	asEP_ALWAYS_IMPL_DEFAULT_CONSTRUCT      = 18,
+	asEP_COMPILER_WARNINGS                  = 19,
+	asEP_DISALLOW_VALUE_ASSIGN_FOR_REF_TYPE = 20,
+	asEP_ALTER_SYNTAX_NAMED_ARGS            = 21,
+	asEP_DISABLE_INTEGER_DIVISION           = 22,
+	asEP_DISALLOW_EMPTY_LIST_ELEMENTS       = 23,
+	asEP_PRIVATE_PROP_AS_PROTECTED          = 24,
+	asEP_ALLOW_UNICODE_IDENTIFIERS          = 25,
+	asEP_HEREDOC_TRIM_MODE                  = 26,
+	asEP_MAX_NESTED_CALLS                   = 27,
+	asEP_GENERIC_CALL_MODE                  = 28,
+	asEP_INIT_STACK_SIZE                    = 29,
+	asEP_INIT_CALL_STACK_SIZE               = 30,
+	asEP_MAX_CALL_STACK_SIZE                = 31,
+	asEP_IGNORE_DUPLICATE_SHARED_INTF       = 32,
+	asEP_NO_DEBUG_OUTPUT                    = 33,
+	asEP_DISABLE_SCRIPT_CLASS_GC            = 34,
+	asEP_JIT_INTERFACE_VERSION              = 35,
+	asEP_ALWAYS_IMPL_DEFAULT_COPY           = 36,
+	asEP_ALWAYS_IMPL_DEFAULT_COPY_CONSTRUCT = 37,
+	asEP_MEMBER_INIT_MODE                   = 38,
+	asEP_BOOL_CONVERSION_MODE               = 39,
+	asEP_FOREACH_SUPPORT                    = 40,
+
+	asEP_LAST_PROPERTY
+};
+
+// Calling conventions
+enum asECallConvTypes
+{
+	asCALL_CDECL             = 0,
+	asCALL_STDCALL           = 1,
+	asCALL_THISCALL_ASGLOBAL = 2,
+	asCALL_THISCALL          = 3,
+	asCALL_CDECL_OBJLAST     = 4,
+	asCALL_CDECL_OBJFIRST    = 5,
+	asCALL_GENERIC           = 6,
+	asCALL_THISCALL_OBJLAST  = 7,
+	asCALL_THISCALL_OBJFIRST = 8
+};
+
+// Object type flags
+enum asEObjTypeFlags
+{
+	asOBJ_REF                         = (1<<0),
+	asOBJ_VALUE                       = (1<<1),
+	asOBJ_GC                          = (1<<2),
+	asOBJ_POD                         = (1<<3),
+	asOBJ_NOHANDLE                    = (1<<4),
+	asOBJ_SCOPED                      = (1<<5),
+	asOBJ_TEMPLATE                    = (1<<6),
+	asOBJ_ASHANDLE                    = (1<<7),
+	asOBJ_APP_CLASS                   = (1<<8),
+	asOBJ_APP_CLASS_CONSTRUCTOR       = (1<<9),
+	asOBJ_APP_CLASS_DESTRUCTOR        = (1<<10),
+	asOBJ_APP_CLASS_ASSIGNMENT        = (1<<11),
+	asOBJ_APP_CLASS_COPY_CONSTRUCTOR  = (1<<12),
+	asOBJ_APP_CLASS_C                 = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR),
+	asOBJ_APP_CLASS_CD                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR),
+	asOBJ_APP_CLASS_CA                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
+	asOBJ_APP_CLASS_CK                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_CDA               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
+	asOBJ_APP_CLASS_CDK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_CAK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_CDAK              = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_CONSTRUCTOR + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_D                 = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR),
+	asOBJ_APP_CLASS_DA                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT),
+	asOBJ_APP_CLASS_DK                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_DAK               = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_DESTRUCTOR + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_A                 = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_ASSIGNMENT),
+	asOBJ_APP_CLASS_AK                = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_ASSIGNMENT + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_CLASS_K                 = (asOBJ_APP_CLASS + asOBJ_APP_CLASS_COPY_CONSTRUCTOR),
+	asOBJ_APP_PRIMITIVE               = (1<<13),
+	asOBJ_APP_FLOAT                   = (1<<14),
+	asOBJ_APP_ARRAY                   = (1<<15),
+	asOBJ_APP_CLASS_ALLINTS           = (1<<16),
+	asOBJ_APP_CLASS_ALLFLOATS         = (1<<17),
+	asOBJ_NOCOUNT                     = (1<<18),
+	asOBJ_APP_CLASS_ALIGN8            = (1<<19),
+	asOBJ_IMPLICIT_HANDLE             = (1<<20),
+	// Internal flags
+	asOBJ_SCRIPT_OBJECT               = (1<<21),
+	asOBJ_SHARED                      = (1<<22),
+	asOBJ_NOINHERIT                   = (1<<23),
+	asOBJ_FUNCDEF                     = (1<<24),
+	asOBJ_LIST_PATTERN                = (1<<25),
+	asOBJ_ENUM                        = (1<<26),
+	asOBJ_TEMPLATE_SUBTYPE            = (1<<27),
+	asOBJ_TYPEDEF                     = (1<<28),
+	asOBJ_ABSTRACT                    = (1<<29),
+	asOBJ_APP_ALIGN16                 = (1<<30)
+};
+
+// These need to be here since they are too large for enum underlying type (int32 or uint32) on C++98 compliant compilers
+static const asQWORD asOBJ_MASK_VALID_FLAGS = 0x1801FFFFFLL;
+static const asQWORD asOBJ_APP_CLASS_MORE_CONSTRUCTORS = (asQWORD(1) << 31);
+static const asQWORD asOBJ_APP_CLASS_UNION = (asQWORD(1) << 32);
+
+// Behaviours
+enum asEBehaviours
+{
+	// Value object memory management
+	asBEHAVE_CONSTRUCT,
+	asBEHAVE_LIST_CONSTRUCT,
+	asBEHAVE_DESTRUCT,
+
+	// Reference object memory management
+	asBEHAVE_FACTORY,
+	asBEHAVE_LIST_FACTORY,
+	asBEHAVE_ADDREF,
+	asBEHAVE_RELEASE,
+	asBEHAVE_GET_WEAKREF_FLAG,
+
+	// Object operators
+	asBEHAVE_TEMPLATE_CALLBACK,
+
+	// Garbage collection behaviours
+	asBEHAVE_FIRST_GC,
+	 asBEHAVE_GETREFCOUNT = asBEHAVE_FIRST_GC,
+	 asBEHAVE_SETGCFLAG,
+	 asBEHAVE_GETGCFLAG,
+	 asBEHAVE_ENUMREFS,
+	 asBEHAVE_RELEASEREFS,
+	asBEHAVE_LAST_GC = asBEHAVE_RELEASEREFS,
+
+	asBEHAVE_MAX
 };
 
 // Context states
 enum asEContextState
 {
-	asEXECUTION_FINISHED      = 0,
-	asEXECUTION_SUSPENDED     = 1,
-	asEXECUTION_ABORTED       = 2,
-	asEXECUTION_EXCEPTION     = 3,
-	asEXECUTION_PREPARED      = 4,
-	asEXECUTION_UNINITIALIZED = 5,
-	asEXECUTION_ACTIVE        = 6,
-	asEXECUTION_ERROR         = 7
+	asEXECUTION_FINISHED        = 0,
+	asEXECUTION_SUSPENDED       = 1,
+	asEXECUTION_ABORTED         = 2,
+	asEXECUTION_EXCEPTION       = 3,
+	asEXECUTION_PREPARED        = 4,
+	asEXECUTION_UNINITIALIZED   = 5,
+	asEXECUTION_ACTIVE          = 6,
+	asEXECUTION_ERROR           = 7,
+	asEXECUTION_DESERIALIZATION = 8
 };
 
 // Message types
@@ -323,44 +396,12 @@ enum asEFuncType
 	asFUNC_VIRTUAL   = 3,
 	asFUNC_FUNCDEF   = 4,
 	asFUNC_IMPORTED  = 5,
-	asFUNC_DELEGATE  = 6
+	asFUNC_DELEGATE  = 6,
+	asFUNC_TEMPLATE  = 7
 };
 
-//
-// asBYTE  =  8 bits
-// asWORD  = 16 bits
-// asDWORD = 32 bits
-// asQWORD = 64 bits
-// asPWORD = size of pointer
-//
-typedef unsigned char  asBYTE;
-typedef unsigned short asWORD;
-typedef unsigned int   asUINT;
-#if (defined(_MSC_VER) && _MSC_VER <= 1200) || defined(__S3E__)
-	// size_t is not really correct, since it only guaranteed to be large enough to hold the segment size.
-	// For example, on 16bit systems the size_t may be 16bits only even if pointers are 32bit. But nobody
-	// is likely to use MSVC6 to compile for 16bit systems anymore, so this should be ok.
-	typedef size_t	       asPWORD;
-#else
-	typedef uintptr_t      asPWORD;
-#endif
-#ifdef __LP64__
-    typedef unsigned int  asDWORD;
-    typedef unsigned long asQWORD;
-    typedef long asINT64;
-#else
-    typedef unsigned long asDWORD;
-  #if defined(__GNUC__) || defined(__MWERKS__)
-    typedef uint64_t asQWORD;
-    typedef int64_t asINT64;
-  #else
-    typedef unsigned __int64 asQWORD;
-    typedef __int64 asINT64;
-  #endif
-#endif
-
 // Is the target a 64bit system?
-#if defined(__LP64__) || defined(__amd64__) || defined(__x86_64__) || defined(_M_X64)
+#if defined(__LP64__) || defined(__amd64__) || defined(__x86_64__) || defined(_M_X64) || defined(__aarch64__) || defined(_M_ARM64)
 	#ifndef AS_64BIT_PTR
 		#define AS_64BIT_PTR
 	#endif
@@ -374,21 +415,39 @@ typedef void (*asCLEANENGINEFUNC_t)(asIScriptEngine *);
 typedef void (*asCLEANMODULEFUNC_t)(asIScriptModule *);
 typedef void (*asCLEANCONTEXTFUNC_t)(asIScriptContext *);
 typedef void (*asCLEANFUNCTIONFUNC_t)(asIScriptFunction *);
-typedef void (*asCLEANOBJECTTYPEFUNC_t)(asIObjectType *);
+typedef void (*asCLEANTYPEINFOFUNC_t)(asITypeInfo *);
+typedef void (*asCLEANSCRIPTOBJECTFUNC_t)(asIScriptObject *);
+typedef asIScriptContext *(*asREQUESTCONTEXTFUNC_t)(asIScriptEngine *, void *);
+typedef void (*asRETURNCONTEXTFUNC_t)(asIScriptEngine *, asIScriptContext *, void *);
+typedef void (*asCIRCULARREFFUNC_t)(asITypeInfo *, const void *, void *);
+
+struct asSVMRegisters;
+typedef void (*asJITFunction)(asSVMRegisters* registers, asPWORD jitArg);
+
+// Check if the compiler can use C++11 features
+#if !defined(_MSC_VER) || _MSC_VER >= 1700   // MSVC 2012
+ #if !defined(__GNUC__) || defined(__clang__) || __GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 7)  // gnuc 4.7 or clang
+  #if !(defined(__GNUC__) && defined(__cplusplus) && __cplusplus < 201103L) // gnuc and clang require compiler flag -std=c++11
+   #if !defined(__SUNPRO_CC) && !defined(__BORLANDC__) // Oracle Solaris Studio or Borland Builder
+    #define AS_CAN_USE_CPP11 1
+   #endif
+  #endif
+ #endif
+#endif
 
 // This macro does basically the same thing as offsetof defined in stddef.h, but
 // GNUC should not complain about the usage as I'm not using 0 as the base pointer.
-#define asOFFSET(s,m) ((size_t)(&reinterpret_cast<s*>(100000)->m)-100000)
+#define asOFFSET(s,m) ((int)(size_t)(&reinterpret_cast<s*>(100000)->m)-100000)
 
-#define asFUNCTION(f) asFunctionPtr(f)
+#define asFUNCTION(f) AS_NAMESPACE_QUALIFIER asFunctionPtr(f)
 #if (defined(_MSC_VER) && _MSC_VER <= 1200) || (defined(__BORLANDC__) && __BORLANDC__ < 0x590)
 // MSVC 6 has a bug that prevents it from properly compiling using the correct asFUNCTIONPR with operator >
 // so we need to use ordinary C style cast instead of static_cast. The drawback is that the compiler can't
 // check that the cast is really valid.
 // BCC v5.8 (C++Builder 2006) and earlier have a similar bug which forces us to fall back to a C-style cast.
-#define asFUNCTIONPR(f,p,r) asFunctionPtr((void (*)())((r (*)p)(f)))
+#define asFUNCTIONPR(f,p,r) AS_NAMESPACE_QUALIFIER asFunctionPtr((void (*)())((r (*)p)(f)))
 #else
-#define asFUNCTIONPR(f,p,r) asFunctionPtr((void (*)())(static_cast<r (*)p>(f)))
+#define asFUNCTIONPR(f,p,r) AS_NAMESPACE_QUALIFIER asFunctionPtr(reinterpret_cast<void (*)()>(static_cast<r (*)p>(f)))
 #endif
 
 #ifndef AS_NO_CLASS_METHODS
@@ -398,7 +457,7 @@ typedef void (asCUnknownClass::*asMETHOD_t)();
 
 struct asSFuncPtr
 {
-	asSFuncPtr(asBYTE f)
+	asSFuncPtr(asBYTE f = 0)
 	{
 		for( size_t n = 0; n < sizeof(ptr.dummy); n++ )
 			ptr.dummy[n] = 0;
@@ -416,7 +475,7 @@ struct asSFuncPtr
 		// The largest known method point is 20 bytes (MSVC 64bit),
 		// but with 8byte alignment this becomes 24 bytes. So we need
 		// to be able to store at least that much.
-		char dummy[25]; 
+		char dummy[25];
 		struct {asMETHOD_t   mthd; char dummy[25-sizeof(asMETHOD_t)];} m;
 		struct {asFUNCTION_t func; char dummy[25-sizeof(asFUNCTION_t)];} f;
 	} ptr;
@@ -442,8 +501,8 @@ template <typename T>
  #define AS_METHOD_AMBIGUITY_CAST(t) static_cast<t >
 #endif
 
-#define asMETHOD(c,m) asSMethodPtr<sizeof(void (c::*)())>::Convert((void (c::*)())(&c::m))
-#define asMETHODPR(c,m,p,r) asSMethodPtr<sizeof(void (c::*)())>::Convert(AS_METHOD_AMBIGUITY_CAST(r (c::*)p)(&c::m))
+#define asMETHOD(c,m) AS_NAMESPACE_QUALIFIER asSMethodPtr<sizeof(void (c::*)())>::Convert((void (c::*)())(&c::m))
+#define asMETHODPR(c,m,p,r) AS_NAMESPACE_QUALIFIER asSMethodPtr<sizeof(void (c::*)())>::Convert(AS_METHOD_AMBIGUITY_CAST(r (c::*)p)(&c::m))
 
 #else // Class methods are disabled
 
@@ -451,7 +510,7 @@ struct asSFuncPtr
 {
 	asSFuncPtr(asBYTE f)
 	{
-		for( int n = 0; n < sizeof(ptr.dummy); n++ )
+		for( size_t n = 0; n < sizeof(ptr.dummy); n++ )
 			ptr.dummy[n] = 0;
 		flag = f;
 	}
@@ -492,7 +551,7 @@ struct asSMessageInfo
   #else // statically linked library
     #define AS_API
   #endif
-#elif defined(__GNUC__) 
+#elif defined(__GNUC__)
   #if defined(ANGELSCRIPT_EXPORT)
     #define AS_API __attribute__((visibility ("default")))
   #else
@@ -506,7 +565,7 @@ struct asSMessageInfo
 extern "C"
 {
 	// Engine
-	AS_API asIScriptEngine *asCreateScriptEngine(asDWORD version);
+	AS_API asIScriptEngine *asCreateScriptEngine(asDWORD version = ANGELSCRIPT_VERSION);
 	AS_API const char      *asGetLibraryVersion();
 	AS_API const char      *asGetLibraryOptions();
 
@@ -526,13 +585,83 @@ extern "C"
 	AS_API int               asThreadCleanup();
 
 	// Memory management
-	AS_API int asSetGlobalMemoryFunctions(asALLOCFUNC_t allocFunc, asFREEFUNC_t freeFunc);
-	AS_API int asResetGlobalMemoryFunctions();
+	AS_API int   asSetGlobalMemoryFunctions(asALLOCFUNC_t allocFunc, asFREEFUNC_t freeFunc);
+	AS_API int   asResetGlobalMemoryFunctions();
+	AS_API void *asAllocMem(size_t size);
+	AS_API void  asFreeMem(void *mem);
 
 	// Auxiliary
 	AS_API asILockableSharedBool *asCreateLockableSharedBool();
 }
 #endif // ANGELSCRIPT_DLL_MANUAL_IMPORT
+
+// Determine traits of a type for registration of value types
+// Relies on C++11 features so it can not be used with non-compliant compilers
+#ifdef AS_CAN_USE_CPP11
+
+END_AS_NAMESPACE
+#include <type_traits>
+BEGIN_AS_NAMESPACE
+
+template<typename T>
+asUINT asGetTypeTraits()
+{
+#if defined(_MSC_VER) || defined(_LIBCPP_TYPE_TRAITS) || (__GNUC__ >= 5) || (defined(__clang__) && !defined(CLANG_PRE_STANDARD))
+	// MSVC, XCode/Clang, and gnuc 5+
+	// C++11 compliant code
+	bool hasConstructor        = std::is_default_constructible<T>::value && !std::is_trivially_default_constructible<T>::value;
+	bool hasDestructor         = std::is_destructible<T>::value          && !std::is_trivially_destructible<T>::value;
+	bool hasAssignmentOperator = std::is_copy_assignable<T>::value       && !std::is_trivially_copy_assignable<T>::value;
+	bool hasCopyConstructor    = std::is_copy_constructible<T>::value    && !std::is_trivially_copy_constructible<T>::value;
+#elif (defined(__GNUC__) && (__GNUC__ > 4 || (__GNUC__ == 4 && __GNUC_MINOR__ >= 8))) || (defined(__clang__) && defined(CLANG_PRE_STANDARD))
+	// gnuc 4.8 is using a mix of C++11 standard and pre-standard templates
+	bool hasConstructor        = std::is_default_constructible<T>::value && !std::has_trivial_default_constructor<T>::value;
+	bool hasDestructor         = std::is_destructible<T>::value          && !std::is_trivially_destructible<T>::value;
+	bool hasAssignmentOperator = std::is_copy_assignable<T>::value       && !std::has_trivial_copy_assign<T>::value;
+	bool hasCopyConstructor    = std::is_copy_constructible<T>::value    && !std::has_trivial_copy_constructor<T>::value;
+#else
+	// All other compilers and versions are assumed to use non C++11 compliant code until proven otherwise
+	// Not fully C++11 compliant. The has_trivial checks were used while the standard was still
+	// being elaborated, but were then removed in favor of the above is_trivially checks
+	// http://stackoverflow.com/questions/12702103/writing-code-that-works-when-has-trivial-destructor-is-defined-instead-of-is
+	// https://github.com/mozart/mozart2/issues/51
+	bool hasConstructor        = std::is_default_constructible<T>::value && !std::has_trivial_default_constructor<T>::value;
+	bool hasDestructor         = std::is_destructible<T>::value          && !std::has_trivial_destructor<T>::value;
+	bool hasAssignmentOperator = std::is_copy_assignable<T>::value       && !std::has_trivial_copy_assign<T>::value;
+	bool hasCopyConstructor    = std::is_copy_constructible<T>::value    && !std::has_trivial_copy_constructor<T>::value;
+#endif
+	bool isFloat     = std::is_floating_point<T>::value;
+	bool isPrimitive = std::is_integral<T>::value || std::is_pointer<T>::value || std::is_enum<T>::value;
+	bool isClass     = std::is_class<T>::value;
+	bool isArray     = std::is_array<T>::value;
+
+	if( isFloat )
+		return asOBJ_APP_FLOAT;
+	if( isPrimitive )
+		return asOBJ_APP_PRIMITIVE;
+
+	if( isClass )
+	{
+		asDWORD flags = asOBJ_APP_CLASS;
+		if( hasConstructor )
+			flags |= asOBJ_APP_CLASS_CONSTRUCTOR;
+		if( hasDestructor )
+			flags |= asOBJ_APP_CLASS_DESTRUCTOR;
+		if( hasAssignmentOperator )
+			flags |= asOBJ_APP_CLASS_ASSIGNMENT;
+		if( hasCopyConstructor )
+			flags |= asOBJ_APP_CLASS_COPY_CONSTRUCTOR;
+		return flags;
+	}
+
+	if( isArray )
+		return asOBJ_APP_ARRAY;
+
+	// Unknown type traits
+	return 0;
+}
+
+#endif // c++11
 
 // Interface declarations
 
@@ -542,6 +671,7 @@ public:
 	// Memory management
 	virtual int AddRef() const = 0;
 	virtual int Release() const = 0;
+	virtual int ShutDownAndRelease() = 0;
 
 	// Engine properties
 	virtual int     SetEngineProperty(asEEngineProp property, asPWORD value) = 0;
@@ -549,15 +679,16 @@ public:
 
 	// Compiler messages
 	virtual int SetMessageCallback(const asSFuncPtr &callback, void *obj, asDWORD callConv) = 0;
+	virtual int GetMessageCallback(asSFuncPtr *callback, void **obj, asDWORD *callConv) = 0;
 	virtual int ClearMessageCallback() = 0;
 	virtual int WriteMessage(const char *section, int row, int col, asEMsgType type, const char *message) = 0;
 
 	// JIT Compiler
-	virtual int SetJITCompiler(asIJITCompiler *compiler) = 0;
-	virtual asIJITCompiler *GetJITCompiler() const = 0;
+	virtual int SetJITCompiler(asIJITCompilerAbstract *compiler) = 0;
+	virtual asIJITCompilerAbstract *GetJITCompiler() const = 0;
 
 	// Global functions
-	virtual int                RegisterGlobalFunction(const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv, void *objForThiscall = 0) = 0;
+	virtual int                RegisterGlobalFunction(const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv, void *auxiliary = 0) = 0;
 	virtual asUINT             GetGlobalFunctionCount() const = 0;
 	virtual asIScriptFunction *GetGlobalFunctionByIndex(asUINT index) const = 0;
 	virtual asIScriptFunction *GetGlobalFunctionByDecl(const char *declaration) const = 0;
@@ -570,41 +701,42 @@ public:
 	virtual int    GetGlobalPropertyIndexByDecl(const char *decl) const = 0;
 
 	// Object types
-	virtual int            RegisterObjectType(const char *obj, int byteSize, asDWORD flags) = 0;
-	virtual int            RegisterObjectProperty(const char *obj, const char *declaration, int byteOffset) = 0;
-	virtual int            RegisterObjectMethod(const char *obj, const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv) = 0;
-	virtual int            RegisterObjectBehaviour(const char *obj, asEBehaviours behaviour, const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv, void *objForThiscall = 0) = 0;
+	virtual int            RegisterObjectType(const char *obj, int byteSize, asQWORD flags) = 0;
+	virtual int            RegisterObjectProperty(const char *obj, const char *declaration, int byteOffset, int compositeOffset = 0, bool isCompositeIndirect = false) = 0;
+	virtual int            RegisterObjectMethod(const char *obj, const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv, void *auxiliary = 0, int compositeOffset = 0, bool isCompositeIndirect = false) = 0;
+	virtual int            RegisterObjectBehaviour(const char *obj, asEBehaviours behaviour, const char *declaration, const asSFuncPtr &funcPointer, asDWORD callConv, void *auxiliary = 0, int compositeOffset = 0, bool isCompositeIndirect = false) = 0;
 	virtual int            RegisterInterface(const char *name) = 0;
 	virtual int            RegisterInterfaceMethod(const char *intf, const char *declaration) = 0;
 	virtual asUINT         GetObjectTypeCount() const = 0;
-	virtual asIObjectType *GetObjectTypeByIndex(asUINT index) const = 0;
-	virtual asIObjectType *GetObjectTypeByName(const char *name) const = 0;
+	virtual asITypeInfo   *GetObjectTypeByIndex(asUINT index) const = 0;
 
 	// String factory
-	virtual int RegisterStringFactory(const char *datatype, const asSFuncPtr &factoryFunc, asDWORD callConv, void *objForThiscall = 0) = 0;
-	virtual int GetStringFactoryReturnTypeId() const = 0;
+	virtual int RegisterStringFactory(const char *datatype, asIStringFactory *factory) = 0;
+	virtual int GetStringFactory(asDWORD* typeModifiers = 0, asIStringFactory** factory = 0) const = 0;
+#ifdef AS_DEPRECATED
+	// deprecated since 2024-07-27, 2.38.0
+	virtual int GetStringFactoryReturnTypeId(asDWORD *flags = 0) const = 0;
+#endif
 
 	// Default array type
 	virtual int RegisterDefaultArrayType(const char *type) = 0;
 	virtual int GetDefaultArrayTypeId() const = 0;
 
 	// Enums
-	virtual int         RegisterEnum(const char *type) = 0;
-	virtual int         RegisterEnumValue(const char *type, const char *name, int value) = 0;
-	virtual asUINT      GetEnumCount() const = 0;
-	virtual const char *GetEnumByIndex(asUINT index, int *enumTypeId, const char **nameSpace = 0, const char **configGroup = 0, asDWORD *accessMask = 0) const = 0;
-	virtual int         GetEnumValueCount(int enumTypeId) const = 0;
-	virtual const char *GetEnumValueByIndex(int enumTypeId, asUINT index, int *outValue) const = 0;
+	virtual int          RegisterEnum(const char* typeName, const char* underlyingType = "int32") = 0;
+	virtual int          RegisterEnumValue(const char* type, const char* name, asINT64 value) = 0;
+	virtual asUINT       GetEnumCount() const = 0;
+	virtual asITypeInfo *GetEnumByIndex(asUINT index) const = 0;
 
 	// Funcdefs
-	virtual int                RegisterFuncdef(const char *decl) = 0;
-	virtual asUINT             GetFuncdefCount() const = 0;
-	virtual asIScriptFunction *GetFuncdefByIndex(asUINT index) const = 0;
+	virtual int          RegisterFuncdef(const char *decl) = 0;
+	virtual asUINT       GetFuncdefCount() const = 0;
+	virtual asITypeInfo *GetFuncdefByIndex(asUINT index) const = 0;
 
 	// Typedefs
-	virtual int         RegisterTypedef(const char *type, const char *decl) = 0;
-	virtual asUINT      GetTypedefCount() const = 0;
-	virtual const char *GetTypedefByIndex(asUINT index, int *typeId, const char **nameSpace = 0, const char **configGroup = 0, asDWORD *accessMask = 0) const = 0;
+	virtual int          RegisterTypedef(const char *type, const char *decl) = 0;
+	virtual asUINT       GetTypedefCount() const = 0;
+	virtual asITypeInfo *GetTypedefByIndex(asUINT index) const = 0;
 
 	// Configuration groups
 	virtual int         BeginConfigGroup(const char *groupName) = 0;
@@ -617,59 +749,77 @@ public:
 	// Script modules
 	virtual asIScriptModule *GetModule(const char *module, asEGMFlags flag = asGM_ONLY_IF_EXISTS) = 0;
 	virtual int              DiscardModule(const char *module) = 0;
+	virtual asUINT           GetModuleCount() const = 0;
+	virtual asIScriptModule *GetModuleByIndex(asUINT index) const = 0;
 
 	// Script functions
+	virtual int                GetLastFunctionId() const = 0;
 	virtual asIScriptFunction *GetFunctionById(int funcId) const = 0;
-    virtual asIScriptFunction *GetFuncDefFromTypeId(int typeId) const = 0;
 
 	// Type identification
-	virtual asIObjectType *GetObjectTypeById(int typeId) const = 0;
 	virtual int            GetTypeIdByDecl(const char *decl) const = 0;
 	virtual const char    *GetTypeDeclaration(int typeId, bool includeNamespace = false) const = 0;
 	virtual int            GetSizeOfPrimitiveType(int typeId) const = 0;
+	virtual asITypeInfo   *GetTypeInfoById(int typeId) const = 0;
+	virtual asITypeInfo   *GetTypeInfoByName(const char *name) const = 0;
+	virtual asITypeInfo   *GetTypeInfoByDecl(const char *decl) const = 0;
 
 	// Script execution
 	virtual asIScriptContext      *CreateContext() = 0;
-#ifdef AS_DEPRECATED
-	// Deprecated since 2.27.0, 2013-07-18
-	virtual void                  *CreateScriptObject(int typeId) = 0;
-	virtual void                  *CreateScriptObjectCopy(void *obj, int typeId) = 0;
-	virtual void                  *CreateUninitializedScriptObject(int typeId) = 0;
-	virtual void                   AssignScriptObject(void *dstObj, void *srcObj, int typeId) = 0;
-	virtual void                   ReleaseScriptObject(void *obj, int typeId) = 0;
-	virtual void                   AddRefScriptObject(void *obj, int typeId) = 0;
-#endif
-	virtual void                  *CreateScriptObject(const asIObjectType *type) = 0;
-	virtual void                  *CreateScriptObjectCopy(void *obj, const asIObjectType *type) = 0;
-	virtual void                  *CreateUninitializedScriptObject(const asIObjectType *type) = 0;
+	virtual void                  *CreateScriptObject(const asITypeInfo *type) = 0;
+	virtual void                  *CreateScriptObjectCopy(void *obj, const asITypeInfo *type) = 0;
+	virtual void                  *CreateUninitializedScriptObject(const asITypeInfo *type) = 0;
 	virtual asIScriptFunction     *CreateDelegate(asIScriptFunction *func, void *obj) = 0;
-	virtual void                   AssignScriptObject(void *dstObj, void *srcObj, const asIObjectType *type) = 0;
-	virtual void                   ReleaseScriptObject(void *obj, const asIObjectType *type) = 0;
-	virtual void                   AddRefScriptObject(void *obj, const asIObjectType *type) = 0;
-	virtual bool                   IsHandleCompatibleWithObject(void *obj, int objTypeId, int handleTypeId) const = 0;
-	virtual asILockableSharedBool *GetWeakRefFlagOfScriptObject(void *obj, const asIObjectType *type) const = 0;
+	virtual int                    AssignScriptObject(void *dstObj, void *srcObj, const asITypeInfo *type) = 0;
+	virtual void                   ReleaseScriptObject(void *obj, const asITypeInfo *type) = 0;
+	virtual void                   AddRefScriptObject(void *obj, const asITypeInfo *type) = 0;
+	virtual int                    RefCastObject(void *obj, asITypeInfo *fromType, asITypeInfo *toType, void **newPtr, bool useOnlyImplicitCast = false) = 0;
+	virtual asILockableSharedBool *GetWeakRefFlagOfScriptObject(void *obj, const asITypeInfo *type) const = 0;
+
+	// Context pooling
+	virtual asIScriptContext      *RequestContext() = 0;
+	virtual void                   ReturnContext(asIScriptContext *ctx) = 0;
+	virtual int                    SetContextCallbacks(asREQUESTCONTEXTFUNC_t requestCtx, asRETURNCONTEXTFUNC_t returnCtx, void *param = 0) = 0;
 
 	// String interpretation
-	virtual asETokenClass ParseToken(const char *string, size_t stringLength = 0, int *tokenLength = 0) const = 0;
+	virtual asETokenClass ParseToken(const char *string, size_t stringLength = 0, asUINT *tokenLength = 0) const = 0;
 
 	// Garbage collection
-	virtual int  GarbageCollect(asDWORD flags = asGC_FULL_CYCLE) = 0;
+	virtual int  GarbageCollect(asDWORD flags = asGC_FULL_CYCLE, asUINT numIterations = 1) = 0;
 	virtual void GetGCStatistics(asUINT *currentSize, asUINT *totalDestroyed = 0, asUINT *totalDetected = 0, asUINT *newObjects = 0, asUINT *totalNewDestroyed = 0) const = 0;
-	virtual int  NotifyGarbageCollectorOfNewObject(void *obj, asIObjectType *type) = 0;
-	virtual int  GetObjectInGC(asUINT idx, asUINT *seqNbr = 0, void **obj = 0, asIObjectType **type = 0) = 0;
+	virtual int  NotifyGarbageCollectorOfNewObject(void *obj, asITypeInfo *type) = 0;
+	virtual int  GetObjectInGC(asUINT idx, asUINT *seqNbr = 0, void **obj = 0, asITypeInfo **type = 0) = 0;
 	virtual void GCEnumCallback(void *reference) = 0;
+	virtual void ForwardGCEnumReferences(void *ref, asITypeInfo *type) = 0;
+	virtual void ForwardGCReleaseReferences(void *ref, asITypeInfo *type) = 0;
+	virtual void SetCircularRefDetectedCallback(asCIRCULARREFFUNC_t callback, void *param = 0) = 0;
 
 	// User data
 	virtual void *SetUserData(void *data, asPWORD type = 0) = 0;
 	virtual void *GetUserData(asPWORD type = 0) const = 0;
 	virtual void  SetEngineUserDataCleanupCallback(asCLEANENGINEFUNC_t callback, asPWORD type = 0) = 0;
-	virtual void  SetModuleUserDataCleanupCallback(asCLEANMODULEFUNC_t callback) = 0;
-	virtual void  SetContextUserDataCleanupCallback(asCLEANCONTEXTFUNC_t callback) = 0;
-	virtual void  SetFunctionUserDataCleanupCallback(asCLEANFUNCTIONFUNC_t callback) = 0;
-	virtual void  SetObjectTypeUserDataCleanupCallback(asCLEANOBJECTTYPEFUNC_t callback, asPWORD type = 0) = 0;
+	virtual void  SetModuleUserDataCleanupCallback(asCLEANMODULEFUNC_t callback, asPWORD type = 0) = 0;
+	virtual void  SetContextUserDataCleanupCallback(asCLEANCONTEXTFUNC_t callback, asPWORD type = 0) = 0;
+	virtual void  SetFunctionUserDataCleanupCallback(asCLEANFUNCTIONFUNC_t callback, asPWORD type = 0) = 0;
+	virtual void  SetTypeInfoUserDataCleanupCallback(asCLEANTYPEINFOFUNC_t callback, asPWORD type = 0) = 0;
+	virtual void  SetScriptObjectUserDataCleanupCallback(asCLEANSCRIPTOBJECTFUNC_t callback, asPWORD type = 0) = 0;
+
+	// Exception handling
+	virtual int SetTranslateAppExceptionCallback(const asSFuncPtr &callback, void *param, int callConv) = 0;
 
 protected:
 	virtual ~asIScriptEngine() {}
+};
+
+class asIStringFactory
+{
+public:
+	virtual const void *GetStringConstant(const char *data, asUINT length) = 0;
+	virtual int         ReleaseStringConstant(const void *str) = 0;
+	virtual int         GetRawStringData(const void *str, char *data, asUINT *length) const = 0;
+
+	// The destructor doesn't have to be protected as the string factory is not necessarily reference counted
+	virtual ~asIStringFactory() {}
 };
 
 class asIThreadManager
@@ -714,19 +864,18 @@ public:
 
 	// Type identification
 	virtual asUINT         GetObjectTypeCount() const = 0;
-	virtual asIObjectType *GetObjectTypeByIndex(asUINT index) const = 0;
-	virtual asIObjectType *GetObjectTypeByName(const char *name) const = 0;
+	virtual asITypeInfo   *GetObjectTypeByIndex(asUINT index) const = 0;
 	virtual int            GetTypeIdByDecl(const char *decl) const = 0;
+	virtual asITypeInfo   *GetTypeInfoByName(const char *name) const = 0;
+	virtual asITypeInfo   *GetTypeInfoByDecl(const char *decl) const = 0;
 
 	// Enums
-	virtual asUINT      GetEnumCount() const = 0;
-	virtual const char *GetEnumByIndex(asUINT index, int *enumTypeId, const char **nameSpace = 0) const = 0;
-	virtual int         GetEnumValueCount(int enumTypeId) const = 0;
-	virtual const char *GetEnumValueByIndex(int enumTypeId, asUINT index, int *outValue) const = 0;
+	virtual asUINT       GetEnumCount() const = 0;
+	virtual asITypeInfo *GetEnumByIndex(asUINT index) const = 0;
 
 	// Typedefs
-	virtual asUINT      GetTypedefCount() const = 0;
-	virtual const char *GetTypedefByIndex(asUINT index, int *typeId, const char **nameSpace = 0) const = 0;
+	virtual asUINT       GetTypedefCount() const = 0;
+	virtual asITypeInfo *GetTypedefByIndex(asUINT index) const = 0;
 
 	// Dynamic binding between modules
 	virtual asUINT      GetImportedFunctionCount() const = 0;
@@ -738,13 +887,13 @@ public:
 	virtual int         BindAllImportedFunctions() = 0;
 	virtual int         UnbindAllImportedFunctions() = 0;
 
-	// Bytecode saving and loading
+	// Byte code saving and loading
 	virtual int SaveByteCode(asIBinaryStream *out, bool stripDebugInfo = false) const = 0;
 	virtual int LoadByteCode(asIBinaryStream *in, bool *wasDebugInfoStripped = 0) = 0;
 
 	// User data
-	virtual void *SetUserData(void *data) = 0;
-	virtual void *GetUserData() const = 0;
+	virtual void *SetUserData(void *data, asPWORD type = 0) = 0;
+	virtual void *GetUserData(asPWORD type = 0) const = 0;
 
 protected:
 	virtual ~asIScriptModule() {}
@@ -783,6 +932,7 @@ public:
 	virtual int   SetArgDouble(asUINT arg, double value) = 0;
 	virtual int   SetArgAddress(asUINT arg, void *addr) = 0;
 	virtual int   SetArgObject(asUINT arg, void *obj) = 0;
+	virtual int   SetArgVarType(asUINT arg, void *ptr, int typeId) = 0;
 	virtual void *GetAddressOfArg(asUINT arg) = 0;
 
 	// Return value
@@ -797,32 +947,51 @@ public:
 	virtual void   *GetAddressOfReturnValue() = 0;
 
 	// Exception handling
-	virtual int                SetException(const char *string) = 0;
+	virtual int                SetException(const char *info, bool allowCatch = true) = 0;
 	virtual int                GetExceptionLineNumber(int *column = 0, const char **sectionName = 0) = 0;
 	virtual asIScriptFunction *GetExceptionFunction() = 0;
 	virtual const char *       GetExceptionString() = 0;
-	virtual int                SetExceptionCallback(asSFuncPtr callback, void *obj, int callConv) = 0;
+	virtual bool               WillExceptionBeCaught() = 0;
+	virtual int                SetExceptionCallback(const asSFuncPtr &callback, void *obj, int callConv) = 0;
 	virtual void               ClearExceptionCallback() = 0;
 
 	// Debugging
-	virtual int                SetLineCallback(asSFuncPtr callback, void *obj, int callConv) = 0;
+	virtual int                SetLineCallback(const asSFuncPtr &callback, void *obj, int callConv) = 0;
 	virtual void               ClearLineCallback() = 0;
 	virtual asUINT             GetCallstackSize() const = 0;
 	virtual asIScriptFunction *GetFunction(asUINT stackLevel = 0) = 0;
 	virtual int                GetLineNumber(asUINT stackLevel = 0, int *column = 0, const char **sectionName = 0) = 0;
 	virtual int                GetVarCount(asUINT stackLevel = 0) = 0;
+	virtual int                GetVar(asUINT varIndex, asUINT stackLevel, const char** name, int* typeId = 0, asETypeModifiers* typeModifiers = 0, bool* isVarOnHeap = 0, int* stackOffset = 0) = 0;
+#ifdef AS_DEPRECATED
+	// deprecated since 2022-05-04, 2.36.0
 	virtual const char        *GetVarName(asUINT varIndex, asUINT stackLevel = 0) = 0;
-	virtual const char        *GetVarDeclaration(asUINT varIndex, asUINT stackLevel = 0) = 0;
+#endif
+	virtual const char        *GetVarDeclaration(asUINT varIndex, asUINT stackLevel = 0, bool includeNamespace = false) = 0;
+#ifdef AS_DEPRECATED
+	// deprecated since 2022-05-04, 2.36.0
 	virtual int                GetVarTypeId(asUINT varIndex, asUINT stackLevel = 0) = 0;
-	virtual void              *GetAddressOfVar(asUINT varIndex, asUINT stackLevel = 0) = 0;
+#endif
+	virtual void              *GetAddressOfVar(asUINT varIndex, asUINT stackLevel = 0, bool dontDereference = false, bool returnAddressOfUnitializedObjects = false) = 0;
 	virtual bool               IsVarInScope(asUINT varIndex, asUINT stackLevel = 0) = 0;
 	virtual int                GetThisTypeId(asUINT stackLevel = 0) = 0;
 	virtual void              *GetThisPointer(asUINT stackLevel = 0) = 0;
 	virtual asIScriptFunction *GetSystemFunction() = 0;
 
 	// User data
-	virtual void *SetUserData(void *data) = 0;
-	virtual void *GetUserData() const = 0;
+	virtual void *SetUserData(void *data, asPWORD type = 0) = 0;
+	virtual void *GetUserData(asPWORD type = 0) const = 0;
+
+	// Serialization
+	virtual int StartDeserialization() = 0;
+	virtual int FinishDeserialization() = 0;
+	virtual int PushFunction(asIScriptFunction *func, void *object) = 0;
+	virtual int GetStateRegisters(asUINT stackLevel, asIScriptFunction **callingSystemFunction, asIScriptFunction **initialFunction, asDWORD *origStackPointer, asDWORD *argumentsSize, asQWORD *valueRegister, void **objectRegister, asITypeInfo **objectTypeRegister) = 0;
+	virtual int GetCallStateRegisters(asUINT stackLevel, asDWORD *stackFramePointer, asIScriptFunction **currentFunction, asDWORD *programPointer, asDWORD *stackPointer, asDWORD *stackIndex) = 0;
+	virtual int SetStateRegisters(asUINT stackLevel, asIScriptFunction *callingSystemFunction, asIScriptFunction *initialFunction, asDWORD origStackPointer, asDWORD argumentsSize, asQWORD valueRegister, void *objectRegister, asITypeInfo *objectTypeRegister) = 0;
+	virtual int SetCallStateRegisters(asUINT stackLevel, asDWORD stackFramePointer, asIScriptFunction *currentFunction, asDWORD programPointer, asDWORD stackPointer, asDWORD stackIndex) = 0;
+	virtual int GetArgsOnStackCount(asUINT stackLevel) = 0;
+	virtual int GetArgOnStack(asUINT stackLevel, asUINT arg, int* typeId, asUINT *flags, void** address) = 0;
 
 protected:
 	virtual ~asIScriptContext() {}
@@ -834,6 +1003,7 @@ public:
 	// Miscellaneous
 	virtual asIScriptEngine   *GetEngine() const = 0;
 	virtual asIScriptFunction *GetFunction() const = 0;
+	virtual void              *GetAuxiliary() const = 0;
 
 	// Object
 	virtual void   *GetObject() = 0;
@@ -872,12 +1042,13 @@ class asIScriptObject
 {
 public:
 	// Memory management
-	virtual int AddRef() const = 0;
-	virtual int Release() const = 0;
+	virtual int                    AddRef() const = 0;
+	virtual int                    Release() const = 0;
+	virtual asILockableSharedBool *GetWeakRefFlag() const = 0;
 
 	// Type info
 	virtual int            GetTypeId() const = 0;
-	virtual asIObjectType *GetObjectType() const = 0;
+	virtual asITypeInfo   *GetObjectType() const = 0;
 
 	// Class properties
 	virtual asUINT      GetPropertyCount() const = 0;
@@ -885,16 +1056,22 @@ public:
 	virtual const char *GetPropertyName(asUINT prop) const = 0;
 	virtual void       *GetAddressOfProperty(asUINT prop) = 0;
 
+	// Miscellaneous
 	virtual asIScriptEngine *GetEngine() const = 0;
-	virtual int              CopyFrom(asIScriptObject *other) = 0;
+	virtual int              CopyFrom(const asIScriptObject *other) = 0;
+
+	// User data
+	virtual void *SetUserData(void *data, asPWORD type = 0) = 0;
+	virtual void *GetUserData(asPWORD type = 0) const = 0;
 
 protected:
 	virtual ~asIScriptObject() {}
 };
 
-class asIObjectType
+class asITypeInfo
 {
 public:
+	// Miscellaneous
 	virtual asIScriptEngine *GetEngine() const = 0;
 	virtual const char      *GetConfigGroup() const = 0;
 	virtual asDWORD          GetAccessMask() const = 0;
@@ -907,19 +1084,20 @@ public:
 	// Type info
 	virtual const char      *GetName() const = 0;
 	virtual	const char      *GetNamespace() const = 0;
-	virtual asIObjectType   *GetBaseType() const = 0;
-	virtual bool             DerivesFrom(const asIObjectType *objType) const = 0;
-	virtual asDWORD          GetFlags() const = 0;
+	virtual asITypeInfo     *GetBaseType() const = 0;
+	virtual bool             DerivesFrom(const asITypeInfo *objType) const = 0;
+	virtual asQWORD          GetFlags() const = 0;
 	virtual asUINT           GetSize() const = 0;
 	virtual int              GetTypeId() const = 0;
 	virtual int              GetSubTypeId(asUINT subTypeIndex = 0) const = 0;
-	virtual asIObjectType   *GetSubType(asUINT subTypeIndex = 0) const = 0;
+	virtual asITypeInfo     *GetSubType(asUINT subTypeIndex = 0) const = 0;
 	virtual asUINT           GetSubTypeCount() const = 0;
+	virtual int              GetUnderlyingTypeId() const = 0;
 
 	// Interfaces
 	virtual asUINT           GetInterfaceCount() const = 0;
-	virtual asIObjectType   *GetInterface(asUINT index) const = 0;
-	virtual bool             Implements(const asIObjectType *objType) const = 0;
+	virtual asITypeInfo     *GetInterface(asUINT index) const = 0;
+	virtual bool             Implements(const asITypeInfo *objType) const = 0;
 
 	// Factories
 	virtual asUINT             GetFactoryCount() const = 0;
@@ -934,19 +1112,37 @@ public:
 
 	// Properties
 	virtual asUINT      GetPropertyCount() const = 0;
-	virtual int         GetProperty(asUINT index, const char **name, int *typeId = 0, bool *isPrivate = 0, int *offset = 0, bool *isReference = 0, asDWORD *accessMask = 0) const = 0;
-	virtual const char *GetPropertyDeclaration(asUINT index) const = 0;
+	virtual int         GetProperty(asUINT index, const char **name, int *typeId = 0, bool *isPrivate = 0, bool *isProtected = 0, int *offset = 0, bool *isReference = 0, asDWORD *accessMask = 0, int *compositeOffset = 0, bool *isCompositeIndirect = 0, bool *isConst = 0) const = 0;
+	virtual const char *GetPropertyDeclaration(asUINT index, bool includeNamespace = false) const = 0;
 
 	// Behaviours
 	virtual asUINT             GetBehaviourCount() const = 0;
 	virtual asIScriptFunction *GetBehaviourByIndex(asUINT index, asEBehaviours *outBehaviour) const = 0;
+
+	// Child types
+	virtual asUINT       GetChildFuncdefCount() const = 0;
+	virtual asITypeInfo *GetChildFuncdef(asUINT index) const = 0;
+	virtual asITypeInfo *GetParentType() const = 0;
+
+	// Enums
+	virtual asUINT      GetEnumValueCount() const = 0;
+	virtual const char *GetEnumValueByIndex(asUINT index, asINT64 *outValue) const = 0;
+
+#ifdef AS_DEPRECATED
+	// deprecated since 2025-09-13, 2.39.0
+	// Typedef
+	virtual int GetTypedefTypeId() const = 0;
+#endif
+
+	// Funcdef
+	virtual asIScriptFunction *GetFuncdefSignature() const = 0;
 
 	// User data
 	virtual void *SetUserData(void *data, asPWORD type = 0) = 0;
 	virtual void *GetUserData(asPWORD type = 0) const = 0;
 
 protected:
-	virtual ~asIObjectType() {}
+	virtual ~asITypeInfo() {}
 };
 
 class asIScriptFunction
@@ -963,46 +1159,67 @@ public:
 	virtual asEFuncType      GetFuncType() const = 0;
 	virtual const char      *GetModuleName() const = 0;
 	virtual asIScriptModule *GetModule() const = 0;
+#ifdef AS_DEPRECATED
+	// deprecated since 2025-04-25, 2.38.0
 	virtual const char      *GetScriptSectionName() const = 0;
+#endif
 	virtual const char      *GetConfigGroup() const = 0;
 	virtual asDWORD          GetAccessMask() const = 0;
+	virtual void            *GetAuxiliary() const = 0;
 
 	// Function signature
-	virtual asIObjectType   *GetObjectType() const = 0;
+	virtual asITypeInfo     *GetObjectType() const = 0;
 	virtual const char      *GetObjectName() const = 0;
 	virtual const char      *GetName() const = 0;
 	virtual const char      *GetNamespace() const = 0;
-	virtual const char      *GetDeclaration(bool includeObjectName = true, bool includeNamespace = false) const = 0;
+	virtual const char      *GetDeclaration(bool includeObjectName = true, bool includeNamespace = false, bool includeParamNames = false) const = 0;
 	virtual bool             IsReadOnly() const = 0;
 	virtual bool             IsPrivate() const = 0;
+	virtual bool             IsProtected() const = 0;
 	virtual bool             IsFinal() const = 0;
 	virtual bool             IsOverride() const = 0;
 	virtual bool             IsShared() const = 0;
+	virtual bool             IsExplicit() const = 0;
+	virtual bool             IsProperty() const = 0;
+	virtual bool             IsVariadic() const = 0;
 	virtual asUINT           GetParamCount() const = 0;
-	virtual int              GetParamTypeId(asUINT index, asDWORD *flags = 0) const = 0;
+	virtual int              GetParam(asUINT index, int *typeId, asDWORD *flags = 0, const char **name = 0, const char **defaultArg = 0) const = 0;
 	virtual int              GetReturnTypeId(asDWORD *flags = 0) const = 0;
 
-	// Type id for function pointers 
+	// Template functions
+	virtual asUINT           GetSubTypeCount() const = 0;
+	virtual int              GetSubTypeId(asUINT subTypeIndex = 0) const = 0;
+	virtual asITypeInfo     *GetSubType(asUINT subTypeIndex = 0) const = 0;
+
+	// Type id for function pointers
 	virtual int              GetTypeId() const = 0;
 	virtual bool             IsCompatibleWithTypeId(int typeId) const = 0;
 
 	// Delegates
 	virtual void              *GetDelegateObject() const = 0;
-	virtual asIObjectType     *GetDelegateObjectType() const = 0;
+	virtual asITypeInfo       *GetDelegateObjectType() const = 0;
 	virtual asIScriptFunction *GetDelegateFunction() const = 0;
 
 	// Debug information
 	virtual asUINT           GetVarCount() const = 0;
 	virtual int              GetVar(asUINT index, const char **name, int *typeId = 0) const = 0;
-	virtual const char      *GetVarDecl(asUINT index) const = 0;
+	virtual const char      *GetVarDecl(asUINT index, bool includeNamespace = false) const = 0;
+#ifdef AS_DEPRECATED
+	// deprecated since 2025-11-14, 2.39.0
 	virtual int              FindNextLineWithCode(int line) const = 0;
+#endif
+	virtual int              GetDeclaredAt(const char** scriptSection, int* row, int* col) const = 0;
+	virtual int              GetLineEntryCount() const = 0;
+	virtual int              GetLineEntry(asUINT index, int* row, int* col, const char** sectionName, const asDWORD** byteCode) const = 0;
 
 	// For JIT compilation
 	virtual asDWORD         *GetByteCode(asUINT *length = 0) = 0;
+	virtual int              SetJITFunction(asJITFunction jitFunc) = 0;
+	virtual asJITFunction    GetJITFunction() const = 0;
 
 	// User data
-	virtual void            *SetUserData(void *userData) = 0;
-	virtual void            *GetUserData() const = 0;
+	virtual void            *SetUserData(void *userData, asPWORD type = 0) = 0;
+	virtual void            *GetUserData(asPWORD type = 0) const = 0;
 
 protected:
 	virtual ~asIScriptFunction() {};
@@ -1011,8 +1228,8 @@ protected:
 class asIBinaryStream
 {
 public:
-	virtual void Read(void *ptr, asUINT size) = 0;
-	virtual void Write(const void *ptr, asUINT size) = 0;
+	virtual int Read(void *ptr, asUINT size) = 0;
+	virtual int Write(const void *ptr, asUINT size) = 0;
 
 public:
 	virtual ~asIBinaryStream() {}
@@ -1028,7 +1245,7 @@ public:
 	// Value
 	virtual bool Get() const = 0;
 	virtual void Set(bool val) = 0;
-	
+
 	// Thread management
 	virtual void Lock() const = 0;
 	virtual void Unlock() const = 0;
@@ -1049,7 +1266,7 @@ inline asSFuncPtr asFunctionPtr(T func)
 	asSFuncPtr p(2);
 
 #ifdef AS_64BIT_PTR
-	// The size_t cast is to avoid a compiler warning with asFUNCTION(0) 
+	// The size_t cast is to avoid a compiler warning with asFUNCTION(0)
 	// on 64bit, as 0 is interpreted as a 32bit int value
 	p.ptr.f.func = reinterpret_cast<asFUNCTION_t>(size_t(func));
 #else
@@ -1145,9 +1362,9 @@ struct asSMethodPtr<SINGLE_PTR_SIZE+2*sizeof(int)>
 
 #if defined(_MSC_VER) && !defined(AS_64BIT_PTR)
 			// Method pointers for virtual inheritance is not supported,
-			// as it requires the location of the vbase table, which is 
+			// as it requires the location of the vbase table, which is
 			// only available to the C++ compiler, but not in the method
-			// pointer. 
+			// pointer.
 
 			// You can get around this by forward declaring the class and
 			// storing the sizeof its method pointer in a constant. Example:
@@ -1211,20 +1428,35 @@ struct asSVMRegisters
 	asDWORD          *stackPointer;       // top of stack (grows downward)
 	asQWORD           valueRegister;      // temp register for primitives
 	void             *objectRegister;     // temp register for objects and handles
-	asIObjectType    *objectType;         // type of object held in object register
+	asITypeInfo      *objectType;         // type of object held in object register
 	bool              doProcessSuspend;   // whether or not the JIT should break out when it encounters a suspend instruction
 	asIScriptContext *ctx;                // the active context
 };
 
-typedef void (*asJITFunction)(asSVMRegisters *registers, asPWORD jitArg);
+class asIJITCompilerAbstract
+{
+public:
+	virtual ~asIJITCompilerAbstract() {}
+};
 
-class asIJITCompiler
+// JIT Compiler interface version 1
+class asIJITCompiler : public asIJITCompilerAbstract
 {
 public:
 	virtual int  CompileFunction(asIScriptFunction *function, asJITFunction *output) = 0;
 	virtual void ReleaseJITFunction(asJITFunction func) = 0;
 public:
 	virtual ~asIJITCompiler() {}
+};
+
+// JIT Compiler interface version 2
+class asIJITCompilerV2 : public asIJITCompilerAbstract
+{
+public:
+	virtual void NewFunction(asIScriptFunction* scriptFunc) = 0;
+	virtual void CleanFunction(asIScriptFunction *scriptFunc, asJITFunction jitFunc) = 0;
+public:
+	virtual ~asIJITCompilerV2() {}
 };
 
 // Byte code instructions
@@ -1290,7 +1522,7 @@ enum asEBCInstr
 	asBC_JMPP			= 57,
 	asBC_PopRPtr		= 58,
 	asBC_PshRPtr		= 59,
-	asBC_STR			= 60,
+	asBC_STR			= 60,  // Not used anymore
 	asBC_CALLSYS		= 61,
 	asBC_CALLBND		= 62,
 	asBC_SUSPEND		= 63,
@@ -1419,10 +1651,22 @@ enum asEBCInstr
 	asBC_RefCpyV		= 186,
 	asBC_JLowZ			= 187,
 	asBC_JLowNZ			= 188,
-
-	asBC_MAXBYTECODE	= 189,
+	asBC_AllocMem		= 189,
+	asBC_SetListSize	= 190,
+	asBC_PshListElmnt	= 191,
+	asBC_SetListType	= 192,
+	asBC_POWi			= 193,
+	asBC_POWu			= 194,
+	asBC_POWf			= 195,
+	asBC_POWd			= 196,
+	asBC_POWdi			= 197,
+	asBC_POWi64			= 198,
+	asBC_POWu64			= 199,
+	asBC_Thiscall1		= 200,
+	asBC_MAXBYTECODE	= 201,
 
 	// Temporary tokens. Can't be output to the final program
+	asBC_TryBlock		= 250,
 	asBC_VarDecl		= 251,
 	asBC_Block			= 252,
 	asBC_ObjInfo		= 253,
@@ -1452,11 +1696,15 @@ enum asEBCType
 	asBCTYPE_QW_DW_ARG    = 16,
 	asBCTYPE_rW_QW_ARG    = 17,
 	asBCTYPE_W_DW_ARG     = 18,
-	asBCTYPE_rW_W_DW_ARG  = 19
+	asBCTYPE_rW_W_DW_ARG  = 19,
+	asBCTYPE_rW_DW_DW_ARG = 20,
+	asBCTYPE_W_DW_DW_ARG  = 21,
+	asBCTYPE_W_QW_DW_ARG  = 22,
+	asBCTYPE_W_rW_ARG     = 23
 };
 
 // Instruction type sizes
-const int asBCTypeSize[20] =
+const int asBCTypeSize[24] =
 {
 	0, // asBCTYPE_INFO
 	1, // asBCTYPE_NO_ARG
@@ -1477,7 +1725,11 @@ const int asBCTypeSize[20] =
 	4, // asBCTYPE_QW_DW_ARG
 	3, // asBCTYPE_rW_QW_ARG
 	2, // asBCTYPE_W_DW_ARG
-	3  // asBCTYPE_rW_W_DW_ARG
+	3, // asBCTYPE_rW_W_DW_ARG
+	3, // asBCTYPE_rW_DW_DW_ARG
+	3, // asBCTYPE_W_DW_DW_ARG
+	4, // asBCTYPE_W_QW_DW_ARG
+	2  // asBCTYPE_W_rW_ARG
 };
 
 // Instruction info
@@ -1487,233 +1739,236 @@ struct asSBCInfo
 	asEBCType   type;
 	int         stackInc;
 	const char *name;
+	int         writeSize;
 };
 
 #ifndef AS_64BIT_PTR
-	#define asBCTYPE_PTR_ARG    asBCTYPE_DW_ARG
-	#define asBCTYPE_PTR_DW_ARG asBCTYPE_DW_DW_ARG
-	#define asBCTYPE_wW_PTR_ARG asBCTYPE_wW_DW_ARG
-	#define asBCTYPE_rW_PTR_ARG asBCTYPE_rW_DW_ARG
+	#define asBCTYPE_PTR_ARG      asBCTYPE_DW_ARG
+	#define asBCTYPE_PTR_DW_ARG   asBCTYPE_DW_DW_ARG
+	#define asBCTYPE_W_PTR_DW_ARG asBCTYPE_W_DW_DW_ARG
+	#define asBCTYPE_wW_PTR_ARG   asBCTYPE_wW_DW_ARG
+	#define asBCTYPE_rW_PTR_ARG   asBCTYPE_rW_DW_ARG
 	#ifndef AS_PTR_SIZE
 		#define AS_PTR_SIZE 1
 	#endif
 #else
-	#define asBCTYPE_PTR_ARG    asBCTYPE_QW_ARG
-	#define asBCTYPE_PTR_DW_ARG asBCTYPE_QW_DW_ARG
-	#define asBCTYPE_wW_PTR_ARG asBCTYPE_wW_QW_ARG
-	#define asBCTYPE_rW_PTR_ARG asBCTYPE_rW_QW_ARG
+	#define asBCTYPE_PTR_ARG      asBCTYPE_QW_ARG
+	#define asBCTYPE_PTR_DW_ARG   asBCTYPE_QW_DW_ARG
+	#define asBCTYPE_W_PTR_DW_ARG asBCTYPE_W_QW_DW_ARG
+	#define asBCTYPE_wW_PTR_ARG   asBCTYPE_wW_QW_ARG
+	#define asBCTYPE_rW_PTR_ARG   asBCTYPE_rW_QW_ARG
 	#ifndef AS_PTR_SIZE
 		#define AS_PTR_SIZE 2
 	#endif
 #endif
 
-#define asBCINFO(b,t,s) {asBC_##b, asBCTYPE_##t, s, #b}
-#define asBCINFO_DUMMY(b) {asBC_MAXBYTECODE, asBCTYPE_INFO, 0, "BC_" #b}
+#define asBCINFO(b,t,s,w) {AS_NAMESPACE_QUALIFIER asBC_##b, AS_NAMESPACE_QUALIFIER asBCTYPE_##t, s, #b, w}
+#define asBCINFO_DUMMY(b) {AS_NAMESPACE_QUALIFIER asBC_MAXBYTECODE, AS_NAMESPACE_QUALIFIER asBCTYPE_INFO, 0, "BC_" #b, 0}
 
 const asSBCInfo asBCInfo[256] =
 {
-	asBCINFO(PopPtr,	NO_ARG,			-AS_PTR_SIZE),
-	asBCINFO(PshGPtr,	PTR_ARG,		AS_PTR_SIZE),
-	asBCINFO(PshC4,		DW_ARG,			1),
-	asBCINFO(PshV4,		rW_ARG,			1),
-	asBCINFO(PSF,		rW_ARG,			AS_PTR_SIZE),
-	asBCINFO(SwapPtr,	NO_ARG,			0),
-	asBCINFO(NOT,		rW_ARG,			0),
-	asBCINFO(PshG4,		PTR_ARG,		1),
-	asBCINFO(LdGRdR4,	wW_PTR_ARG,		0),
-	asBCINFO(CALL,		DW_ARG,			0xFFFF),
-	asBCINFO(RET,		W_ARG,			0xFFFF),
-	asBCINFO(JMP,		DW_ARG,			0),
-	asBCINFO(JZ,		DW_ARG,			0),
-	asBCINFO(JNZ,		DW_ARG,			0),
-	asBCINFO(JS,		DW_ARG,			0),
-	asBCINFO(JNS,		DW_ARG,			0),
-	asBCINFO(JP,		DW_ARG,			0),
-	asBCINFO(JNP,		DW_ARG,			0),
-	asBCINFO(TZ,		NO_ARG,			0),
-	asBCINFO(TNZ,		NO_ARG,			0),
-	asBCINFO(TS,		NO_ARG,			0),
-	asBCINFO(TNS,		NO_ARG,			0),
-	asBCINFO(TP,		NO_ARG,			0),
-	asBCINFO(TNP,		NO_ARG,			0),
-	asBCINFO(NEGi,		rW_ARG,			0),
-	asBCINFO(NEGf,		rW_ARG,			0),
-	asBCINFO(NEGd,		rW_ARG,			0),
-	asBCINFO(INCi16,	NO_ARG,			0),
-	asBCINFO(INCi8,		NO_ARG,			0),
-	asBCINFO(DECi16,	NO_ARG,			0),
-	asBCINFO(DECi8,		NO_ARG,			0),
-	asBCINFO(INCi,		NO_ARG,			0),
-	asBCINFO(DECi,		NO_ARG,			0),
-	asBCINFO(INCf,		NO_ARG,			0),
-	asBCINFO(DECf,		NO_ARG,			0),
-	asBCINFO(INCd,		NO_ARG,			0),
-	asBCINFO(DECd,		NO_ARG,			0),
-	asBCINFO(IncVi,		rW_ARG,			0),
-	asBCINFO(DecVi,		rW_ARG,			0),
-	asBCINFO(BNOT,		rW_ARG,			0),
-	asBCINFO(BAND,		wW_rW_rW_ARG,	0),
-	asBCINFO(BOR,		wW_rW_rW_ARG,	0),
-	asBCINFO(BXOR,		wW_rW_rW_ARG,	0),
-	asBCINFO(BSLL,		wW_rW_rW_ARG,	0),
-	asBCINFO(BSRL,		wW_rW_rW_ARG,	0),
-	asBCINFO(BSRA,		wW_rW_rW_ARG,	0),
-	asBCINFO(COPY,		W_DW_ARG,		-AS_PTR_SIZE),
-	asBCINFO(PshC8,		QW_ARG,			2),
-	asBCINFO(PshVPtr,	rW_ARG,			AS_PTR_SIZE),
-	asBCINFO(RDSPtr,	NO_ARG,			0),
-	asBCINFO(CMPd,		rW_rW_ARG,		0),
-	asBCINFO(CMPu,		rW_rW_ARG,		0),
-	asBCINFO(CMPf,		rW_rW_ARG,		0),
-	asBCINFO(CMPi,		rW_rW_ARG,		0),
-	asBCINFO(CMPIi,		rW_DW_ARG,		0),
-	asBCINFO(CMPIf,		rW_DW_ARG,		0),
-	asBCINFO(CMPIu,		rW_DW_ARG,		0),
-	asBCINFO(JMPP,		rW_ARG,			0),
-	asBCINFO(PopRPtr,	NO_ARG,			-AS_PTR_SIZE),
-	asBCINFO(PshRPtr,	NO_ARG,			AS_PTR_SIZE),
-	asBCINFO(STR,		W_ARG,			1+AS_PTR_SIZE),
-	asBCINFO(CALLSYS,	DW_ARG,			0xFFFF),
-	asBCINFO(CALLBND,	DW_ARG,			0xFFFF),
-	asBCINFO(SUSPEND,	NO_ARG,			0),
-	asBCINFO(ALLOC,		PTR_DW_ARG,		0xFFFF),
-	asBCINFO(FREE,		wW_PTR_ARG,		0),
-	asBCINFO(LOADOBJ,	rW_ARG,			0),
-	asBCINFO(STOREOBJ,	wW_ARG,			0),
-	asBCINFO(GETOBJ,	W_ARG,			0),
-	asBCINFO(REFCPY,	PTR_ARG,		-AS_PTR_SIZE),
-	asBCINFO(CHKREF,	NO_ARG,			0),
-	asBCINFO(GETOBJREF,	W_ARG,			0),
-	asBCINFO(GETREF,	W_ARG,			0),
-	asBCINFO(PshNull,	NO_ARG,			AS_PTR_SIZE),
-	asBCINFO(ClrVPtr,	wW_ARG,			0),
-	asBCINFO(OBJTYPE,	PTR_ARG,		AS_PTR_SIZE),
-	asBCINFO(TYPEID,	DW_ARG,			1),
-	asBCINFO(SetV4,		wW_DW_ARG,		0),
-	asBCINFO(SetV8,		wW_QW_ARG,		0),
-	asBCINFO(ADDSi,		W_DW_ARG,		0),
-	asBCINFO(CpyVtoV4,	wW_rW_ARG,		0),
-	asBCINFO(CpyVtoV8,	wW_rW_ARG,		0),
-	asBCINFO(CpyVtoR4,	rW_ARG,			0),
-	asBCINFO(CpyVtoR8,	rW_ARG,			0),
-	asBCINFO(CpyVtoG4,	rW_PTR_ARG,		0),
-	asBCINFO(CpyRtoV4,	wW_ARG,			0),
-	asBCINFO(CpyRtoV8,	wW_ARG,			0),
-	asBCINFO(CpyGtoV4,	wW_PTR_ARG,		0),
-	asBCINFO(WRTV1,		rW_ARG,			0),
-	asBCINFO(WRTV2,		rW_ARG,			0),
-	asBCINFO(WRTV4,		rW_ARG,			0),
-	asBCINFO(WRTV8,		rW_ARG,			0),
-	asBCINFO(RDR1,		wW_ARG,			0),
-	asBCINFO(RDR2,		wW_ARG,			0),
-	asBCINFO(RDR4,		wW_ARG,			0),
-	asBCINFO(RDR8,		wW_ARG,			0),
-	asBCINFO(LDG,		PTR_ARG,		0),
-	asBCINFO(LDV,		rW_ARG,			0),
-	asBCINFO(PGA,		PTR_ARG,		AS_PTR_SIZE),
-	asBCINFO(CmpPtr,	rW_rW_ARG,		0),
-	asBCINFO(VAR,		rW_ARG,			AS_PTR_SIZE),
-	asBCINFO(iTOf,		rW_ARG,			0),
-	asBCINFO(fTOi,		rW_ARG,			0),
-	asBCINFO(uTOf,		rW_ARG,			0),
-	asBCINFO(fTOu,		rW_ARG,			0),
-	asBCINFO(sbTOi,		rW_ARG,			0),
-	asBCINFO(swTOi,		rW_ARG,			0),
-	asBCINFO(ubTOi,		rW_ARG,			0),
-	asBCINFO(uwTOi,		rW_ARG,			0),
-	asBCINFO(dTOi,		wW_rW_ARG,		0),
-	asBCINFO(dTOu,		wW_rW_ARG,		0),
-	asBCINFO(dTOf,		wW_rW_ARG,		0),
-	asBCINFO(iTOd,		wW_rW_ARG,		0),
-	asBCINFO(uTOd,		wW_rW_ARG,		0),
-	asBCINFO(fTOd,		wW_rW_ARG,		0),
-	asBCINFO(ADDi,		wW_rW_rW_ARG,	0),
-	asBCINFO(SUBi,		wW_rW_rW_ARG,	0),
-	asBCINFO(MULi,		wW_rW_rW_ARG,	0),
-	asBCINFO(DIVi,		wW_rW_rW_ARG,	0),
-	asBCINFO(MODi,		wW_rW_rW_ARG,	0),
-	asBCINFO(ADDf,		wW_rW_rW_ARG,	0),
-	asBCINFO(SUBf,		wW_rW_rW_ARG,	0),
-	asBCINFO(MULf,		wW_rW_rW_ARG,	0),
-	asBCINFO(DIVf,		wW_rW_rW_ARG,	0),
-	asBCINFO(MODf,		wW_rW_rW_ARG,	0),
-	asBCINFO(ADDd,		wW_rW_rW_ARG,	0),
-	asBCINFO(SUBd,		wW_rW_rW_ARG,	0),
-	asBCINFO(MULd,		wW_rW_rW_ARG,	0),
-	asBCINFO(DIVd,		wW_rW_rW_ARG,	0),
-	asBCINFO(MODd,		wW_rW_rW_ARG,	0),
-	asBCINFO(ADDIi,		wW_rW_DW_ARG,	0),
-	asBCINFO(SUBIi,		wW_rW_DW_ARG,	0),
-	asBCINFO(MULIi,		wW_rW_DW_ARG,	0),
-	asBCINFO(ADDIf,		wW_rW_DW_ARG,	0),
-	asBCINFO(SUBIf,		wW_rW_DW_ARG,	0),
-	asBCINFO(MULIf,		wW_rW_DW_ARG,	0),
-	asBCINFO(SetG4,		PTR_DW_ARG,		0),
-	asBCINFO(ChkRefS,	NO_ARG,			0),
-	asBCINFO(ChkNullV,	rW_ARG,			0),
-	asBCINFO(CALLINTF,	DW_ARG,			0xFFFF),
-	asBCINFO(iTOb,		rW_ARG,			0),
-	asBCINFO(iTOw,		rW_ARG,			0),
-	asBCINFO(SetV1,		wW_DW_ARG,		0),
-	asBCINFO(SetV2,		wW_DW_ARG,		0),
-	asBCINFO(Cast,		DW_ARG,			-AS_PTR_SIZE),
-	asBCINFO(i64TOi,	wW_rW_ARG,		0),
-	asBCINFO(uTOi64,	wW_rW_ARG,		0),
-	asBCINFO(iTOi64,	wW_rW_ARG,		0),
-	asBCINFO(fTOi64,	wW_rW_ARG,		0),
-	asBCINFO(dTOi64,	rW_ARG,			0),
-	asBCINFO(fTOu64,	wW_rW_ARG,		0),
-	asBCINFO(dTOu64,	rW_ARG,			0),
-	asBCINFO(i64TOf,	wW_rW_ARG,		0),
-	asBCINFO(u64TOf,	wW_rW_ARG,		0),
-	asBCINFO(i64TOd,	rW_ARG,			0),
-	asBCINFO(u64TOd,	rW_ARG,			0),
-	asBCINFO(NEGi64,	rW_ARG,			0),
-	asBCINFO(INCi64,	NO_ARG,			0),
-	asBCINFO(DECi64,	NO_ARG,			0),
-	asBCINFO(BNOT64,	rW_ARG,			0),
-	asBCINFO(ADDi64,	wW_rW_rW_ARG,	0),
-	asBCINFO(SUBi64,	wW_rW_rW_ARG,	0),
-	asBCINFO(MULi64,	wW_rW_rW_ARG,	0),
-	asBCINFO(DIVi64,	wW_rW_rW_ARG,	0),
-	asBCINFO(MODi64,	wW_rW_rW_ARG,	0),
-	asBCINFO(BAND64,	wW_rW_rW_ARG,	0),
-	asBCINFO(BOR64,		wW_rW_rW_ARG,	0),
-	asBCINFO(BXOR64,	wW_rW_rW_ARG,	0),
-	asBCINFO(BSLL64,	wW_rW_rW_ARG,	0),
-	asBCINFO(BSRL64,	wW_rW_rW_ARG,	0),
-	asBCINFO(BSRA64,	wW_rW_rW_ARG,	0),
-	asBCINFO(CMPi64,	rW_rW_ARG,		0),
-	asBCINFO(CMPu64,	rW_rW_ARG,		0),
-	asBCINFO(ChkNullS,	W_ARG,			0),
-	asBCINFO(ClrHi,		NO_ARG,			0),
-	asBCINFO(JitEntry,	PTR_ARG,		0),
-	asBCINFO(CallPtr,	rW_ARG,			0xFFFF),
-	asBCINFO(FuncPtr,	PTR_ARG,		AS_PTR_SIZE),
-	asBCINFO(LoadThisR,	W_DW_ARG,		0),
-	asBCINFO(PshV8,		rW_ARG,			2),
-	asBCINFO(DIVu,		wW_rW_rW_ARG,	0),
-	asBCINFO(MODu,		wW_rW_rW_ARG,	0),
-	asBCINFO(DIVu64,	wW_rW_rW_ARG,	0),
-	asBCINFO(MODu64,	wW_rW_rW_ARG,	0),
-	asBCINFO(LoadRObjR,	rW_W_DW_ARG,	0),
-	asBCINFO(LoadVObjR,	rW_W_DW_ARG,	0),
-	asBCINFO(RefCpyV,	wW_PTR_ARG,		0),
-	asBCINFO(JLowZ,		DW_ARG,			0),
-	asBCINFO(JLowNZ,	DW_ARG,			0),
+	asBCINFO(PopPtr,	NO_ARG,			-AS_PTR_SIZE, 0),
+	asBCINFO(PshGPtr,	PTR_ARG,		AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(PshC4,		DW_ARG,			1,            4),
+	asBCINFO(PshV4,		rW_ARG,			1,            4),
+	asBCINFO(PSF,		rW_ARG,			AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(SwapPtr,	NO_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(NOT,		rW_ARG,			0,            4),
+	asBCINFO(PshG4,		PTR_ARG,		1,            4),
+	asBCINFO(LdGRdR4,	wW_PTR_ARG,		0,            4),
+	asBCINFO(CALL,		DW_ARG,			0xFFFF,       0),
+	asBCINFO(RET,		W_ARG,			0xFFFF,       0),
+	asBCINFO(JMP,		DW_ARG,			0,            0),
+	asBCINFO(JZ,		DW_ARG,			0,            0),
+	asBCINFO(JNZ,		DW_ARG,			0,            0),
+	asBCINFO(JS,		DW_ARG,			0,            0),
+	asBCINFO(JNS,		DW_ARG,			0,            0),
+	asBCINFO(JP,		DW_ARG,			0,            0),
+	asBCINFO(JNP,		DW_ARG,			0,            0),
+	asBCINFO(TZ,		NO_ARG,			0,            0),
+	asBCINFO(TNZ,		NO_ARG,			0,            0),
+	asBCINFO(TS,		NO_ARG,			0,            0),
+	asBCINFO(TNS,		NO_ARG,			0,            0),
+	asBCINFO(TP,		NO_ARG,			0,            0),
+	asBCINFO(TNP,		NO_ARG,			0,            0),
+	asBCINFO(NEGi,		rW_ARG,			0,            4),
+	asBCINFO(NEGf,		rW_ARG,			0,            4),
+	asBCINFO(NEGd,		rW_ARG,			0,            8),
+	asBCINFO(INCi16,	NO_ARG,			0,            2),
+	asBCINFO(INCi8,		NO_ARG,			0,            1),
+	asBCINFO(DECi16,	NO_ARG,			0,            2),
+	asBCINFO(DECi8,		NO_ARG,			0,            1),
+	asBCINFO(INCi,		NO_ARG,			0,            4),
+	asBCINFO(DECi,		NO_ARG,			0,            4),
+	asBCINFO(INCf,		NO_ARG,			0,            4),
+	asBCINFO(DECf,		NO_ARG,			0,            4),
+	asBCINFO(INCd,		NO_ARG,			0,            8),
+	asBCINFO(DECd,		NO_ARG,			0,            8),
+	asBCINFO(IncVi,		rW_ARG,			0,            4),
+	asBCINFO(DecVi,		rW_ARG,			0,            4),
+	asBCINFO(BNOT,		rW_ARG,			0,            4),
+	asBCINFO(BAND,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(BOR,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(BXOR,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(BSLL,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(BSRL,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(BSRA,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(COPY,		W_DW_ARG,		-AS_PTR_SIZE, -1),  // variable number of bytes are copied
+	asBCINFO(PshC8,		QW_ARG,			2,            8),
+	asBCINFO(PshVPtr,	rW_ARG,			AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(RDSPtr,	NO_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(CMPd,		rW_rW_ARG,		0,            0),
+	asBCINFO(CMPu,		rW_rW_ARG,		0,            0),
+	asBCINFO(CMPf,		rW_rW_ARG,		0,            0),
+	asBCINFO(CMPi,		rW_rW_ARG,		0,            0),
+	asBCINFO(CMPIi,		rW_DW_ARG,		0,            0),
+	asBCINFO(CMPIf,		rW_DW_ARG,		0,            0),
+	asBCINFO(CMPIu,		rW_DW_ARG,		0,            0),
+	asBCINFO(JMPP,		rW_ARG,			0,            0),
+	asBCINFO(PopRPtr,	NO_ARG,			-AS_PTR_SIZE, 0),
+	asBCINFO(PshRPtr,	NO_ARG,			AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(STR,		W_ARG,			1+AS_PTR_SIZE, 0),
+	asBCINFO(CALLSYS,	W_DW_ARG,		0xFFFF,       0),
+	asBCINFO(CALLBND,	DW_ARG,			0xFFFF,       0),
+	asBCINFO(SUSPEND,	NO_ARG,			0,            0),
+	asBCINFO(ALLOC,		W_PTR_DW_ARG,	0xFFFF,       AS_PTR_SIZE*4),
+	asBCINFO(FREE,		wW_PTR_ARG,		0,            0),
+	asBCINFO(LOADOBJ,	rW_ARG,			0,            0),
+	asBCINFO(STOREOBJ,	wW_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(GETOBJ,	W_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(REFCPY,	PTR_ARG,		-AS_PTR_SIZE, AS_PTR_SIZE*4),
+	asBCINFO(CHKREF,	NO_ARG,			0,            0),
+	asBCINFO(GETOBJREF,	W_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(GETREF,	W_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(PshNull,	NO_ARG,			AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(ClrVPtr,	wW_ARG,			0,            AS_PTR_SIZE*4),
+	asBCINFO(OBJTYPE,	PTR_ARG,		AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(TYPEID,	DW_ARG,			1,            4),
+	asBCINFO(SetV4,		wW_DW_ARG,		0,            4),
+	asBCINFO(SetV8,		wW_QW_ARG,		0,            8),
+	asBCINFO(ADDSi,		W_DW_ARG,		0,            4),
+	asBCINFO(CpyVtoV4,	wW_rW_ARG,		0,            4),
+	asBCINFO(CpyVtoV8,	wW_rW_ARG,		0,            8),
+	asBCINFO(CpyVtoR4,	rW_ARG,			0,            0),
+	asBCINFO(CpyVtoR8,	rW_ARG,			0,            0),
+	asBCINFO(CpyVtoG4,	rW_PTR_ARG,		0,            0),
+	asBCINFO(CpyRtoV4,	wW_ARG,			0,            4),
+	asBCINFO(CpyRtoV8,	wW_ARG,			0,            8),
+	asBCINFO(CpyGtoV4,	wW_PTR_ARG,		0,            4),
+	asBCINFO(WRTV1,		rW_ARG,			0,            0),
+	asBCINFO(WRTV2,		rW_ARG,			0,            0),
+	asBCINFO(WRTV4,		rW_ARG,			0,            0),
+	asBCINFO(WRTV8,		rW_ARG,			0,            0),
+	asBCINFO(RDR1,		wW_ARG,			0,            1),
+	asBCINFO(RDR2,		wW_ARG,			0,            2),
+	asBCINFO(RDR4,		wW_ARG,			0,            4),
+	asBCINFO(RDR8,		wW_ARG,			0,            8),
+	asBCINFO(LDG,		PTR_ARG,		0,            0),
+	asBCINFO(LDV,		rW_ARG,			0,            0),
+	asBCINFO(PGA,		PTR_ARG,		AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(CmpPtr,	rW_rW_ARG,		0,            0),
+	asBCINFO(VAR,		rW_ARG,			AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(iTOf,		rW_ARG,			0,            4),
+	asBCINFO(fTOi,		rW_ARG,			0,            4),
+	asBCINFO(uTOf,		rW_ARG,			0,            4),
+	asBCINFO(fTOu,		rW_ARG,			0,            4),
+	asBCINFO(sbTOi,		rW_ARG,			0,            4),
+	asBCINFO(swTOi,		rW_ARG,			0,            4),
+	asBCINFO(ubTOi,		rW_ARG,			0,            4),
+	asBCINFO(uwTOi,		rW_ARG,			0,            4),
+	asBCINFO(dTOi,		wW_rW_ARG,		0,            4),
+	asBCINFO(dTOu,		wW_rW_ARG,		0,            4),
+	asBCINFO(dTOf,		wW_rW_ARG,		0,            4),
+	asBCINFO(iTOd,		wW_rW_ARG,		0,            8),
+	asBCINFO(uTOd,		wW_rW_ARG,		0,            8),
+	asBCINFO(fTOd,		wW_rW_ARG,		0,            8),
+	asBCINFO(ADDi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(SUBi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(MULi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(DIVi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(MODi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(ADDf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(SUBf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(MULf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(DIVf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(MODf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(ADDd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(SUBd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(MULd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(DIVd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(MODd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(ADDIi,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(SUBIi,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(MULIi,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(ADDIf,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(SUBIf,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(MULIf,		wW_rW_DW_ARG,	0,            4),
+	asBCINFO(SetG4,		PTR_DW_ARG,		0,            0),
+	asBCINFO(ChkRefS,	NO_ARG,			0,            0),
+	asBCINFO(ChkNullV,	rW_ARG,			0,            0),
+	asBCINFO(CALLINTF,	DW_ARG,			0xFFFF,       0),
+	asBCINFO(iTOb,		rW_ARG,			0,            4),
+	asBCINFO(iTOw,		rW_ARG,			0,            4),
+	asBCINFO(SetV1,		wW_DW_ARG,		0,            4),
+	asBCINFO(SetV2,		wW_DW_ARG,		0,            4),
+	asBCINFO(Cast,		DW_ARG,			-AS_PTR_SIZE, 0),
+	asBCINFO(i64TOi,	wW_rW_ARG,		0,            4),
+	asBCINFO(uTOi64,	wW_rW_ARG,		0,            8),
+	asBCINFO(iTOi64,	wW_rW_ARG,		0,            8),
+	asBCINFO(fTOi64,	wW_rW_ARG,		0,            8),
+	asBCINFO(dTOi64,	rW_ARG,			0,            8),
+	asBCINFO(fTOu64,	wW_rW_ARG,		0,            8),
+	asBCINFO(dTOu64,	rW_ARG,			0,            8),
+	asBCINFO(i64TOf,	wW_rW_ARG,		0,            4),
+	asBCINFO(u64TOf,	wW_rW_ARG,		0,            4),
+	asBCINFO(i64TOd,	rW_ARG,			0,            8),
+	asBCINFO(u64TOd,	rW_ARG,			0,            8),
+	asBCINFO(NEGi64,	rW_ARG,			0,            8),
+	asBCINFO(INCi64,	NO_ARG,			0,            8),
+	asBCINFO(DECi64,	NO_ARG,			0,            8),
+	asBCINFO(BNOT64,	rW_ARG,			0,            8),
+	asBCINFO(ADDi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(SUBi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(MULi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(DIVi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(MODi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BAND64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BOR64,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BXOR64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BSLL64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BSRL64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(BSRA64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(CMPi64,	rW_rW_ARG,		0,            8),
+	asBCINFO(CMPu64,	rW_rW_ARG,		0,            8),
+	asBCINFO(ChkNullS,	W_ARG,			0,            0),
+	asBCINFO(ClrHi,		NO_ARG,			0,            4),
+	asBCINFO(JitEntry,	PTR_ARG,		0,            0),
+	asBCINFO(CallPtr,	W_rW_ARG,		0xFFFF,       0),
+	asBCINFO(FuncPtr,	PTR_ARG,		AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(LoadThisR,	W_DW_ARG,		0,            0),
+	asBCINFO(PshV8,		rW_ARG,			2,            8),
+	asBCINFO(DIVu,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(MODu,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(DIVu64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(MODu64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(LoadRObjR,	rW_W_DW_ARG,	0,            0),
+	asBCINFO(LoadVObjR,	rW_W_DW_ARG,	0,            0),
+	asBCINFO(RefCpyV,	wW_PTR_ARG,		0,            AS_PTR_SIZE*4),
+	asBCINFO(JLowZ,		DW_ARG,			0,            0),
+	asBCINFO(JLowNZ,	DW_ARG,			0,            0),
+	asBCINFO(AllocMem,	wW_DW_ARG,		0,            AS_PTR_SIZE*4),
+	asBCINFO(SetListSize, rW_DW_DW_ARG,	0,            4),
+	asBCINFO(PshListElmnt, rW_DW_ARG,	AS_PTR_SIZE,  AS_PTR_SIZE*4),
+	asBCINFO(SetListType, rW_DW_DW_ARG,	0,            4),
+	asBCINFO(POWi,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(POWu,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(POWf,		wW_rW_rW_ARG,	0,            4),
+	asBCINFO(POWd,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(POWdi,		wW_rW_rW_ARG,	0,            8),
+	asBCINFO(POWi64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(POWu64,	wW_rW_rW_ARG,	0,            8),
+	asBCINFO(Thiscall1, DW_ARG,			-AS_PTR_SIZE-1, 0),
 
-	asBCINFO_DUMMY(189),
-	asBCINFO_DUMMY(190),
-	asBCINFO_DUMMY(191),
-	asBCINFO_DUMMY(192),
-	asBCINFO_DUMMY(193),
-	asBCINFO_DUMMY(194),
-	asBCINFO_DUMMY(195),
-	asBCINFO_DUMMY(196),
-	asBCINFO_DUMMY(197),
-	asBCINFO_DUMMY(198),
-	asBCINFO_DUMMY(199),
-	asBCINFO_DUMMY(200),
 	asBCINFO_DUMMY(201),
 	asBCINFO_DUMMY(202),
 	asBCINFO_DUMMY(203),
@@ -1763,23 +2018,23 @@ const asSBCInfo asBCInfo[256] =
 	asBCINFO_DUMMY(247),
 	asBCINFO_DUMMY(248),
 	asBCINFO_DUMMY(249),
-	asBCINFO_DUMMY(250),
 
-	asBCINFO(VarDecl,		W_ARG,			0),
-	asBCINFO(Block,			INFO,			0),
-	asBCINFO(ObjInfo,		rW_DW_ARG,		0),
-	asBCINFO(LINE,			INFO,			0),
-	asBCINFO(LABEL,			INFO,			0)
+	asBCINFO(TryBlock,		DW_ARG,			0, 0),
+	asBCINFO(VarDecl,		W_ARG,			0, 0),
+	asBCINFO(Block,			INFO,			0, 0),
+	asBCINFO(ObjInfo,		rW_DW_ARG,		0, 0),
+	asBCINFO(LINE,			INFO,			0, 0),
+	asBCINFO(LABEL,			INFO,			0, 0)
 };
 
 // Macros to access bytecode instruction arguments
-#define asBC_DWORDARG(x)  (asDWORD(*(x+1)))
-#define asBC_INTARG(x)    (int(*(x+1)))
-#define asBC_QWORDARG(x)  (*(asQWORD*)(x+1))
-#define asBC_FLOATARG(x)  (*(float*)(x+1))
-#define asBC_PTRARG(x)    (*(asPWORD*)(x+1))
-#define asBC_WORDARG0(x)  (*(((asWORD*)x)+1))
-#define asBC_WORDARG1(x)  (*(((asWORD*)x)+2))
+#define asBC_DWORDARG(x)  (*(((AS_NAMESPACE_QUALIFIER asDWORD*)x)+1))
+#define asBC_INTARG(x)    (*(int*)(((AS_NAMESPACE_QUALIFIER asDWORD*)x)+1))
+#define asBC_QWORDARG(x)  (*(AS_NAMESPACE_QUALIFIER asQWORD*)(((AS_NAMESPACE_QUALIFIER asDWORD*)x)+1))
+#define asBC_FLOATARG(x)  (*(float*)(((AS_NAMESPACE_QUALIFIER asDWORD*)x)+1))
+#define asBC_PTRARG(x)    (*(AS_NAMESPACE_QUALIFIER asPWORD*)(((AS_NAMESPACE_QUALIFIER asDWORD*)x)+1))
+#define asBC_WORDARG0(x)  (*(((AS_NAMESPACE_QUALIFIER asWORD*)x)+1))
+#define asBC_WORDARG1(x)  (*(((AS_NAMESPACE_QUALIFIER asWORD*)x)+2))
 #define asBC_SWORDARG0(x) (*(((short*)x)+1))
 #define asBC_SWORDARG1(x) (*(((short*)x)+2))
 #define asBC_SWORDARG2(x) (*(((short*)x)+3))

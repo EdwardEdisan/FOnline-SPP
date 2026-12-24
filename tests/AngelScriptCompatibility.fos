@@ -1,0 +1,23 @@
+bool Change(string& value)
+{
+    bool original = value == "original";
+    value = "changed";
+    return original;
+}
+
+void Verify()
+{
+    int[] numbers = { 7, 9 };
+    string[] names = { "one", "two" };
+    string@[] handles = { @names[0], null };
+    int[][] matrix = { { 3 }, { 4, 5 } };
+    if (numbers.length != numbers.length() || numbers[1] != 9 ||
+        handles[0] != "one" || handles[1] !is null || matrix[1][1] != 5)
+        return;
+    for (int i = 0; i < 2; ++i)
+        if (!Change("original"))
+            return;
+    if (Change(names[1]) || names[1] != "changed")
+        return;
+    Log("AS compatibility passed");
+}

@@ -887,10 +887,10 @@ bool s_ArmoryCorridorTerminal(Critter& player, Scenery& terminal, int skill, Ite
         for(uint i = 0, j = player.GetItemsByType(ITEM_TYPE_KEY, keys); i < j; i++)
             if(keys[i].LockerId == ARMORY_CORRIDOR_KEY_ID)
             {
-                uint16 hexX = 0;
-                uint16 hexY = 0;
-                map.GetEntireCoords(entireNum, 0, hexX, hexY);
-                UnlockDoor(hexX, hexY, map);
+                uint16 spawnX = 0;
+                uint16 spawnY = 0;
+                map.GetEntireCoords(entireNum, 0, spawnX, spawnY);
+                UnlockDoor(spawnX, spawnY, map);
                 player.Say(SAY_NETMSG, "Door unlocked.");
 
 				player.DeleteItem(keys[i].GetProtoId (), 1);
@@ -899,12 +899,12 @@ bool s_ArmoryCorridorTerminal(Critter& player, Scenery& terminal, int skill, Ite
 				
 				array<Critter@> critters;
 				uint            critCount = map.GetCritters(0, FIND_ALL | FIND_ONLY_NPC, critters);
-				for(uint i = 0; i < critCount; i++)
+				for(uint critterIndex = 0; critterIndex < critCount; critterIndex++)
 				{
-					if((critters[i].HexX== 224 && critters[i].HexY== 170) || (critters[i].HexX== 224 && critters[i].HexY== 168)) 
+					if((critters[critterIndex].HexX== 224 && critters[critterIndex].HexY== 170) || (critters[critterIndex].HexX== 224 && critters[critterIndex].HexY== 168))
 					{
-						critters[i].ToLife();
-						critters[i].StatBase[ST_CURRENT_HP] = critters[i].Stat[ST_MAX_LIFE];
+						critters[critterIndex].ToLife();
+						critters[critterIndex].StatBase[ST_CURRENT_HP] = critters[critterIndex].Stat[ST_MAX_LIFE];
 					}
 				}				
 				
@@ -931,29 +931,29 @@ bool s_ArmoryDoorTerminal(Critter& player, Scenery& terminal, int skill, Item@ i
         for(uint i = 0, j = player.GetItemsByType(ITEM_TYPE_KEY, keys); i < j; i++)
             if(keys[i].LockerId == ARMORY_KEY_ID)
             {
-                uint16 hexX = 0;
-                uint16 hexY = 0;
-                map.GetEntireCoords(entireNum, 0, hexX, hexY);
-                UnlockDoor(hexX, hexY, map);
+                uint16 spawnX = 0;
+                uint16 spawnY = 0;
+                map.GetEntireCoords(entireNum, 0, spawnX, spawnY);
+                UnlockDoor(spawnX, spawnY, map);
                 player.Say(SAY_NETMSG, "Door unlocked.");
 				
 				array<Critter@> critters;
 				uint            critCount = map.GetCritters(0, FIND_ALL | FIND_ONLY_NPC, critters);
 	
-				for(uint i = 0; i < critCount; i++)
+				for(uint critterIndex = 0; critterIndex < critCount; critterIndex++)
 				{					              
 					if(entireNum==21) 
-						if((critters[i].HexX== 213 && critters[i].HexY== 161) || (critters[i].HexX== 213 && critters[i].HexY== 165))
+						if((critters[critterIndex].HexX== 213 && critters[critterIndex].HexY== 161) || (critters[critterIndex].HexX== 213 && critters[critterIndex].HexY== 165))
 						{	
-							critters[i].ToLife();
-							critters[i].StatBase[ST_CURRENT_HP] = critters[i].Stat[ST_MAX_LIFE];						
+							critters[critterIndex].ToLife();
+							critters[critterIndex].StatBase[ST_CURRENT_HP] = critters[critterIndex].Stat[ST_MAX_LIFE];
 						}
 					
 					if(entireNum==22)
-						if((critters[i].HexX== 213 && critters[i].HexY== 174) || (critters[i].HexX== 213 && critters[i].HexY== 177))
+						if((critters[critterIndex].HexX== 213 && critters[critterIndex].HexY== 174) || (critters[critterIndex].HexX== 213 && critters[critterIndex].HexY== 177))
 						{
-							critters[i].ToLife();
-							critters[i].StatBase[ST_CURRENT_HP] = critters[i].Stat[ST_MAX_LIFE];
+							critters[critterIndex].ToLife();
+							critters[critterIndex].StatBase[ST_CURRENT_HP] = critters[critterIndex].Stat[ST_MAX_LIFE];
 						}
 				}
 				

@@ -96,7 +96,7 @@ bool ScriptBind::SetEngineProperty( asIScriptEngine* engine, asEEngineProp prope
         return false;
 
     int result = engine->SetEngineProperty( property, value );
-    if( result == asSUCCESS )
+    if( result >= 0 )
     {
         // TODO ScriptBind postprocess
     }
@@ -115,7 +115,7 @@ bool ScriptBind::RegisterGlobalProperty( asIScriptEngine* engine, const string& 
         return false;
 
     int result = engine->RegisterGlobalProperty( declaration.c_str(), pointer );
-    if( result == asSUCCESS )
+    if( result >= 0 )
     {
         // TODO ScriptBind postprocess
     }
@@ -135,7 +135,7 @@ bool ScriptBind::RegisterGlobalFunction( asIScriptEngine* engine, const string& 
         return false;
 
     int result = engine->RegisterGlobalFunction( declaration.c_str(), function, callConv, auxiliary );
-    if( result ) // function id
+    if( result >= 0 ) // function id
     {
         // TODO ScriptBind postprocess
     }
@@ -154,7 +154,7 @@ bool ScriptBind::RegisterObjectType( asIScriptEngine* engine, const string& obje
         return false;
 
     int result = engine->RegisterObjectType( object.c_str(), byteSize, flags );
-    if( result ) // type id
+    if( result >= 0 ) // type id
     {
         // TODO ScriptBind postprocess
     }
@@ -173,7 +173,7 @@ bool ScriptBind::RegisterObjectBehaviour( asIScriptEngine* engine, const string&
         return false;
 
     int result = engine->RegisterObjectBehaviour( object.c_str(), behaviour, declaration.c_str(), function, callConv, objForThisCall );
-    if( result ) // function id
+    if( result >= 0 ) // function id
     {
         // TODO ScriptBind postprocess
     }
@@ -200,7 +200,7 @@ bool ScriptBind::RegisterObjectProperty( asIScriptEngine* engine, const string& 
     }
 
     int result = engine->RegisterObjectProperty( object.c_str(), declaration.c_str(), static_cast<int>( byteOffset ) );
-    if( result == asSUCCESS )
+    if( result >= 0 )
     {
         // TODO ScriptBind postprocess
     }
@@ -220,7 +220,7 @@ bool ScriptBind::RegisterObjectMethod( asIScriptEngine* engine, const string& ob
         return false;
 
     int result = engine->RegisterObjectMethod( object.c_str(), declaration.c_str(), function, callConv );
-    if( result ) // function id
+    if( result >= 0 ) // function id
     {
         // TODO ScriptBind postprocess
     }
@@ -277,6 +277,8 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
     SetEngineProperty( engine, asEP_ALWAYS_IMPL_DEFAULT_CONSTRUCT, true  );
     SetEngineProperty( engine, asEP_COMPILER_WARNINGS, 1 ); // 0 = dismiss, 1 = emit, 2 = treat as error
 
+    SetEngineProperty( engine, asEP_MEMBER_INIT_MODE, 0 );
+    SetEngineProperty( engine, asEP_PROPERTY_ACCESSOR_MODE, 2 );
     #if ANGELSCRIPT_VERSION >= 22900
     # pragma TODO("asCALL_THISCALL_OBJFIRST")
     #endif
@@ -720,7 +722,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
 
     RegisterGlobalFunction( engine, "int Random(int minimum, int maximum)", asFUNCTION( Random ), asCALL_CDECL );
 
-    RegisterGlobalFunction( engine, "void Log(string& text)", focFUNCTION( BIND_CLASS Global_Log ), asCALL_CDECL );
+    RegisterGlobalFunction( engine, "void Log(const string&in text)", focFUNCTION( BIND_CLASS Global_Log ), asCALL_CDECL );
     RegisterGlobalFunction( engine, "string@ GetLastError()", focFUNCTION( BIND_CLASS Global_GetLastError ), asCALL_CDECL );
     RegisterGlobalFunction( engine, "ProtoItem@+ GetProtoItem(uint16 protoId)", focFUNCTION( BIND_CLASS Global_GetProtoItem ), asCALL_CDECL );
     RegisterGlobalFunction( engine, "bool StrToInt(string@+ text, int& result)", focFUNCTION( BIND_CLASS Global_StrToInt ), asCALL_CDECL );
@@ -756,7 +758,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterGlobalFunction( engine, "uint16 GetCurrentMapPid()", focFUNCTION( BIND_CLASS Global_GetCurrentMapPid ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "uint GetMessageFilters(int[]@+ filters)", focFUNCTION( BIND_CLASS Global_GetMessageFilters ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void SetMessageFilters(int[]@+ filters)", focFUNCTION( BIND_CLASS Global_SetMessageFilters ), asCALL_CDECL );
-        RegisterGlobalFunction( engine, "void Message(string& text, int type)", focFUNCTION( BIND_CLASS Global_MessageType ), asCALL_CDECL );
+        RegisterGlobalFunction( engine, "void Message(const string&in text, int type)", focFUNCTION( BIND_CLASS Global_MessageType ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void Message(int textMsg, uint strNum, int type)", focFUNCTION( BIND_CLASS Global_MessageMsgType ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "string@ GetMsgStr(int textMsg, uint strNum)", focFUNCTION( BIND_CLASS Global_GetMsgStr ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "string@ GetMsgStr(int textMsg, uint strNum, uint skipCount)", focFUNCTION( BIND_CLASS Global_GetMsgStrSkip ), asCALL_CDECL );
@@ -789,7 +791,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterGlobalFunction( engine, "void DrawSprite(uint sprId, int sprIndex, int x, int y, int w, int h, bool scratch, bool center, uint color)", focFUNCTION( BIND_CLASS Global_DrawSpriteSize ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawSprite(uint sprId, int sprIndex, int x, int y, int w, int h, bool scratch, bool center, uint color, bool applyOffsets)", focFUNCTION( BIND_CLASS Global_DrawSpriteSizeOffs ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawSpritePattern(uint sprId, int sprIndex, int x, int y, int w, int h, int sprWidth, int sprHeight, uint color)", focFUNCTION( BIND_CLASS Global_DrawSpritePattern ), asCALL_CDECL );
-        RegisterGlobalFunction( engine, "void DrawText(string& text, int x, int y, int w, int h, uint color, int font, int flags)", focFUNCTION( BIND_CLASS Global_DrawText ), asCALL_CDECL );
+        RegisterGlobalFunction( engine, "void DrawText(const string&in text, int x, int y, int w, int h, uint color, int font, int flags)", focFUNCTION( BIND_CLASS Global_DrawText ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawPrimitive(int primitiveType, int[]& data)", focFUNCTION( BIND_CLASS Global_DrawPrimitive ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawMapSprite(uint16 hx, uint16 hy, uint16 effectPid, uint sprId, int sprIndex, int offsX, int offsY)", focFUNCTION( BIND_CLASS Global_DrawMapSprite ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawCritter2d(uint crType, uint anim1, uint anim2, uint8 dir, int l, int t, int r, int b, bool scratch, bool center, uint color)", focFUNCTION( BIND_CLASS Global_DrawCritter2d ), asCALL_CDECL );
@@ -871,7 +873,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterGlobalFunction( engine, "void DrawSprite(uint sprId, int sprIndex, int x, int y, int w, int h, bool scratch, bool center, uint color)", focFUNCTION( BIND_CLASS Global_DrawSpriteSize ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawSprite(uint sprId, int sprIndex, int x, int y, int w, int h, bool scratch, bool center, uint color, bool applyOffsets)", focFUNCTION( BIND_CLASS Global_DrawSpriteSizeOffs ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawSpritePattern(uint sprId, int sprIndex, int x, int y, int w, int h, int sprWidth, int sprHeight, uint color)", focFUNCTION( BIND_CLASS Global_DrawSpritePattern ), asCALL_CDECL );
-        RegisterGlobalFunction( engine, "void DrawText(string& text, int x, int y, int w, int h, uint color, int font, int flags)", focFUNCTION( BIND_CLASS Global_DrawText ), asCALL_CDECL );
+        RegisterGlobalFunction( engine, "void DrawText(const string&in text, int x, int y, int w, int h, uint color, int font, int flags)", focFUNCTION( BIND_CLASS Global_DrawText ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawPrimitive(int primitiveType, int[]& data)", focFUNCTION( BIND_CLASS Global_DrawPrimitive ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawMapSprite(uint16 hx, uint16 hy, uint16 effectPid, uint sprId, int sprIndex, int offsX, int offsY)", focFUNCTION( BIND_CLASS Global_DrawMapSprite ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void DrawCritter2d(uint crType, uint anim1, uint anim2, uint8 dir, int l, int t, int r, int b, bool scratch, bool center, uint color)", focFUNCTION( BIND_CLASS Global_DrawCritter2d ), asCALL_CDECL );
@@ -960,7 +962,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
     #if defined (BIND_DUMMY) || defined (BIND_CLIENT) || defined (BIND_MAPPER)
     if( app == APP_TYPE_CLIENT || app == APP_TYPE_MAPPER )
     {
-        RegisterGlobalFunction( engine, "void Message(string& text)", focFUNCTION( BIND_CLASS Global_Message ), asCALL_CDECL );
+        RegisterGlobalFunction( engine, "void Message(const string&in text)", focFUNCTION( BIND_CLASS Global_Message ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void Message(int textMsg, uint strNum)", focFUNCTION( BIND_CLASS Global_MessageMsg ), asCALL_CDECL );
         RegisterGlobalFunction( engine, "void MapMessage(string& text, uint16 hx, uint16 hy, uint timeMs, uint color, bool fade, int offsX, int offsY)", focFUNCTION( BIND_CLASS Global_MapMessage ), asCALL_CDECL );
 
@@ -1163,7 +1165,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterObjectMethod( engine, "Critter", "bool IsSeenBy(Critter& cr) const", focFUNCTION( BIND_CLASS Crit_IsSeenByCr ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "bool IsSee(Item& item) const", focFUNCTION( BIND_CLASS Crit_IsSeeItem ), asCALL_CDECL_OBJFIRST );
 
-        RegisterObjectMethod( engine, "Critter", "void Say(uint8 howSay, string& text)", focFUNCTION( BIND_CLASS Crit_Say ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Critter", "void Say(uint8 howSay, const string&in text)", focFUNCTION( BIND_CLASS Crit_Say ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void SayMsg(uint8 howSay, uint16 textMsg, uint strNum)", focFUNCTION( BIND_CLASS Crit_SayMsg ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void SayMsg(uint8 howSay, uint16 textMsg, uint strNum, string& lexems)", focFUNCTION( BIND_CLASS Crit_SayMsgLex ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void SetDir(uint8 dir)", focFUNCTION( BIND_CLASS Crit_SetDir ), asCALL_CDECL_OBJFIRST );
@@ -1183,7 +1185,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterObjectMethod( engine, "Critter", "void Action(int action, int actionExt, Item@+ item)", focFUNCTION( BIND_CLASS Crit_Action ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void Animate(uint anim1, uint anim2, Item@+ item, bool clearSequence, bool delayPlay)", focFUNCTION( BIND_CLASS Crit_Animate ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void SetAnims(int cond, uint anim1, uint anim2)", focFUNCTION( BIND_CLASS Crit_SetAnims ), asCALL_CDECL_OBJFIRST );
-        RegisterObjectMethod( engine, "Critter", "void PlaySound(string& soundName, bool sendSelf)", focFUNCTION( BIND_CLASS Crit_PlaySound ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Critter", "void PlaySound(const string&in soundName, bool sendSelf)", focFUNCTION( BIND_CLASS Crit_PlaySound ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void PlaySound(uint8 soundType, uint8 soundTypeExt, uint8 soundId, uint8 soundIdExt, bool sendSelf)", focFUNCTION( BIND_CLASS Crit_PlaySoundType ), asCALL_CDECL_OBJFIRST );
 
         RegisterObjectMethod( engine, "Critter", "void SendCombatResult(uint[]& combatResult)", focFUNCTION( BIND_CLASS Crit_SendCombatResult ), asCALL_CDECL_OBJFIRST );
@@ -1219,7 +1221,7 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterObjectMethod( engine, "Critter", "bool AddTimeEvent(string& funcName, uint duration, int identifier)", focFUNCTION( BIND_CLASS Crit_AddTimeEvent ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "bool AddTimeEvent(string& funcName, uint duration, int identifier, uint rate)", focFUNCTION( BIND_CLASS Crit_AddTimeEventRate ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "uint GetTimeEvents(int identifier, uint[]@+ indexes, uint[]@+ durations, uint[]@+ rates) const", focFUNCTION( BIND_CLASS Crit_GetTimeEvents ), asCALL_CDECL_OBJFIRST );
-        RegisterObjectMethod( engine, "Critter", "uint GetTimeEvents(int[]& findIdentifiers, int[]@+ identifiers, uint[]@+ indexes, uint[]@+ durations, uint[]@+ rates) const", focFUNCTION( BIND_CLASS Crit_GetTimeEventsArr ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Critter", "uint GetTimeEvents(const int[]&in findIdentifiers, int[]@+ identifiers, uint[]@+ indexes, uint[]@+ durations, uint[]@+ rates) const", focFUNCTION( BIND_CLASS Crit_GetTimeEventsArr ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void ChangeTimeEvent(uint index, uint newDuration, uint newRate)", focFUNCTION( BIND_CLASS Crit_ChangeTimeEvent ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "void EraseTimeEvent(uint index)", focFUNCTION( BIND_CLASS Crit_EraseTimeEvent ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Critter", "uint EraseTimeEvents(int identifier)", focFUNCTION( BIND_CLASS Crit_EraseTimeEvents ), asCALL_CDECL_OBJFIRST );
@@ -1745,8 +1747,8 @@ bool ScriptBind::RegisterAll( asIScriptEngine* engine, const uint8& app )
         RegisterObjectMethod( engine, "Map", "bool CheckPlaceForItem(uint16 hexX, uint16 hexY, uint16 pid) const", focFUNCTION( BIND_CLASS Map_CheckPlaceForItem ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void BlockHex(uint16 hexX, uint16 hexY, bool full)", focFUNCTION( BIND_CLASS Map_BlockHex ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void UnblockHex(uint16 hexX, uint16 hexY)", focFUNCTION( BIND_CLASS Map_UnblockHex ), asCALL_CDECL_OBJFIRST );
-        RegisterObjectMethod( engine, "Map", "void PlaySound(string& soundName) const", focFUNCTION( BIND_CLASS Map_PlaySound ), asCALL_CDECL_OBJFIRST );
-        RegisterObjectMethod( engine, "Map", "void PlaySound(string& soundName, uint16 hexX, uint16 hexY, uint radius) const", focFUNCTION( BIND_CLASS Map_PlaySoundRadius ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Map", "void PlaySound(const string&in soundName) const", focFUNCTION( BIND_CLASS Map_PlaySound ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Map", "void PlaySound(const string&in soundName, uint16 hexX, uint16 hexY, uint radius) const", focFUNCTION( BIND_CLASS Map_PlaySoundRadius ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "bool Reload()", focFUNCTION( BIND_CLASS Map_Reload ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "uint16 GetWidth() const", focFUNCTION( BIND_CLASS Map_GetWidth ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "uint16 GetHeight() const", focFUNCTION( BIND_CLASS Map_GetHeight ), asCALL_CDECL_OBJFIRST );

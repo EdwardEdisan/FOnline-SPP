@@ -478,7 +478,7 @@ uint getDecraftComponentPid(uint weaponPid, uint bonusType) {
 
 #ifndef __CLIENT
 
-import void   SetLexem(Item& item, string& lex, string& value) from "lexems";
+import void   SetLexem(Item& item, string& lex, string value) from "lexems";
 
 int CheckBonus( Item@ item, int bonusType )
 {

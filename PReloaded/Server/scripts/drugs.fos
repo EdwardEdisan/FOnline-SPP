@@ -648,13 +648,13 @@ uint ProcessDrug(Critter& cr, uint16 drugPid, uint& rate)
                             if (cr.Trait[TRAIT_CHEM_RELIANT] == 0) {
                                 float healFactor = float(CLAMP(100 - _GetPlasmaBurntValue(cr), 50, 100)) / 100;
                                 int oldAmount = amount;
-                                amount = amount * healFactor;
+                                amount = int(amount * healFactor);
                                 //cr.Say(SAY_NETMSG, "Heal factor = " + healFactor + ", irremediable% = " + _GetPlasmaBurntValue(cr) + ", oldAmount = " + oldAmount + ", newAmount = " + amount);
                                 //Log("Heal factor = " + healFactor + ", irremediable% = " + _GetPlasmaBurntValue(cr) + ", oldAmount = " + oldAmount + ", newAmount = " + amount);
                             } else {
                                 float healFactor = float(CLAMP(100 - (_GetPlasmaBurntValue(cr) / 3), 50, 100)) / 100;
                                 int oldAmount = amount;
-                                amount = amount * healFactor;
+                                amount = int(amount * healFactor);
                             }
                         }
                     }

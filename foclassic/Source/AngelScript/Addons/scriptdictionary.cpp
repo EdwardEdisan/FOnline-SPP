@@ -22,7 +22,7 @@ ScriptDictionary::ScriptDictionary( asIScriptEngine* engine )
 
     // Notify the garbage collector of this object
     // TODO: The type id should be cached
-    engine->NotifyGarbageCollectorOfNewObject( this, engine->GetObjectTypeByName( "dictionary" ) );
+    engine->NotifyGarbageCollectorOfNewObject( this, engine->GetTypeInfoByName( "dictionary" ) );
 }
 
 ScriptDictionary::~ScriptDictionary()
@@ -112,12 +112,12 @@ void ScriptDictionary::Set( const ScriptString& key, void* value, int typeId )
     {
         // We're receiving a reference to the handle, so we need to dereference it
         valStruct.valueObj = *(void**)value;
-        engine->AddRefScriptObject( valStruct.valueObj, engine->GetObjectTypeById( typeId ) );
+        engine->AddRefScriptObject( valStruct.valueObj, engine->GetTypeInfoById( typeId ) );
     }
     else if( typeId & asTYPEID_MASK_OBJECT )
     {
         // Create a copy of the object
-        valStruct.valueObj = engine->CreateScriptObjectCopy( value, engine->GetObjectTypeById( typeId ) );
+        valStruct.valueObj = engine->CreateScriptObjectCopy( value, engine->GetTypeInfoById( typeId ) );
     }
     else
     {
@@ -173,12 +173,17 @@ bool ScriptDictionary::Get( const ScriptString& key, void* value, int typeId ) c
         {
             // A handle can be retrieved if the stored type is a handle of same or compatible type
             // or if the stored type is an object that implements the interface that the handle refer to.
-            if( (it->second.typeId & asTYPEID_MASK_OBJECT) &&
-                engine->IsHandleCompatibleWithObject( it->second.valueObj, it->second.typeId, typeId ) )
+            if( it->second.typeId & asTYPEID_MASK_OBJECT )
             {
-                engine->AddRefScriptObject( it->second.valueObj, engine->GetObjectTypeById( it->second.typeId ) );
-                *(void**)value = it->second.valueObj;
-
+                const int storedType = it->second.typeId;
+                if( (storedType & asTYPEID_HANDLETOCONST) && !(typeId & asTYPEID_HANDLETOCONST) )
+                    return false;
+                void* result = nullptr;
+                engine->RefCastObject( it->second.valueObj, engine->GetTypeInfoById( storedType ),
+                                       engine->GetTypeInfoById( typeId ), &result );
+                if( !result )
+                    return false;
+                *static_cast<void**>( value ) = result;
                 return true;
             }
         }
@@ -192,7 +197,7 @@ bool ScriptDictionary::Get( const ScriptString& key, void* value, int typeId ) c
             // Copy the object into the given reference
             if( isCompatible )
             {
-                engine->AssignScriptObject( value, it->second.valueObj, engine->GetObjectTypeById( typeId ) );
+                engine->AssignScriptObject( value, it->second.valueObj, engine->GetTypeInfoById( typeId ) );
 
                 return true;
             }
@@ -305,7 +310,7 @@ void ScriptDictionary::FreeValue( valueStruct& value )
     if( value.typeId & asTYPEID_MASK_OBJECT )
     {
         // Let the engine release the object
-        engine->ReleaseScriptObject( value.valueObj, engine->GetObjectTypeById( value.typeId ) );
+        engine->ReleaseScriptObject( value.valueObj, engine->GetTypeInfoById( value.typeId ) );
         value.valueObj = 0;
         value.typeId = 0;
     }

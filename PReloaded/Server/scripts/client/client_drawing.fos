@@ -120,17 +120,17 @@ class WMZoneRender : IWMZoneRender
 
 	void RecalculateVertices()
 	{
-		vertices[0] = realx / __WorldmapZoom + __WorldmapOffsetX;
-		vertices[1] = realy / __WorldmapZoom + __WorldmapOffsetY;
+		vertices[0] = int(realx / __WorldmapZoom + __WorldmapOffsetX);
+		vertices[1] = int(realy / __WorldmapZoom + __WorldmapOffsetY);
 
-		vertices[3] = (realx+length) / __WorldmapZoom + __WorldmapOffsetX;
-		vertices[4] =  realy / __WorldmapZoom + __WorldmapOffsetY;
+		vertices[3] = int((realx+length) / __WorldmapZoom + __WorldmapOffsetX);
+		vertices[4] = int(realy / __WorldmapZoom + __WorldmapOffsetY);
 
-		vertices[6] = realx / __WorldmapZoom + __WorldmapOffsetX;
-		vertices[7] = (realy+length) / __WorldmapZoom + __WorldmapOffsetY;
+		vertices[6] = int(realx / __WorldmapZoom + __WorldmapOffsetX);
+		vertices[7] = int((realy+length) / __WorldmapZoom + __WorldmapOffsetY);
 
-		vertices[9] =  (realx+length) / __WorldmapZoom + __WorldmapOffsetX;
-		vertices[10] = (realy+length) / __WorldmapZoom + __WorldmapOffsetY;
+		vertices[9] = int((realx+length) / __WorldmapZoom + __WorldmapOffsetX);
+		vertices[10] = int((realy+length) / __WorldmapZoom + __WorldmapOffsetY);
 	}
 }
 
@@ -203,12 +203,12 @@ class RayMap : IRayMap
 	void GenerateData()
 	{
 		GetHexPos(mapx1, mapy1, data[0], data[1]);
-		data[1] -= (35/(__SpritesZoom)); // source > humanoid critters around 70 px tall
+		data[1] = int(data[1] - (35/(__SpritesZoom))); // source > humanoid critters around 70 px tall
 		data[2] = color1;
 
 		GetHexPos(mapx2, mapy2, data[3], data[4]);
-		data[3] -= (offsetX/(__SpritesZoom));
-		data[4] -= (offsetY/(__SpritesZoom));
+		data[3] = int(data[3] - (offsetX/(__SpritesZoom)));
+		data[4] = int(data[4] - (offsetY/(__SpritesZoom)));
 		data[5] = color2;
 	}
 
@@ -220,12 +220,12 @@ class RayMap : IRayMap
 		{
 			GetHexPos(mapx1, mapy1, data[i*6], data[(i*6)+1]);
 			data[(i*6)]   +=  xInc*i;
-			data[(i*6)+1] -= (35/(__SpritesZoom) - yInc*i);  // source > humanoid critters around 70 px tall
+			data[(i*6)+1] = int(data[(i*6)+1] - (35/(__SpritesZoom) - yInc*i));  // source > humanoid critters around 70 px tall
 			data[(i*6)+2] = COLOR_CHANGE_ALPHA(color1, CLAMP(float(alpha)-float(100), 0, 255));
 
 			GetHexPos(mapx2, mapy2, data[(i*6)+3], data[(i*6)+4]);
-			data[(i*6)+3] -= (offsetX/(__SpritesZoom) - xInc*i);
-			data[(i*6)+4] -= (offsetY/(__SpritesZoom) - yInc*i);
+			data[(i*6)+3] = int(data[(i*6)+3] - (offsetX/(__SpritesZoom) - xInc*i));
+			data[(i*6)+4] = int(data[(i*6)+4] - (offsetY/(__SpritesZoom) - yInc*i));
 			data[(i*6)+5] = COLOR_CHANGE_ALPHA(color2, alpha);
 
 		}
@@ -559,7 +559,7 @@ class DelayedText : IDelayedText
 
 		this.posX -= this.width/2;
 
-		DrawText(this.text,	this.posX+this.offX/__SpritesZoom, this.posY+this.offY/__SpritesZoom, this.text.length()*10, 100, this.color,  this.font,	FT_CENTERX);
+		DrawText(this.text,	int(this.posX+this.offX/__SpritesZoom), int(this.posY+this.offY/__SpritesZoom), this.text.length()*10, 100, this.color,  this.font,	FT_CENTERX);
 
 		GetTime(undef, undef, undef, undef, undef, undef, textExSec, textExMs);
 		if(((uint(textExSec - textTimeStart[6])) >= (time/1000)) && ((uint(textExMs - textTimeStart[7])) > time%1000))
@@ -600,11 +600,11 @@ class MuzzleFlash : IMuzzleFlash
 		this.data[3] = this.data[0];
 		this.data[4] = this.data[1];
 		GetHexPos(mapx2In, mapy2In, destx, desty);
-		this.vector[0] =  (destx+(offsetXIn/__SpritesZoom)) - this.data[0];
-		this.vector[1] =  (desty+(offsetYIn/__SpritesZoom)) - this.data[1];
+		this.vector[0] = int((destx+(offsetXIn/__SpritesZoom)) - this.data[0]);
+		this.vector[1] = int((desty+(offsetYIn/__SpritesZoom)) - this.data[1]);
 		this.speed[0]  = speed*(this.vector[0]/(abs(this.vector[0]) + abs(this.vector[1])))/1000;
 		this.speed[1]  = speed*(this.vector[1]/(abs(this.vector[0]) + abs(this.vector[1])))/1000;
-		this.time  = (abs(this.vector[0]+this.vector[1])/(abs(this.speed[0] + this.speed[1])));
+		this.time = uint16(abs(this.vector[0]+this.vector[1])/(abs(this.speed[0] + this.speed[1])));
 		GetTime(this.timeStart[0], this.timeStart[0], this.timeStart[0], this.timeStart[0], this.timeStart[0], this.timeStart[0], timeStart[6], timeStart[7]);
 	}
 
@@ -662,21 +662,21 @@ class MuzzleFlash : IMuzzleFlash
 		if (msPass < 100) {
             Message(":: mapx1=" + mapx1 + ", mapy1=" + mapy1 + ", data[0]=" + data[0] + ", data[1]=" + data[1] + ", speed[0]=" + speed[0] + ", speed[1]=" + speed[1] + ", msPass=" + msPass);
 		}*/
-        data[0] = (data[0] + (speed[0]*msPass));
-        data[1] = (data[1] + (-32/__SpritesZoom)+(speed[1]*msPass));
+        data[0] = int(data[0] + (speed[0]*msPass));
+        data[1] = int(data[1] + (-32/__SpritesZoom)+(speed[1]*msPass));
 
 		if (Type == MUZZLE_TYPE_BOLT_SMALL) {
-            data[3] = (data[0] - (speed[0]*6));
-            data[4] = (data[1] - (speed[1]*6));
+            data[3] = int(data[0] - (speed[0]*6));
+            data[4] = int(data[1] - (speed[1]*6));
 		} else if (Type == MUZZLE_TYPE_BOLT_MEDIUM) {
-            data[3] = (data[0] - (speed[0]*12));
-            data[4] = (data[1] - (speed[1]*12));
+            data[3] = int(data[0] - (speed[0]*12));
+            data[4] = int(data[1] - (speed[1]*12));
 		} else if (Type == MUZZLE_TYPE_BOLT_LARGE) {
-            data[3] = (data[0] - (speed[0]*16));
-            data[4] = (data[1] - (speed[1]*16));
+            data[3] = int(data[0] - (speed[0]*16));
+            data[4] = int(data[1] - (speed[1]*16));
 		} else {
-            data[3] = (data[0] - (speed[0]*msPass/10));
-            data[4] = (data[1] - (speed[1]*msPass/10));
+            data[3] = int(data[0] - (speed[0]*msPass/10));
+            data[4] = int(data[1] - (speed[1]*msPass/10));
 		}
 
 		data[2] = color1;

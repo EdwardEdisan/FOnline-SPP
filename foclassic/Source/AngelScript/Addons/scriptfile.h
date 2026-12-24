@@ -21,7 +21,7 @@ public:
     static ScriptFile& Create() // TODO asIScriptEngine* engine
     {
         static int  typeId = ASEngine->GetTypeIdByDecl( "file" );
-        ScriptFile* scriptFile = (ScriptFile*)ASEngine->CreateScriptObject( ASEngine->GetObjectTypeById( typeId ) );
+        ScriptFile* scriptFile = (ScriptFile*)ASEngine->CreateScriptObject( ASEngine->GetTypeInfoById( typeId ) );
         return *scriptFile;
     }
 protected:

@@ -1,1 +1,2 @@
 *.tar.gz binary -filter -eol
+angelscript-*.zip binary -filter -eol

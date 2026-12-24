@@ -108,7 +108,6 @@ uint GetDaysInMonth(uint16 year, uint16 month)
     default:     // 30
         return 30;
     }
-    return 0;
 }
 
 string GetTimeString(uint fullsecond)   // Export

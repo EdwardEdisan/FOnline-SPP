@@ -37,7 +37,7 @@ import bool TryRepairItemCall(Critter& cr, Item@ item, Item@ withItem) from "rep
 #define SET_REPAIR_ADV                # (cr)            (cr.ParamBase[ST_VAR2] = (cr.ParamBase[ST_VAR2] & 0x3FFFFFFF) | 0x80000000)
 #define IS_REPAIR_RANDOM              # (cr)          ((cr.ParamBase[ST_VAR2] & (~0x3FFFFFFF)) == 0)
 #define IS_REPAIR_PRIMITIVE           # (cr)       ((cr.ParamBase[ST_VAR2] & (~0x3FFFFFFF)) == 0x40000000)
-#define IS_REPAIR_ADV                 # (cr)                     ((cr.ParamBase[ST_VAR2] & (~0x3FFFFFFF)) == 0x80000000)
+#define IS_REPAIR_ADV                 # (cr)                     ((uint(cr.ParamBase[ST_VAR2]) & (~0x3FFFFFFF)) == 0x80000000)
 
 #define SET_DISSASSEMBLE_ABOVE        # (cr, val)(cr.ParamBase[ST_VAR3] = (cr.ParamBase[ST_VAR3] & (~(0x7F))) | ((val & 0x7F)))
 #define SET_DISSASSEMBLE_MAXABOVE     # (cr, val)(cr.ParamBase[ST_VAR3] = (cr.ParamBase[ST_VAR3] & (~(0x7F << 7))) | ((val & 0x7F) << 7))
@@ -52,7 +52,7 @@ import bool TryRepairItemCall(Critter& cr, Item@ item, Item@ withItem) from "rep
 #define SET_DISSASSEMBLE_ADV          # (cr)              (cr.ParamBase[ST_VAR3] = (cr.ParamBase[ST_VAR3] & 0x3FFFFFFF) | 0x80000000)
 #define IS_DISSASSEMBLE_ALL           # (cr)               ((cr.ParamBase[ST_VAR3] & (~0x3FFFFFFF)) == 0)
 #define IS_DISSASSEMBLE_BEYOND        # (cr)    ((cr.ParamBase[ST_VAR3] & (~0x3FFFFFFF)) == 0x40000000)
-#define IS_DISSASSEMBLE_ADV           # (cr)                       ((cr.ParamBase[ST_VAR3] & (~0x3FFFFFFF)) == 0x80000000)
+#define IS_DISSASSEMBLE_ADV           # (cr)                       ((uint(cr.ParamBase[ST_VAR3]) & (~0x3FFFFFFF)) == 0x80000000)
 
 #define MR_HANDY_ON                   (0x0001)
 #define MR_HANDY_REPAIR_ON            (0x0002)
@@ -521,8 +521,8 @@ bool TryRepairItem(Critter@ handy)
             uint deterMax = (100 - invItems[ind].BrokenCount);
             if(IS_REPAIR_ADV(handy))
             {
-                if(!(GET_REPAIRED_ABOVE(handy) <= deter && GET_REPAIRED_BELLOW(handy) >= deter &&
-                     GET_REPAIRED_MAXABOVE(handy) <= deterMax && GET_REPAIRED_MAXBELLOW(handy) >= deterMax) || deter == deterMax)
+                if(!(uint(GET_REPAIRED_ABOVE(handy)) <= deter && uint(GET_REPAIRED_BELLOW(handy)) >= deter &&
+                     uint(GET_REPAIRED_MAXABOVE(handy)) <= deterMax && uint(GET_REPAIRED_MAXBELLOW(handy)) >= deterMax) || deter == deterMax)
                     continue;
             }
 
@@ -563,8 +563,8 @@ bool TryRepairItem(Critter@ handy)
                 }
                 else if(IS_REPAIR_ADV(handy))
                 {
-                    if(GET_REPAIRRES_ABOVE(handy) <= deter2 && GET_REPAIRRES_BELLOW(handy) >= deter2 &&
-                       GET_REPAIRRES_MAXABOVE(handy) <= deterMax2 && GET_REPAIRRES_MAXBELLOW(handy) >= deterMax2)
+                    if(uint(GET_REPAIRRES_ABOVE(handy)) <= deter2 && uint(GET_REPAIRRES_BELLOW(handy)) >= deter2 &&
+                       uint(GET_REPAIRRES_MAXABOVE(handy)) <= deterMax2 && uint(GET_REPAIRRES_MAXBELLOW(handy)) >= deterMax2)
                     {
                         if(TryRepairItemCall(handy, invItems[ind], resItems[j]))
                             return true;
@@ -623,8 +623,8 @@ bool TryDissassembleItem(Critter@ handy)
                 }
                 uint deter = (100 - invItems[i].Deterioration * 100 / MAX_DETERIORATION);
                 uint deterMax = (100 - invItems[i].BrokenCount);
-                if(GET_DISSASSEMBLE_ABOVE(handy) <= deter && GET_DISSASSEMBLE_BELLOW(handy) >= deter &&
-                   GET_DISSASSEMBLE_MAXABOVE(handy) <= deterMax && GET_DISSASSEMBLE_MAXBELLOW(handy) >= deterMax)
+                if(uint(GET_DISSASSEMBLE_ABOVE(handy)) <= deter && uint(GET_DISSASSEMBLE_BELLOW(handy)) >= deter &&
+                   uint(GET_DISSASSEMBLE_MAXABOVE(handy)) <= deterMax && uint(GET_DISSASSEMBLE_MAXBELLOW(handy)) >= deterMax)
                 {
                     if(ReverseItem(handy, invItems[i]))
                     {

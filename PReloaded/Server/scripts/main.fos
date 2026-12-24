@@ -2468,7 +2468,7 @@ void critter_idle(Critter& cr)
                 int heal = 0;
                 if (cr.Stat[ST_HEALING_RATE] > 0) {
                     heal = CLAMP(MAX(cr.Stat[ST_HEALING_RATE] * cr.Stat[ST_MAX_LIFE] / 100, 3), 0, cr.Stat[ST_MAX_LIFE] - cr.Stat[ST_CURRENT_HP]);
-                    heal = CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1);
+                    heal = int(CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1));
                 } else {
                     heal = cr.Stat[ST_HEALING_RATE];
                 }
@@ -2478,7 +2478,7 @@ void critter_idle(Critter& cr)
                 if (_IsPlasmaBurnt(cr)) {
                     if (_GetPlasmaBurntValue(cr) > 0) {
                         float healFactor = float(CLAMP(100 - _GetPlasmaBurntValue(cr), 50, 100)) / 100;
-                        heal = heal * healFactor;
+                        heal = int(heal * healFactor);
                     }
                 }
                 cr.StatBase[ST_CURRENT_HP] += heal;
@@ -2502,7 +2502,7 @@ void critter_idle(Critter& cr)
                     int heal = 0;
                     if (cr.Stat[ST_HEALING_RATE] > 0) {
                         heal = CLAMP(MAX(cr.Stat[ST_HEALING_RATE] * cr.Stat[ST_MAX_LIFE] / 100, 3), 0, cr.Stat[ST_MAX_LIFE] - cr.Stat[ST_CURRENT_HP]);
-                        heal = CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1);
+                        heal = int(CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1));
                     } else {
                         heal = cr.Stat[ST_HEALING_RATE];
                     }
@@ -2526,7 +2526,7 @@ void critter_idle(Critter& cr)
                         if (_IsPlasmaBurnt(cr)) {
                             if (_GetPlasmaBurntValue(cr) > 0) {
                                 float healFactor = float(CLAMP(100 - _GetPlasmaBurntValue(cr), 50, 100)) / 100;
-                                heal = heal * healFactor;
+                                heal = int(heal * healFactor);
                             }
                         }
 
@@ -2567,7 +2567,7 @@ void critter_idle(Critter& cr)
                         int heal = 0;
                         if (cr.Stat[ST_HEALING_RATE] > 0) {
                             heal = CLAMP(MAX(cr.Stat[ST_HEALING_RATE] * cr.Stat[ST_MAX_LIFE] / 100, 3), 0, cr.Stat[ST_MAX_LIFE] - cr.Stat[ST_CURRENT_HP]);
-                            heal = CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1);
+                            heal = int(CLAMP(heal, 0, cr.Stat[ST_MAX_LIFE] * 0.1));
                             heal = CLAMP(heal, 0, 20);
                         } else {
                             heal = cr.Stat[ST_HEALING_RATE];
@@ -4273,9 +4273,9 @@ void world_save(uint currentIndex, array<uint>& deleteIndexes)
     Log("Saving TC data...");
     for(uint i = 0; i < TOWN_COUNT; i++)
     {
-        for(uint i = 1; i <= TOWN_COUNT; i++)
+        for(uint townIndex = 1; townIndex <= TOWN_COUNT; townIndex++)
         {
-            ITown@ town = GetTown(i);
+            ITown@ town = GetTown(townIndex);
             town.SaveData();
         }
     }
@@ -4458,7 +4458,6 @@ string access_level(uint8& access)
     default:
         return("client");
     }
-    return("client");
 }
 
 // Call on player try change access

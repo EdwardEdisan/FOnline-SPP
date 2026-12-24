@@ -86,8 +86,8 @@ void DamageRockAtHexInRadius(Map@ map, uint16 x, uint16 y, uint16 dist) {
                 }
                 //  call refresh for players
                 array<Critter@> players;
-                uint num = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
-                for (uint j = 0; j < num; j ++) {
+                uint playerCount = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
+                for (uint j = 0; j < playerCount; j ++) {
                     players[j].RefreshVisible();
                     players[j].RunClientScript("client_main@_RefreshMapAndFog", 0, 0, 0, null, null);
                 }
@@ -122,8 +122,8 @@ void DamageRockAtHexInRadius(Map@ map, uint16 x, uint16 y, uint16 dist) {
                 }
                 //  call refresh for players
                 array<Critter@> players;
-                uint num = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
-                for (uint j = 0; j < num; j ++) {
+                uint nearbyPlayerCount = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
+                for (uint j = 0; j < nearbyPlayerCount; j ++) {
                     players[j].RefreshVisible();
                     players[j].RunClientScript("client_main@_RefreshMapAndFog", 0, 0, 0, null, null);
                 }
@@ -152,8 +152,8 @@ void DamageCrateAtHexInRadius(Map@ map, uint16 x, uint16 y, uint16 dist) {
                 remains.Update();
                 //  call refresh for players
                 array<Critter@> players;
-                uint num = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
-                for (uint j = 0; j < num; j ++) {
+                uint nearbyPlayerCount = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
+                for (uint j = 0; j < nearbyPlayerCount; j ++) {
                     players[j].RefreshVisible();
                     players[j].RunClientScript("client_main@_RefreshMapAndFog", 0, 0, 0, null, null);
                 }
@@ -216,8 +216,8 @@ void DamageBarrelAtHexInRadius(Map@ map, uint16 x, uint16 y, uint16 dist) {
 
                 //  call refresh for players
                 array<Critter@> players;
-                uint num = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
-                for (uint j = 0; j < num; j ++) {
+                uint nearbyPlayerCount = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
+                for (uint j = 0; j < nearbyPlayerCount; j ++) {
                     players[j].RefreshVisible();
                     players[j].RunClientScript("client_main@_RefreshMapAndFog", 0, 0, 0, null, null);
                 }
@@ -271,8 +271,8 @@ void DamageToxicBarrelAtHexInRadius(Map@ map, uint16 x, uint16 y, uint16 dist) {
 
                 //  call refresh for players
                 array<Critter@> players;
-                uint num = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
-                for (uint j = 0; j < num; j ++) {
+                uint nearbyPlayerCount = map.GetCrittersHex(hx, hy, 60, FIND_ONLY_PLAYERS | FIND_LIFE, players);
+                for (uint j = 0; j < nearbyPlayerCount; j ++) {
                     players[j].RefreshVisible();
                     players[j].RunClientScript("client_main@_RefreshMapAndFog", 0, 0, 0, null, null);
                 }
@@ -944,20 +944,20 @@ void BrickWallChangePic(Item& item) {
 
             if (ratio <= 0) {
                 uint16 hx = item.HexX, hy = item.HexY;
-                uint16 tx = hx, ty = hy;
+                uint16 targetX = hx, targetY = hy;
                 uint regenTime = item.Val2;
                 uint maxHp = item.Val0;
                 item.PicMap = InvisiblePicHashes.GetRandom();
                 item.Update();
                 DeleteItem(item);
-                map.MoveHexByDir(tx, ty, 0, 1);
-                map.MoveHexByDir(tx, ty, 1, 1);
-                map.UnblockHex(tx, ty);
-                @blocker = map.GetItem(tx, ty, PID_DYN_ENV_INVIS_WALL);
+                map.MoveHexByDir(targetX, targetY, 0, 1);
+                map.MoveHexByDir(targetX, targetY, 1, 1);
+                map.UnblockHex(targetX, targetY);
+                @blocker = map.GetItem(targetX, targetY, PID_DYN_ENV_INVIS_WALL);
                 if (valid(blocker)) {
                     DeleteItem(blocker);
                 }
-                Item@ hole = map.AddItem(tx, ty, PID_DYN_ENV_BRICK_WALL_SE_HOLE_1, 1);
+                Item@ hole = map.AddItem(targetX, targetY, PID_DYN_ENV_BRICK_WALL_SE_HOLE_1, 1);
                 uint holeId = 0;
                 if (valid(hole)) {
                     //Log("Create brick hole.");

@@ -189,28 +189,25 @@ namespace Script
 class CBytecodeStream : public asIBinaryStream
 {
 private:
-    int                 readPos;
-    int                 writePos;
+    size_t readPos = 0;
     std::vector<asBYTE> binBuf;
 
 public:
-    CBytecodeStream()
+    int Write( const void* ptr, asUINT size ) override
     {
-        writePos = 0;
-        readPos = 0;
+        if( !size ) return 0;
+        if( !ptr || size > binBuf.max_size() - binBuf.size() ) return -1;
+        const auto* bytes = static_cast<const asBYTE*>( ptr );
+        binBuf.insert( binBuf.end(), bytes, bytes + size );
+        return 0;
     }
-    void Write( const void* ptr, asUINT size )
+    int Read( void* ptr, asUINT size ) override
     {
-        if( !ptr || !size ) return;
-        binBuf.resize( binBuf.size() + size );
-        memcpy( &binBuf[writePos], ptr, size );
-        writePos += size;
-    }
-    void Read( void* ptr, asUINT size )
-    {
-        if( !ptr || !size ) return;
-        memcpy( ptr, &binBuf[readPos], size );
+        if( !size ) return 0;
+        if( !ptr || readPos > binBuf.size() || size > binBuf.size() - readPos ) return -1;
+        memcpy( ptr, binBuf.data() + readPos, size );
         readPos += size;
+        return 0;
     }
     std::vector<asBYTE>& GetBuf() { return binBuf; }
 };

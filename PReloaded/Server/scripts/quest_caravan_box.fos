@@ -135,9 +135,9 @@ bool _OnUseCaravan(Critter& cr, Scenery& scen, int skill, Item@ item)
             }
 
             cr.Say(SAY_NETMSG, "You've picked up a box from the caravan cart");
-            Item@ item = cr.AddItem(PID_CARAVAN_BOX, 1);
-            if(valid(item))
-                item.SetEvent(ITEM_EVENT_DROP, "quest_caravan_box@_OnDropBox");
+            Item@ caravanBox = cr.AddItem(PID_CARAVAN_BOX, 1);
+            if(valid(caravanBox))
+                caravanBox.SetEvent(ITEM_EVENT_DROP, "quest_caravan_box@_OnDropBox");
         }
         else
         {

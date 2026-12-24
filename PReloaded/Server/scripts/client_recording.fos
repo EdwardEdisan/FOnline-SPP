@@ -69,19 +69,19 @@ string@ GetRecord(const string& filename)
     return null;
 }
 
-array<string@>@ Record;
+array<string@>@ RecordedLines;
 int Curr = -1;
 
 void StartReplay(string@ record)
 {
-    @Record = split(record, "\n");
+    @RecordedLines = split(record, "\n");
     Curr = 0;
 }
 
 void Replay()
 {
-    if(Curr < int(Record.length()))
-        RunServerScriptUnsafe("cheats@unsafe_ExecCommand", 0, 0, 0, Record[Curr++], null);
+    if(Curr < int(RecordedLines.length()))
+        RunServerScriptUnsafe("cheats@unsafe_ExecCommand", 0, 0, 0, RecordedLines[Curr++], null);
     else
         Curr = -1;
 }

@@ -226,8 +226,8 @@ uint Global_GetEnumList_module( ScriptString& moduleName, ScriptArray* names )
 
 	for( uint e=0; e<count; e++ )
 	{
-		int enumTypeId;
-		const char* enumName = module->GetEnumByIndex( e, &enumTypeId );
+		auto* enumType = module->GetEnumByIndex( e );
+		const char* enumName = enumType->GetName();
 		ScriptString& outEnumName = ScriptString::Create( enumName );
 		*((ScriptString**)(names->At(e))) = &outEnumName;
 	}
@@ -257,12 +257,12 @@ uint Global_GetEnum_module( ScriptString& moduleName, ScriptString& enumName, Sc
 
 	for( int e=0, elen=module->GetEnumCount(); e<elen; e++ )
 	{
-		int enumTypeId;
-		const char* eName = module->GetEnumByIndex( e, &enumTypeId );
+		auto* enumType = module->GetEnumByIndex( e );
+		const char* eName = enumType->GetName();
 
 		if( !strcmp(enumName.c_str(), eName) )
 		{
-			int count = module->GetEnumValueCount( enumTypeId );
+			int count = enumType->GetEnumValueCount();
 			if( count <= 0 )
 				return( 0 );
 
@@ -271,12 +271,12 @@ uint Global_GetEnum_module( ScriptString& moduleName, ScriptString& enumName, Sc
 
 			for( int v=0; v<count; v++ )
 			{
-				int outValue;
-				const char* valueName = module->GetEnumValueByIndex( enumTypeId, v, &outValue );
+				asINT64 outValue;
+				const char* valueName = enumType->GetEnumValueByIndex( v, &outValue );
 
 				ScriptString& outValueName = ScriptString::Create( valueName );
 				*((ScriptString**)(names->At(v))) = &outValueName;
-				*((int*)(values->At(v))) = outValue;
+				*((int*)(values->At(v))) = static_cast<int>(outValue);
 			}
 			return( count );
 		}
@@ -304,19 +304,19 @@ bool Global_EnumContains_module( ScriptString& moduleName, ScriptString& enumNam
 
 	for( int e=0, elen=module->GetEnumCount(); e<elen; e++ )
 	{
-		int enumTypeId;
-		const char* eName = module->GetEnumByIndex( e, &enumTypeId );
+		auto* enumType = module->GetEnumByIndex( e );
+		const char* eName = enumType->GetName();
 
 		if( !strcmp(enumName.c_str(), eName) )
 		{
-			int count = module->GetEnumValueCount( enumTypeId );
+			int count = enumType->GetEnumValueCount();
 			if( count <= 0 )
 				return( false );
 
 			for( int v=0; v<count; v++ )
 			{
-				int outValue;
-				module->GetEnumValueByIndex( enumTypeId, v, &outValue );
+				asINT64 outValue;
+				enumType->GetEnumValueByIndex( v, &outValue );
 
 				if( outValue == value )
 					return( true );
@@ -346,12 +346,12 @@ uint Global_GetEnumValueCount_module( ScriptString& moduleName, ScriptString& en
 
 	for( int e=0, elen=module->GetEnumCount(); e<elen; e++ )
 	{
-		int enumTypeId;
-		const char* eName = module->GetEnumByIndex( e, &enumTypeId );
+		auto* enumType = module->GetEnumByIndex( e );
+		const char* eName = enumType->GetName();
 
 		if( !strcmp(enumName.c_str(), eName) )
 		{
-			int count = module->GetEnumValueCount( enumTypeId );
+			int count = enumType->GetEnumValueCount();
 			if( count <= 0 )
 				return( 0 );
 			return( count );

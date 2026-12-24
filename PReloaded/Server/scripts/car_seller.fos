@@ -149,7 +149,6 @@ uint PidToIndex(uint16 protoCar)
     default:
         return 0;
     }
-    return 0;
 }
 
 void ChangeCarPrice(uint16 protoCar, int sum)
@@ -204,7 +203,6 @@ string PidToStr(uint16 protoCar)
     default:
         return "Unknown";
     }
-    return "Unknown";
 }
 
 uint GetCarCost(uint16 protoCar)   // Export

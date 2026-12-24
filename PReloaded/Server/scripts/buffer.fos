@@ -89,7 +89,7 @@ class CBuffer : Buffer
 		if( len > 0 )						\
 		{									\
 			for( uint a=0; a<len; a++ )		\
-				this << type( value[a] );	\
+				this << value[a];	\
 		}									\
 		return( this );						\
 	}										\

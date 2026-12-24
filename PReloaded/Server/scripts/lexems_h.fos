@@ -116,7 +116,7 @@ import string GetLexem(string& lexems, string& lex) from "lexems";
 
 # ifdef __SERVER
 import void   SetLexem(CritterMutual& critter, string& lex, string& value) from "lexems";
-import void   SetLexem(ItemMutual& item, string& lex, string& value) from "lexems";
+import void   SetLexem(ItemMutual& item, string& lex, string value) from "lexems";
 import string SetLexem(string& lexems, string& lex, string& value) from "lexems";
 
 import void   UnsetLexem(CritterMutual& critter, string& lex) from "lexems";

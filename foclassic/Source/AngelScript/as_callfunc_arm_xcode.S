@@ -1,6 +1,6 @@
 /*
   AngelCode Scripting Library
-  Copyright (c) 2003-2009 Andreas Jonsson
+  Copyright (c) 2003-2015 Andreas Jonsson
 
   This software is provided 'as-is', without any express or implied
   warranty. In no event will the authors be held liable for any
@@ -35,6 +35,8 @@
 // Adapted to GNUC by darktemplar216 in September 2009
 // Small fixed to work under XCode GCC by Gilad Novik in October 2009
 
+#if !defined(AS_MAX_PORTABILITY)
+
 #if defined(__arm__) || defined(__ARM__)
 
 .align 2
@@ -43,7 +45,7 @@
 .globl _armFuncR0R1
 .globl _armFuncObjLast
 .globl _armFuncR0ObjLast
-    
+
 _armFunc:
     stmdb   sp!, {r4-r8, lr}
     mov     r6, r0  // arg table
@@ -96,7 +98,7 @@ _armFuncObjLast:
     ldrge   r0, [r6],#4
     cmp     r7, #2*4
     ldrge   r1, [r6],#4
-    ldrlt   r1, [sp]    
+    ldrlt   r1, [sp]
     cmp     r7, #3*4
     ldrge   r2, [r6],#4
     ldrlt   r2, [sp]
@@ -235,3 +237,5 @@ nomoreargsarmFuncR0R1:
     ldmia   sp!, {r4-r8, pc}
 
 #endif
+
+#endif /* !AS_MAX_PORTABILITY */

@@ -1,24 +1,24 @@
 /*
    AngelCode Scripting Library
-   Copyright (c) 2003-2013 Andreas Jonsson
+   Copyright (c) 2003-2025 Andreas Jonsson
 
-   This software is provided 'as-is', without any express or implied 
-   warranty. In no event will the authors be held liable for any 
+   This software is provided 'as-is', without any express or implied
+   warranty. In no event will the authors be held liable for any
    damages arising from the use of this software.
 
-   Permission is granted to anyone to use this software for any 
-   purpose, including commercial applications, and to alter it and 
+   Permission is granted to anyone to use this software for any
+   purpose, including commercial applications, and to alter it and
    redistribute it freely, subject to the following restrictions:
 
-   1. The origin of this software must not be misrepresented; you 
+   1. The origin of this software must not be misrepresented; you
       must not claim that you wrote the original software. If you use
-      this software in a product, an acknowledgment in the product 
+      this software in a product, an acknowledgment in the product
       documentation would be appreciated but is not required.
 
-   2. Altered source versions must be plainly marked as such, and 
+   2. Altered source versions must be plainly marked as such, and
       must not be misrepresented as being the original software.
 
-   3. This notice may not be removed or altered from any source 
+   3. This notice may not be removed or altered from any source
       distribution.
 
    The original version of this library can be located at:
@@ -50,20 +50,70 @@ BEGIN_AS_NAMESPACE
 asCTokenizer::asCTokenizer()
 {
 	engine = 0;
+	memset(keywordTable, 0, sizeof(keywordTable));
 
-	// Initialize the keyword map
-	for( asUINT n = 0; n < numTokenWords; n++ )
-	{
-		if( (tokenWords[n].word[0] >= 'a' && tokenWords[n].word[0] <= 'z') ||
-			(tokenWords[n].word[0] >= 'A' && tokenWords[n].word[0] <= 'Z') )
-			alphaKeywordMap.Insert(asCStringPointer(tokenWords[n].word, strlen(tokenWords[n].word)), tokenWords[n].tokenType);
-		else
-			nonAlphaKeywordMap.Insert(asCStringPointer(tokenWords[n].word, strlen(tokenWords[n].word)), tokenWords[n].tokenType);
-	}
+	InitJumpTable();
 }
 
 asCTokenizer::~asCTokenizer()
 {
+	FreeJumpTable();
+}
+
+void asCTokenizer::FreeJumpTable()
+{
+	// Deallocate the jump table
+	for (asUINT n = 0; n < 256; n++)
+	{
+		if (keywordTable[n])
+			asDELETEARRAY(keywordTable[n]);
+	}
+	memset(keywordTable, 0, sizeof(keywordTable));
+}
+
+void asCTokenizer::InitJumpTable()
+{
+	FreeJumpTable();
+
+	// Initialize the jump table
+	for (asUINT n = 0; n < numTokenWords; n++)
+	{
+		const sTokenWord& current = tokenWords[n];
+
+		// Check if a token must be skipped due to engine properties
+		if (current.tokenType == ttForEach && engine && !engine->ep.foreachSupport)
+			continue;
+
+		unsigned char start = current.word[0];
+
+		// Create new jump table entry if none exists
+		if (!keywordTable[start])
+		{
+			// Surely there won't ever be more than 32 keywords starting with
+			// the same character. Right?
+			keywordTable[start] = asNEWARRAY(const sTokenWord*, 32);
+			memset(keywordTable[start], 0, sizeof(sTokenWord*) * 32);
+		}
+
+		// Add the token sorted from longest to shortest so
+		// we check keywords greedily.
+		const sTokenWord** tok = keywordTable[start];
+		unsigned insert = 0, index = 0;
+		while (tok[index])
+		{
+			if (tok[index]->wordLength >= current.wordLength)
+				++insert;
+			++index;
+		}
+
+		while (index > insert)
+		{
+			tok[index] = tok[index - 1];
+			--index;
+		}
+
+		tok[insert] = &current;
+	}
 }
 
 // static
@@ -133,7 +183,7 @@ asETokenClass asCTokenizer::ParseToken(const char *source, size_t sourceLength, 
 bool asCTokenizer::IsWhiteSpace(const char *source, size_t sourceLength, size_t &tokenLength, eTokenType &tokenType) const
 {
 	// Treat UTF8 byte-order-mark (EF BB BF) as whitespace
-	if( sourceLength >= 3 && 
+	if( sourceLength >= 3 &&
 		asBYTE(source[0]) == 0xEFu &&
 		asBYTE(source[1]) == 0xBBu &&
 		asBYTE(source[2]) == 0xBFu )
@@ -191,7 +241,7 @@ bool asCTokenizer::IsComment(const char *source, size_t sourceLength, size_t &to
 		}
 
 		tokenType   = ttOnelineComment;
-		tokenLength = n+1;
+		tokenLength = n < sourceLength ? n+1 : n;
 
 		return true;
 	}
@@ -217,6 +267,18 @@ bool asCTokenizer::IsComment(const char *source, size_t sourceLength, size_t &to
 	return false;
 }
 
+bool asCTokenizer::IsValidSeparatorDigitInRadix(const char* source, size_t sourceLength, size_t n, int radix) const
+{
+	if (source[n] != '\'')
+		return false;
+	if ((n + 1) >= sourceLength || n == 0)
+		return false;
+	else if (!IsDigitInRadix(source[n + 1], radix) || !IsDigitInRadix(source[n - 1], radix))
+		return false;
+
+	return true;
+}
+
 bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &tokenLength, eTokenType &tokenType) const
 {
 	// Starting with number
@@ -239,7 +301,7 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 			{
 				size_t n;
 				for( n = 2; n < sourceLength; n++ )
-					if( !IsDigitInRadix(source[n], radix) )
+					if( !IsDigitInRadix(source[n], radix) && !IsValidSeparatorDigitInRadix(source, sourceLength, n, radix) )
 						break;
 
 				tokenType   = ttBitsConstant;
@@ -251,7 +313,7 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 		size_t n;
 		for( n = 0; n < sourceLength; n++ )
 		{
-			if( source[n] < '0' || source[n] > '9' )
+			if( (source[n] < '0' || source[n] > '9') && !IsValidSeparatorDigitInRadix(source, sourceLength, n, 10) )
 				break;
 		}
 
@@ -262,7 +324,7 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 				n++;
 				for( ; n < sourceLength; n++ )
 				{
-					if( source[n] < '0' || source[n] > '9' )
+					if( (source[n] < '0' || source[n] > '9') && !IsValidSeparatorDigitInRadix(source, sourceLength, n, 10) )
 						break;
 				}
 			}
@@ -275,7 +337,7 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 
 				for( ; n < sourceLength; n++ )
 				{
-					if( source[n] < '0' || source[n] > '9' )
+					if( (source[n] < '0' || source[n] > '9') && !IsValidSeparatorDigitInRadix(source, sourceLength, n, 10) )
 						break;
 				}
 			}
@@ -314,12 +376,16 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 			size_t n;
 			for( n = 3; n < sourceLength-2; n++ )
 			{
-				if( source[n] == '"' && source[n+1] == '"' && source[n+2] == '"' )
-					break;
+				if (source[n] == '"' && source[n + 1] == '"' && source[n + 2] == '"')
+				{
+					tokenType = ttHeredocStringConstant;
+					tokenLength = n + 3;
+					return true;
+				}
 			}
 
-			tokenType   = ttHeredocStringConstant;
-			tokenLength = n+3;
+			tokenType   = ttNonTerminatedStringConstant;
+			tokenLength = n+2;
 		}
 		else
 		{
@@ -334,14 +400,14 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 				// Double-byte characters are only allowed for ASCII
 				if( (source[n] & 0x80) && engine->ep.scanner == 0 )
 				{
-					// This is a leading character in a double byte character, 
+					// This is a leading character in a double byte character,
 					// include both in the string and continue processing.
 					n++;
 					continue;
 				}
 #endif
 
-				if( source[n] == '\n' ) 
+				if( source[n] == '\n' )
 					tokenType = ttMultilineStringConstant;
 				if( source[n] == quote && evenSlashes )
 				{
@@ -363,27 +429,34 @@ bool asCTokenizer::IsConstant(const char *source, size_t sourceLength, size_t &t
 
 bool asCTokenizer::IsIdentifier(const char *source, size_t sourceLength, size_t &tokenLength, eTokenType &tokenType) const
 {
+	// char is unsigned by default on some architectures, e.g. ppc and arm
+	// Make sure the value is always treated as signed in the below comparisons
+	signed char c = source[0];
+
 	// Starting with letter or underscore
-	if( (source[0] >= 'a' && source[0] <= 'z') ||
-		(source[0] >= 'A' && source[0] <= 'Z') ||
-		source[0] == '_' )
+	if( (c >= 'a' && c <= 'z') ||
+		(c >= 'A' && c <= 'Z') ||
+		c == '_' ||
+		(c < 0 && engine->ep.allowUnicodeIdentifiers) )
 	{
 		tokenType   = ttIdentifier;
 		tokenLength = 1;
 
 		for( size_t n = 1; n < sourceLength; n++ )
 		{
-			if( (source[n] >= 'a' && source[n] <= 'z') ||
-				(source[n] >= 'A' && source[n] <= 'Z') ||
-				(source[n] >= '0' && source[n] <= '9') ||
-				source[n] == '_' )
+			c = source[n];
+			if( (c >= 'a' && c <= 'z') ||
+				(c >= 'A' && c <= 'Z') ||
+				(c >= '0' && c <= '9') ||
+				c == '_' ||
+				(c < 0 && engine->ep.allowUnicodeIdentifiers) )
 				tokenLength++;
 			else
 				break;
 		}
 
 		// Make sure the identifier isn't a reserved keyword
-		if( alphaKeywordMap.MoveTo(0, asCStringPointer(source, tokenLength)) )
+		if( IsKeyWord(source, tokenLength, tokenLength, tokenType) )
 			return false;
 
 		return true;
@@ -394,76 +467,42 @@ bool asCTokenizer::IsIdentifier(const char *source, size_t sourceLength, size_t 
 
 bool asCTokenizer::IsKeyWord(const char *source, size_t sourceLength, size_t &tokenLength, eTokenType &tokenType) const
 {
-	// TODO: optimize: This can probably be optimized further with a specialized algorithm
-	//                 As most keywords are shorter, then we should start from the shortest
-	//                 to the longest. Only for some of the keywords is it necessary to look
-	//                 for a longer part, e.g. ! and !is.
-	//
-	//                 We can use a map that separates the tokens based on the first character.
-	//                 The highest number of possible tokens would then be 11 for the letter 'i'.
+	unsigned char start = source[0];
+	const sTokenWord **ptr = keywordTable[start];
 
-	// Choose the best map
-	const asCMap<asCStringPointer,eTokenType> *map;
-	int maxLength;
+	if( !ptr )
+		return false;
 
-	// Optimization for large array init-lists
-	// This makes a significant improvement when parsing
-	// very long initialization lists, yet doesn't cause
-	// a noticeable impact in other situations.
-	if (source[0] == ',')
+	for( ; *ptr; ++ptr )
 	{
-		tokenType = ttListSeparator;
-		tokenLength = 1;
-		return true;
-	}
-
-	if( (source[0] >= 'a' && source[0] <= 'z') ||
-		(source[0] >= 'A' && source[0] <= 'Z') )
-	{
-		map = &alphaKeywordMap;
-		// 'interface' is the longest alpha keyword
-		maxLength = sourceLength > 9 ? 9 : int(sourceLength);
-	}
-	else
-	{
-		map = &nonAlphaKeywordMap;
-		// '>>>=' is the longest non-alpha keyword
-		maxLength = sourceLength > 4 ? 4 : int(sourceLength);
-	}
-
-	// Find the longest keyword that matches the start of the source string
-	while( maxLength > 0 )
-	{
-		asSMapNode<asCStringPointer, eTokenType> *cursor;
-		if( map->MoveTo(&cursor, asCStringPointer(source, maxLength)) )
+		size_t wlen = (*ptr)->wordLength;
+		if( sourceLength >= wlen && strncmp(source, (*ptr)->word, wlen) == 0 )
 		{
-			// Tokens that end with a character that can be part of an 
-			// identifier require an extra verification to guarantee that 
-			// we don't split an identifier token, e.g. the "!is" token 
+			// Tokens that end with a character that can be part of an
+			// identifier require an extra verification to guarantee that
+			// we don't split an identifier token, e.g. the "!is" token
 			// and the tokens "!" and "isTrue" in the "!isTrue" expression.
-			if( maxLength < int(sourceLength) &&
-				((source[maxLength-1] >= 'a' && source[maxLength-1] <= 'z') ||
-				 (source[maxLength-1] >= 'A' && source[maxLength-1] <= 'Z')) &&
-				((source[maxLength] >= 'a' && source[maxLength] <= 'z') ||
-				 (source[maxLength] >= 'A' && source[maxLength] <= 'Z') ||
-				 (source[maxLength] >= '0' && source[maxLength] <= '9') ||
-				 (source[maxLength] == '_')) )
+			if( wlen < sourceLength &&
+				((source[wlen-1] >= 'a' && source[wlen-1] <= 'z') ||
+				 (source[wlen-1] >= 'A' && source[wlen-1] <= 'Z') ||
+				 (source[wlen-1] >= '0' && source[wlen-1] <= '9')) &&
+				((source[wlen] >= 'a' && source[wlen] <= 'z') ||
+				 (source[wlen] >= 'A' && source[wlen] <= 'Z') ||
+				 (source[wlen] >= '0' && source[wlen] <= '9') ||
+				 (source[wlen] == '_')) )
 			{
-				// The token doesn't really match, even though 
+				// The token doesn't really match, even though
 				// the start of the source matches the token
-				maxLength--;
 				continue;
 			}
 
-			tokenType   = cursor->value;
-			tokenLength = maxLength;
+			tokenType = (*ptr)->tokenType;
+			tokenLength = wlen;
 			return true;
 		}
-		maxLength--;
 	}
 
-	return false;	
+	return false;
 }
 
 END_AS_NAMESPACE
-

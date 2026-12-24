@@ -301,7 +301,6 @@ string GetTransferReason(uint type)
     default:
         return "unknown";
     }
-    return "unknown";
 }
 
 bool BanksTransferFromCritter(Critter& critter, uint amount, uint type, bool virtual)
@@ -1088,15 +1087,15 @@ uint e_LogEconomy(array<uint>@ values)
             uint         num = GetAllItems(pid, items);
             if(num > 0)               // count number of items, not Item instances
             {
-                for(uint i = 0; i < num; i++)
+                for(uint itemIndex = 0; itemIndex < num; itemIndex++)
                 {
-                    uint count = items[i].IsStackable() ? items[i].GetCount() : 1;
-                    uint value = BaseItemValue(items[i]);
+                    uint count = items[itemIndex].IsStackable() ? items[itemIndex].GetCount() : 1;
+                    uint value = BaseItemValue(items[itemIndex]);
                     totalNum += count;
                     totalValue += value;
-                    if(items[i].Accessory == ACCESSORY_CRITTER)
+                    if(items[itemIndex].Accessory == ACCESSORY_CRITTER)
                     {
-                        Critter@ cr = GetCritter(items[i].CritId);
+                        Critter@ cr = GetCritter(items[itemIndex].CritId);
                         if(valid(cr) && _IsTrueNpc(cr))
                         {
                             totalNpcsNum += count;
@@ -1118,7 +1117,7 @@ uint e_LogEconomy(array<uint>@ values)
                             totalLoggedPlayersNum += count;
                             totalLoggedPlayersValue += value;
                         }
-                        if(items[i].CritId < NPC_BASE_ID)
+                        if(items[itemIndex].CritId < NPC_BASE_ID)
                         {
                             totalPlayersNum += count;
                             totalPlayersValue += value;

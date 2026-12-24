@@ -189,8 +189,8 @@ bool TrackLocation(array<Critter@>@ group, float x, float y)
             // otherwise just drag trackers in
             {
                 tracker.TransitToMap(map.Id, 0);
-                for(uint i = 0, num = group.length(); i < num; i++)
-                    group[i].TransitToMap(map.Id, 0);
+                for(uint memberIndex = 0, num = group.length(); memberIndex < num; memberIndex++)
+                    group[memberIndex].TransitToMap(map.Id, 0);
                 return false;
             }
         }
@@ -232,8 +232,8 @@ void answer_Enter(Critter& tracker, uint i, string& s)
         array<Critter@> group;
         uint            num = tracker.GetFollowGroup(FIND_ALL, group);
         tracker.TransitToMap(map.Id, 0);
-        for(uint i = 0; i < num; i++)
-            group[i].TransitToMap(map.Id, 0);
+        for(uint memberIndex = 0; memberIndex < num; memberIndex++)
+            group[memberIndex].TransitToMap(map.Id, 0);
     }
 }
 

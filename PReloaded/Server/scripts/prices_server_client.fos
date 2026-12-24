@@ -108,15 +108,15 @@ uint GetItemCost(Item& item, Critter& cr, Critter& trader, bool sell)
     #endif
     {
         //return 0;         // don't care if ammo inside is on the list
-        uint tradermod = GetTraderMod(trader, item);
-        cost = (cost * tradermod) / 100;
+        uint itemModifier = GetTraderMod(trader, item);
+        cost = (cost * itemModifier) / 100;
         cost = ((cost * usemod) / 100);
         cost = cost / 5;
     }
     else
     {
-        uint tradermod = GetTraderMod(trader, item);
-        cost = (cost * tradermod) / 100;
+        uint itemModifier = GetTraderMod(trader, item);
+        cost = (cost * itemModifier) / 100;
         cost = ((cost * usemod) / 100);
     }
 
@@ -136,8 +136,8 @@ uint GetItemCost(Item& item, Critter& cr, Critter& trader, bool sell)
         if(GetTraderLevel(trader, TradingItemType(ammopid)) == 0)
         #endif
         {
-            uint tradermodammo = GetTraderMod(trader, ammopid);
-            ammocost = (ammocost * tradermodammo) / 100;
+            uint ammoModifier = GetTraderMod(trader, ammopid);
+            ammocost = (ammocost * ammoModifier) / 100;
             ammocost = (ammocost * usemod) / 100;
         }
         if(ammocost < 1)
@@ -184,8 +184,8 @@ uint GetItemCostPlain(Item& item, Critter& cr, Critter& trader)
 
     if(GetTraderLevel(trader, TradingItemType(item)) == 0)
     {
-        uint tradermod = GetTraderMod(trader, item);
-        cost = (cost * tradermod) / 100;
+        uint itemModifier = GetTraderMod(trader, item);
+        cost = (cost * itemModifier) / 100;
     }
 
     if(item.GetType() == ITEM_TYPE_WEAPON && item.AmmoPid != 0 && item.AmmoPid != 65535 && item.AmmoCount > 0)
@@ -194,8 +194,8 @@ uint GetItemCostPlain(Item& item, Critter& cr, Critter& trader)
         ammocost = (BaseItemValue(ammopid, false));
         if(GetTraderLevel(trader, TradingItemType(ammopid)) == 0)
         {
-            uint tradermodammo = GetTraderMod(trader, ammopid);
-            ammocost = (ammocost * tradermodammo) / 100;
+            uint ammoModifier = GetTraderMod(trader, ammopid);
+            ammocost = (ammocost * ammoModifier) / 100;
         }
         if(ammocost < 1)
             ammocost = 1;
@@ -336,7 +336,6 @@ uint TradingItemType(uint pid)
     default:
         return ITEMTYPE_MISC;
     }
-    return ITEMTYPE_MISC;
 }
 
 array<int> LevelThreshold1(ITEMTYPE_MAX);

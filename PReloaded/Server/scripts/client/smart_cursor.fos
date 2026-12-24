@@ -324,13 +324,13 @@ class SmartCursor
                             {
                                 if ((tool.Proto.ProtoId == PID_SPEAR || tool.Proto.ProtoId == PID_SHARP_SPEAR || tool.Proto.ProtoId == PID_SHARPENED_POLE)
                                         && (GUI_IsKeyPressed(DIK_LSHIFT) || GUI_IsKeyPressed(DIK_RSHIFT))) {
-                                    CritterCl@ chosen = GetChosen();
-                                    if (!valid(chosen)) {
+                                    CritterCl@ currentPlayer = GetChosen();
+                                    if (!valid(currentPlayer)) {
                                         Message("Invalid Chosen");
                                         return;
                                     }
                                     array<ItemCl@> items;
-                                    uint countInvItems = chosen.GetItems(SLOT_INV, items);
+                                    uint countInvItems = currentPlayer.GetItems(SLOT_INV, items);
                                     ItemCl@ barley;
                                     for (uint i = 0; i < countInvItems; i++) {
                                         if (items[i].Proto.ProtoId == PID_BARLEY) {
@@ -352,8 +352,8 @@ class SmartCursor
                                         DrawSprite( spriteId, -1, __MouseX + this.drawToolOffsetX, __MouseY + this.drawToolOffsetY, this.drawToolSize, this.drawToolSize, true, false, 0 );
                                     }
                                 } else if (tool.Proto.ProtoId == PID_SHOVEL && (GUI_IsKeyPressed(DIK_LSHIFT) || GUI_IsKeyPressed(DIK_RSHIFT))) {
-                                    CritterCl@ chosen = GetChosen();
-                                    if (!valid(chosen)) {
+                                    CritterCl@ actingPlayer = GetChosen();
+                                    if (!valid(actingPlayer)) {
                                         Message("Invalid Chosen");
                                         return;
                                     }
@@ -430,8 +430,8 @@ class SmartCursor
                                 }
                             }
                             if (valid(barley)) {
-                                array<uint> click = { CHOSEN_USE_ITEM, barley.Id, PID_BARLEY, TARGET_ITEM, this.clickTargetId, USE_USE, 0 };
-                                SetChosenActions( click );
+                                array<uint> useAction = { CHOSEN_USE_ITEM, barley.Id, PID_BARLEY, TARGET_ITEM, this.clickTargetId, USE_USE, 0 };
+                                SetChosenActions( useAction );
                             } else {
                                 Message("I'm out of fish food.");
                                 return false;
@@ -466,18 +466,18 @@ class SmartCursor
                             RunServerScriptUnsafe("prod_fishing@unsafe_SpearFish", this.clickToolPid, this.clickTargetId, range, null, null);
                         }
                     } else if (this.clickToolPid == PID_SHOVEL && (GUI_IsKeyPressed(DIK_LSHIFT) || GUI_IsKeyPressed(DIK_RSHIFT))) {
-                        array<uint> click = { CHOSEN_PICK_ITEM, this.clickTargetPid, this.clickTargetHexX, this.clickTargetHexY, 0, 0, 0 };
-                        SetChosenActions( click );
+                        array<uint> pickAction = { CHOSEN_PICK_ITEM, this.clickTargetPid, this.clickTargetHexX, this.clickTargetHexY, 0, 0, 0 };
+                        SetChosenActions( pickAction );
                     } else {
-                        array<uint> click = { CHOSEN_USE_ITEM, this.clickToolId, this.clickToolPid, TARGET_ITEM, this.clickTargetId, USE_USE, 0 };
-                        SetChosenActions( click );
+                        array<uint> useAction = { CHOSEN_USE_ITEM, this.clickToolId, this.clickToolPid, TARGET_ITEM, this.clickTargetId, USE_USE, 0 };
+                        SetChosenActions( useAction );
                     }
                 }
             }
             else
             {
-                array<uint> click = { CHOSEN_PICK_ITEM, this.clickTargetPid, this.clickTargetHexX, this.clickTargetHexY, 0, 0, 0 };
-                SetChosenActions( click );
+                array<uint> pickAction = { CHOSEN_PICK_ITEM, this.clickTargetPid, this.clickTargetHexX, this.clickTargetHexY, 0, 0, 0 };
+                SetChosenActions( pickAction );
             }
             return( true );
         }

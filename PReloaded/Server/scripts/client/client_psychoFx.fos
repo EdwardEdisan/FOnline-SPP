@@ -138,12 +138,12 @@ class CPsychoFx {
                 if (float(__ScreenWidth) / __ScreenHeight < spriteRatio) {
                     float wr = float(__ScreenWidth) / spriteWidth;
                     borderWidth = __ScreenWidth;
-                    borderHeight = (__ScreenHeight - (float(spriteHeight) * wr)) / 2;
+                    borderHeight = int((__ScreenHeight - (float(spriteHeight) * wr)) / 2);
                     drawRectangle(0, 0, borderWidth, borderHeight);
                     drawRectangle(0, __ScreenHeight - borderHeight - 2, borderWidth, borderHeight + 2);
                 } else if (float(__ScreenWidth) / __ScreenHeight > spriteRatio) {
                     float hr = float(__ScreenHeight) / spriteHeight;
-                    borderWidth = (__ScreenWidth - (float(spriteWidth) * hr)) / 2;
+                    borderWidth = int((__ScreenWidth - (float(spriteWidth) * hr)) / 2);
                     borderHeight = __ScreenHeight;
                     drawRectangle(0, 0, borderWidth, borderHeight);
                     drawRectangle(__ScreenWidth - borderWidth - 1, 0, borderWidth + 1, borderHeight);

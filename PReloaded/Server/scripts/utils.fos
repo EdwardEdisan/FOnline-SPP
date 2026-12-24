@@ -1034,7 +1034,7 @@ string@ GetSafePlayerName(uint id)
     string@ name = GetPlayerName(id);
     if(valid(name))
         return name;
-    return @ "[player not found]";
+    return string("[player not found]");
 }
 
 string GetSafePlayerName(uint id, string& onSuccess, string& onError)
@@ -3128,7 +3128,7 @@ bool isOnFriendList(Critter@ crFrom, Critter@ crTo) {
     return false;
 }
 
-int getWeaponSizeRank(ProtoItem& item) {
+int getWeaponSizeRank(const ProtoItem& item) {
     int weaponRank = HEX_BURST_WEAPON_RANK_UNRANKED;
     if (!valid(item)) {
         return weaponRank;

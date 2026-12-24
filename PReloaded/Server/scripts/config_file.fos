@@ -578,7 +578,7 @@ string@ GetConfigValue(string& filename, string& sectioname, string@ varname, bo
 
 bool SetConfigValue(string& filename, string& sectioname, string@ varname, bool value)
 {
-    return(SetConfigValue(filename, sectioname, varname, (value ? "true" : "false")));
+    return(SetConfigValue(filename, sectioname, varname, string(value ? "true" : "false")));
 }
 
 bool SetConfigValue(string& filename, string& sectioname, string@ varname, int value)

@@ -49,8 +49,8 @@ bool UseSkillOnLocker(Critter& cr, Item& locker, int skill)   // Export
                 cr.SayMsg(SAY_NETMSG,TEXTMSG_GAME,STR_USE_NOTHING);
                 return true;
            }*/
-		Map@ map = cr.GetMap();
-		if (map.GetLocation().GetProtoId() == LOCATION_BarterGround) {
+		Map@ lockerMap = cr.GetMap();
+		if (lockerMap.GetLocation().GetProtoId() == LOCATION_BarterGround) {
 			cr.Say(SAY_NETMSG, "You cannot do that here.");
 			return true;
 		}

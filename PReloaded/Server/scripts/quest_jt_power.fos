@@ -35,7 +35,7 @@ bool IsQuestActive(Critter& player)
 }
 
 // written like that so it's not spamming the script too much
-bool IsFlag(Critter& player, uint flag)        { GameVar@ var = GetLocalVar(LVAR_q_jt_generators_flags, player.Id); return (var.GetValue() & flag) == flag; }
+bool IsFlag(Critter& player, uint flag)        { GameVar@ var = GetLocalVar(LVAR_q_jt_generators_flags, player.Id); return (uint(var.GetValue()) & flag) == flag; }
 void SetFlag(Critter& player, uint flag)       { GameVar@ var = GetLocalVar(LVAR_q_jt_generators_flags, player.Id); var = var.GetValue() | flag; }
 bool IsRepaired(Critter& player, int number)   { return IsFlag(player, FLAG_GENERATOR_REPAIRED(number)); }
 bool IsOptimized(Critter& player, int number)  { return IsFlag(player, FLAG_GENERATOR_OPTIMIZED(number)); }

@@ -381,13 +381,13 @@ void show(Critter& cr, int i, int, int)
     {
         array<Item@> mHexes;
         uint         num = GetMHexes(item, mHexes);
-        for(uint i = 0; i < num; i++)
+        for(uint hexIndex = 0; hexIndex < num; hexIndex++)
         {
-            if(FLAG(mHexes[i].Flags, ITEM_FLAG_NO_BLOCK))
-                mHexes[i].PicMap = GetStrHash("art\\intrface\\HLGRN.FRM");
+            if(FLAG(mHexes[hexIndex].Flags, ITEM_FLAG_NO_BLOCK))
+                mHexes[hexIndex].PicMap = GetStrHash("art\\intrface\\HLGRN.FRM");
             else
-                mHexes[i].PicMap = GetStrHash("art\\intrface\\HLRED.FRM");
-            mHexes[i].Update();
+                mHexes[hexIndex].PicMap = GetStrHash("art\\intrface\\HLRED.FRM");
+            mHexes[hexIndex].Update();
         }
     }
     else
@@ -405,10 +405,10 @@ void hide(Critter& cr, int i, int, int)
     {
         array<Item@> mHexes;
         uint         num = GetMHexes(item, mHexes);
-        for(uint i = 0; i < num; i++)
+        for(uint hexIndex = 0; hexIndex < num; hexIndex++)
         {
-            mHexes[i].PicMap = GetStrHash("art\\intrface\\BLANK.FRM");
-            mHexes[i].Update();
+            mHexes[hexIndex].PicMap = GetStrHash("art\\intrface\\BLANK.FRM");
+            mHexes[hexIndex].Update();
         }
     }
     else

@@ -272,9 +272,9 @@ int screen_timeouts_draw(CritterCl& critter, uint skill, string& skillname, int 
 
         if(timeout >= 3153600)
         {
-            int y = timeout / 3153600;
-            timeout -= y * 3153600;
-            text += y + " year" + (y == 1 ? "" : "s");
+            int years = timeout / 3153600;
+            timeout -= years * 3153600;
+            text += years + " year" + (years == 1 ? "" : "s");
         }
         else if(timeout >= 2419200)
         {

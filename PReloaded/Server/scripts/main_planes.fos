@@ -430,9 +430,9 @@ bool LootCritter(Critter& npc, uint crId, bool lootEx, uint16 hexX, uint16 hexY)
                     {
                         // check if really there are some useful items
                         uint c = 0;
-                        for(uint i = 0; i < n; i++)
+                        for(uint itemIndex = 0; itemIndex < n; itemIndex++)
                         {
-                            uint8 type = items[i].GetType();
+                            uint8 type = items[itemIndex].GetType();
                             if(type == ITEM_TYPE_ARMOR || type == ITEM_TYPE_DRUG || type == ITEM_TYPE_WEAPON || type == ITEM_TYPE_AMMO || type == ITEM_TYPE_MISC || type == ITEM_TYPE_KEY)
                             {
                                 c++;

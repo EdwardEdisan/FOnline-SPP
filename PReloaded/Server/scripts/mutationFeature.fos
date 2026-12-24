@@ -968,7 +968,6 @@ bool canRemoveTrait(Critter& player, uint traitIndex, string@ reason) {
         default:
             return false;
     }
-    return false;
 }
 
 bool canAddTrait(Critter& player, uint traitIndex, string@ reason) {
@@ -1079,7 +1078,6 @@ bool canAddTrait(Critter& player, uint traitIndex, string@ reason) {
         default:
             return false;
     }
-    return false;
 }
 
 /**
@@ -2246,7 +2244,6 @@ bool canRemovePerk(Critter& player, uint perkIndex, string@ reason) {
         default:
             return true;
     }
-    return true;
 }
 
 bool canAddPerk(Critter& player, uint perkIndex, string@ reason) {
@@ -2573,7 +2570,6 @@ bool canAddPerk(Critter& player, uint perkIndex, string@ reason) {
         default:
             return true;
     }
-    return false;
 }
 
 void removePerk(Critter& player, uint perkIndex) {

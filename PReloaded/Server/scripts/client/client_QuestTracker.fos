@@ -191,7 +191,7 @@ class CQuestTracker {
         bodyColor = colorProgress;
         backgroundColor = colorBackground;
 
-        activeDuration = questBody.length() * 1000 / lettersReadPerSecond + extraActiveDuration;
+        activeDuration = uint(questBody.length() * 1000 / lettersReadPerSecond + extraActiveDuration);
     }
 
     void Draw() {

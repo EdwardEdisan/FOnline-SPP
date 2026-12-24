@@ -204,14 +204,14 @@ bool OnUseExplode(Critter& cr, Item& explode, Critter@ targetCr, Item@ targetIte
 
                 if(explode.Accessory == ACCESSORY_CRITTER)           // suicider
                 {
-                    Critter@ cr = GetCritter(explode.CritId);
-                    if(cr.Cond != CRITTER_CONDITION_DEAD)
+                    Critter@ sourceCritter = GetCritter(explode.CritId);
+                    if(sourceCritter.Cond != CRITTER_CONDITION_DEAD)
                     {
                         if(!IsTCTown(map))
-                            SubReputation(cr, ReputationIndex(map.GetLocation().GetProtoId()), REP_ATK_PENALTY);
-                        cr.ToDead(ANIM2_DEAD_EXPLODE, null);
+                            SubReputation(sourceCritter, ReputationIndex(map.GetLocation().GetProtoId()), REP_ATK_PENALTY);
+                        sourceCritter.ToDead(ANIM2_DEAD_EXPLODE, null);
                         //_SetTimeout(cr, TO_REPLICATION, REAL_MINUTE(8));
-                        ExpLog("Explosion inside suicide bomber " + cr.Name + ", item id " + explode.Id);
+                        ExpLog("Explosion inside suicide bomber " + sourceCritter.Name + ", item id " + explode.Id);
                     }
                 }
             }
@@ -372,12 +372,12 @@ void RemoveActiveExplosives(Map@ map, uint16 hexX, uint16 hexY, uint radius)
         {
             array<Item@> containerItems;
             uint         containerItemsCnt = containers[i].GetItems(0, containerItems);
-            for(uint i = 0; i < containerItemsCnt; i++)
-                if(containerItems[i].GetProtoId() == PID_ACTIVE_PLASTIC_EXPLOSIVE
-                || containerItems[i].GetProtoId() == PID_ACTIVE_DYNAMITE
-                || containerItems[i].GetProtoId() == PID_ACTIVE_MINE
-                || containerItems[i].GetProtoId() == PID_ACTIVE_PERSONNEL_MINE)
-                    DeleteItem(containerItems[i]);
+            for(uint itemIndex = 0; itemIndex < containerItemsCnt; itemIndex++)
+                if(containerItems[itemIndex].GetProtoId() == PID_ACTIVE_PLASTIC_EXPLOSIVE
+                || containerItems[itemIndex].GetProtoId() == PID_ACTIVE_DYNAMITE
+                || containerItems[itemIndex].GetProtoId() == PID_ACTIVE_MINE
+                || containerItems[itemIndex].GetProtoId() == PID_ACTIVE_PERSONNEL_MINE)
+                    DeleteItem(containerItems[itemIndex]);
         }
     }
 
@@ -388,12 +388,12 @@ void RemoveActiveExplosives(Map@ map, uint16 hexX, uint16 hexY, uint radius)
     {
         array<Item@> critterItems;
         uint         critterItemCount = critters[i].GetItems(0, critterItems);
-        for(uint i = 0; i < critterItemCount; i++)
-            if(critterItems[i].GetProtoId() == PID_ACTIVE_PLASTIC_EXPLOSIVE
-            || critterItems[i].GetProtoId() == PID_ACTIVE_DYNAMITE
-            || critterItems[i].GetProtoId() == PID_ACTIVE_MINE
-            || critterItems[i].GetProtoId() == PID_ACTIVE_PERSONNEL_MINE)
-                DeleteItem(critterItems[i]);
+        for(uint itemIndex = 0; itemIndex < critterItemCount; itemIndex++)
+            if(critterItems[itemIndex].GetProtoId() == PID_ACTIVE_PLASTIC_EXPLOSIVE
+            || critterItems[itemIndex].GetProtoId() == PID_ACTIVE_DYNAMITE
+            || critterItems[itemIndex].GetProtoId() == PID_ACTIVE_MINE
+            || critterItems[itemIndex].GetProtoId() == PID_ACTIVE_PERSONNEL_MINE)
+                DeleteItem(critterItems[itemIndex]);
     }
 }
 

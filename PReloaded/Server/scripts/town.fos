@@ -581,7 +581,6 @@ int GetMilitiaPid(uint MapProtoId)
     default:
         return -1;
     }
-    return -1;
 }
 
 void r_ModifyInfluenceBuffer(Critter& cr, Critter@ npc, int value)
@@ -1502,11 +1501,11 @@ class CTown : ITown
                 continue;
 
             bool found = false;
-            for(uint i = 0, j = factions.length(); i < j; i++)
+            for(uint factionIndex = 0, j = factions.length(); factionIndex < j; factionIndex++)
             {
-                if(factions[i].factionId == factionId)
+                if(factions[factionIndex].factionId == factionId)
                 {
-                    factions[i].count++;
+                    factions[factionIndex].count++;
                     found = true;
                 }
             }
@@ -1588,10 +1587,10 @@ class CTown : ITown
         if(factions[0].factionId != faction)
         {
             array<uint> ids;
-            uint        num = GetMembers(faction, ids);
-            for(uint i = 0; i < num; i++)
+            uint        memberCount = GetMembers(faction, ids);
+            for(uint i = 0; i < memberCount; i++)
             {
-                Critter@ factionMember = GetCritter(num);
+                Critter@ factionMember = GetCritter(memberCount);
                 if(!valid(factionMember))
                     continue;
                 msgContest.Send(factionMember);                 // Members of faction with largest influence

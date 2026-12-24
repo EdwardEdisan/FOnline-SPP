@@ -117,11 +117,11 @@ void t_StartAmbush(Critter& cr, Scenery& trigger, bool entered, uint8 dir)
         {
             Critter@ punk = punks[i];
             uint     dummy = 0;
-            uint8    dir = punk.Dir;
+            uint8    punkDir = punk.Dir;
             uint16   hx = punk.HexX;
             uint16   hy = punk.HexY;
-            punk.GetHomePos(dummy, hx, hy, dir);
-            punk.TransitToHex(hx, hy, dir);
+            punk.GetHomePos(dummy, hx, hy, punkDir);
+            punk.TransitToHex(hx, hy, punkDir);
         }
         // Start dialog.
         RunDialog(cr, DIALOG_WAREHOUSE_MAIN, cr.HexX, cr.HexY, false);

@@ -112,7 +112,7 @@ void SetLexem(CritterMutual& critter, string& lex, string& value)
     critter.SetLexems(lexems);
 }
 
-void SetLexem(ItemMutual& item, string& lex, string& value)
+void SetLexem(ItemMutual& item, string& lex, string value)
 {
     string lexems = SetLexem(GetItemLexems(item), lex, value);
     item.SetLexems(lexems);

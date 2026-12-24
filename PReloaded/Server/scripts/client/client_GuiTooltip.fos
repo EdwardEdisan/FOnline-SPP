@@ -2162,9 +2162,9 @@ void SetInventoryDetailText(ItemCl& item) {
                     text += "\nRange: " + item.Proto.Weapon_MaxDist_0;
                 }
                 if (item.Proto.Weapon_MaxDist_1 > 0) {
-                    uint16	rounds = _WeaponRound(item.Proto, 1);
-                    bool 	isBurst = rounds > 1;
-                    if (isBurst) {
+                    uint16	burstRounds = _WeaponRound(item.Proto, 1);
+                    bool 	usesBurst = burstRounds > 1;
+                    if (usesBurst) {
                         text += "\t(Burst range: " + item.Proto.Weapon_MaxDist_1 + ")";
                     } else if (item.Proto.Weapon_Anim2_1 == ANIM2_THROW) {
                         text += "\t(Throw range: " + item.Proto.Weapon_MaxDist_1 + ")";
@@ -2910,7 +2910,7 @@ class CGuiTooltip {
 #define HEX_BURST_WEAPON_RANK_LIGHT         (2)
 #define HEX_BURST_WEAPON_RANK_MEDIUM        (3)
 #define HEX_BURST_WEAPON_RANK_HEAVY         (4)
-int getWeaponSizeRank(ProtoItem& item) {
+int getWeaponSizeRank(const ProtoItem& item) {
     int weaponRank = HEX_BURST_WEAPON_RANK_UNRANKED;
     if (!valid(item)) {
         return weaponRank;
@@ -3166,7 +3166,6 @@ int GetCraftXpByPid(uint pid) {
         default:
             return 0;
     }
-    return 0;
 }
 
 #endif 	//	__GUI_TOOLTIP__

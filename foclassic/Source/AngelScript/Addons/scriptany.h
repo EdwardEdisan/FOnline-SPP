@@ -10,7 +10,7 @@ public:
     static ScriptAny& Create() // TODO asIScriptEngine* engine
     {
         static int typeId = ASEngine->GetTypeIdByDecl( "any" );
-        ScriptAny* scriptAny = (ScriptAny*)ASEngine->CreateScriptObject( ASEngine->GetObjectTypeById( typeId ) );
+        ScriptAny* scriptAny = (ScriptAny*)ASEngine->CreateScriptObject( ASEngine->GetTypeInfoById( typeId ) );
         return *scriptAny;
     }
 protected:

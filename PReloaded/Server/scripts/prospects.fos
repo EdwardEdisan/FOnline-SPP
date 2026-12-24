@@ -128,9 +128,9 @@ void Invade(uint locId, uint seller)
         uint num = ParseEntires(map, entires, ENTIRE_PROS_GUARD);
         if(entires.length() > 0)
         {
-            for(uint i = 0; i < num; i++)
+            for(uint entranceIndex = 0; entranceIndex < num; entranceIndex++)
             {
-                Critter@ npc = AddNpc(map, 24, entires[i].HexX, entires[i].HexY, Random(0, 5), DIALOG_prospect_guard, SCRIPT_prospect_guard, 181, 333, TEAM_Neutral0, false, 20);
+                Critter@ npc = AddNpc(map, 24, entires[entranceIndex].HexX, entires[entranceIndex].HexY, Random(0, 5), DIALOG_prospect_guard, SCRIPT_prospect_guard, 181, 333, TEAM_Neutral0, false, 20);
                 npc.StatBase[ST_REPLICATION_TIME] = REPLICATION_DEFAULT;
             }
         }

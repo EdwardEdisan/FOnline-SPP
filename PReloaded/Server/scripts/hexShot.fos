@@ -62,14 +62,14 @@ uint HexShotGetMaxRange(CritterMutual& cr, ItemMutual@ item)
     }
 }
 
-bool IsHexShotable(ProtoItem& weapon)
+bool IsHexShotable(const ProtoItem& weapon)
 {
     if(!valid(weapon))
         false;
     return true;
 }
 
-int HexShotingToHit(CritterMutual& cr, uint16 tx, uint16 ty, ProtoItem& weapon, ItemMutual& realWeapon)
+int HexShotingToHit(CritterMutual& cr, uint16 tx, uint16 ty, const ProtoItem& weapon, ItemMutual& realWeapon)
 {
     if(!valid(weapon))
         return 0;
@@ -360,7 +360,7 @@ uint GetAnimFlySpeedByAngle(float flyAngle) {
     if (index >= flySpeed.length) {
         index = flySpeed.length - 1;
     }
-    int animFlySpeed = flySpeed[index-1][1] + (flyAngle - flySpeed[index-1][0]) * (flySpeed[index][1] - flySpeed[index-1][1]) / (flySpeed[index][0] - flySpeed[index-1][0]);
+    int animFlySpeed = int(flySpeed[index-1][1] + (flyAngle - flySpeed[index-1][0]) * (flySpeed[index][1] - flySpeed[index-1][1]) / (flySpeed[index][0] - flySpeed[index-1][0]));
     //Log("Angle = " + flyAngle + ", speed = " + animFlySpeed + ", index = " + index);
     return animFlySpeed;
 }

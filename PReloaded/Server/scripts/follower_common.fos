@@ -106,7 +106,6 @@ uint GetPartyPoints(uint FollowerType)
     default:
         return 1000; // Safeguard to avoid exploits if some type is not defined above.
     }
-    return 0;
 }
 
 /**

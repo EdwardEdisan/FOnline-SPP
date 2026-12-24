@@ -219,10 +219,10 @@ class Machine
                 array<Item@> allItems;
                 uint         itemsCount = item.GetItems(uint(-1), allItems);
                 uint         have = 0;
-                for(uint i = 0; i < itemsCount; i++)
+                for(uint itemIndex = 0; itemIndex < itemsCount; itemIndex++)
                 {
-                    if(HaveIngredient(allItems[i], pid))
-                        have += allItems[i].GetCount();
+                    if(HaveIngredient(allItems[itemIndex], pid))
+                        have += allItems[itemIndex].GetCount();
                 }
                 if(have < count)
                 {
@@ -284,10 +284,10 @@ class Machine
             array<Item@> allItems;
             uint         itemsCount = item.GetItems(uint(-1), allItems);
             uint         have = 0;
-            for(uint i = 0; i < itemsCount; i++)
+            for(uint itemIndex = 0; itemIndex < itemsCount; itemIndex++)
             {
-                if(HaveIngredient(allItems[i], pid))
-                    have += allItems[i].GetCount();
+                if(HaveIngredient(allItems[itemIndex], pid))
+                    have += allItems[itemIndex].GetCount();
             }
             if(have < count)
             {
@@ -296,16 +296,16 @@ class Machine
             }
             have = count;
 
-            for(int i = 0; i < int(itemsCount); i++)
+            for(int itemIndex = 0; itemIndex < int(itemsCount); itemIndex++)
             {
-                if(HaveIngredient(allItems[i], pid))
+                if(HaveIngredient(allItems[itemIndex], pid))
                 {
-                    uint16 ret = GetIngredientReturnItem(allItems[i], pid);
-                    uint   take = CLAMP(have, 1, allItems[i].GetCount());
+                    uint16 ret = GetIngredientReturnItem(allItems[itemIndex], pid);
+                    uint   take = CLAMP(have, 1, allItems[itemIndex].GetCount());
 
                     if(ret > 0)
                         item.AddItem(ret, take, 0);
-                    _SubItem(allItems[i], take);
+                    _SubItem(allItems[itemIndex], take);
                     have -= take;
                 }
 

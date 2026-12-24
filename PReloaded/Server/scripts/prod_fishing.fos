@@ -672,12 +672,12 @@ uint e_giveCaughtItem(array<uint>@ values) {
     //  lower level players have less change to trigger gecko
     int rollSpawn = Random(1, 100);
     FishLog("Gecko Spawn roll = " + rollSpawn);
-    if (rollSpawn < CLAMP(10 + level / 3, 1, 20) ) {
+    if (rollSpawn < int(CLAMP(10 + level / 3, 1, 20)) ) {
         uint[] geckoPids = {NPC_PID_LittleGecko, NPC_PID_ToughLilGecko, NPC_PID_GoldenGecko, NPC_PID_ToughGoldenGecko, NPC_PID_FireGecko, NPC_PID_ToughFireGecko};
         uint[] geckoChances = {25, 40, 55, 70, 85, 95};
-        uint level = player.Stat[ST_LEVEL];
+        uint fishingLevel = player.Stat[ST_LEVEL];
         //  lower level players spawn lower strength gecko
-        uint roll = Random(CLAMP(level, 1, 25), CLAMP(level, 1, 75) + 50);
+        uint roll = Random(CLAMP(fishingLevel, 1, 25), CLAMP(fishingLevel, 1, 75) + 50);
         uint geckoIndex = 0;
         uint i = 0;
         while (i < 6 && roll > geckoChances[i]) {

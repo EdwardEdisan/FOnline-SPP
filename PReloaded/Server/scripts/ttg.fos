@@ -119,7 +119,6 @@ bool ShowTragicCard(Critter& cr, Item& item) {
     default:
         return false;
     }
-    return false;
 }
 
 //  We need this, because server AS is not able to access Info Text for item proto.

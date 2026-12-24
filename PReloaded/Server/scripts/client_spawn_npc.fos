@@ -401,7 +401,7 @@ class CSpawnNpcWindow : Window
         ok.SetParams(pid, hexX, hexY, uint8(Random(0, 5)), dialog, scriptTxt.Text(), ai, bag, team, mob, level);
     }
 
-    void Show()
+    void OnSpawnScreenShown()
     {
         if(Auto())
             ok.Click();

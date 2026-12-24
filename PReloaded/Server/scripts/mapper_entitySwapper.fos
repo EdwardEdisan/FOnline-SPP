@@ -52,9 +52,9 @@ class CEntitySwapper {
         shiftDown = false;
         altDown = false;
         messageEnabled = true;
-        xAdjust = __ScreenWidth - (__ScreenWidth * 0.8);
-        messageWidth = __ScreenWidth * 0.6;
-        messageHeight = __ScreenHeight * 0.5;
+        xAdjust = int(__ScreenWidth - (__ScreenWidth * 0.8));
+        messageWidth = int(__ScreenWidth * 0.6);
+        messageHeight = int(__ScreenHeight * 0.5);
         loadConfigFromCfgFile();
     }
 
@@ -529,9 +529,9 @@ class CEntitySwapper {
                 //  DATA
                 //  section names
                 int pos = getCharPos(line, "[") + 1;
-                int len = getCharPos(line, "]") - pos;
-                if (pos > 0 && len > 0 && (pos + len) < int(line.length())) {
-                    string section = substring(line, pos, len);
+                int sectionLength = getCharPos(line, "]") - pos;
+                if (pos > 0 && sectionLength > 0 && (pos + sectionLength) < int(line.length())) {
+                    string section = substring(line, pos, sectionLength);
                     Log("Section Caption = " + section);
                     array<string> newTheme;
                     dataSectionName.insertLast(section);
@@ -551,9 +551,9 @@ class CEntitySwapper {
                     if (splittedLine.length() == 2 && splittedLine[0].length() > 0 && splittedLine[1].length() > 0) {
                         //  theme name
                         int pos = getCharPos(splittedLine[0], "\"") + 1;
-                        int len = getCharPos(splittedLine[0], "\"", 1) - pos;
-                        if (pos > 0 && len > 0 && (pos + len) < int(splittedLine[0].length())) {
-                            string themeName = substring(splittedLine[0], pos, len);
+                        int nameLength = getCharPos(splittedLine[0], "\"", 1) - pos;
+                        if (pos > 0 && nameLength > 0 && (pos + nameLength) < int(splittedLine[0].length())) {
+                            string themeName = substring(splittedLine[0], pos, nameLength);
                             Log("Theme Name = " + themeName);
                             dataThemeName[currentSection].insertLast(themeName);
                             array<array<uint>> dataThemeEmpty;
@@ -599,9 +599,9 @@ class CEntitySwapper {
             } else if (getCharPos(line, "{") >= 0 && getCharPos(line, "}") >= 0) {
                 //  posFix
                 int pos = getCharPos(line, "{") + 1;
-                int len = getCharPos(line, "}") - pos;
-                if (pos > 0 && len > 0 && (pos + len) < int(line.length())) {
-                    string posFix = substring(line, pos, len);
+                int valueLength = getCharPos(line, "}") - pos;
+                if (pos > 0 && valueLength > 0 && (pos + valueLength) < int(line.length())) {
+                    string posFix = substring(line, pos, valueLength);
                     Log("Found Position Fix: " + posFix);
                     array<string@>@ splittedData = split(posFix, ",");
                     if (splittedData.length() > 0) {

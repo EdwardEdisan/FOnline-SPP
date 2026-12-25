@@ -1,6 +1,6 @@
 # FOnline SPP — план модернізації
 
-Стан на 25 грудня 2026 року · гілка `dev` · базовий коміт [7281b7a](https://github.com/EdwardEdisan/FOnline-SPP/commit/7281b7a350f38ad03776a77aa04e5e442ce32ae3)
+Стан на 25 грудня 2026 року · гілка `main` · базовий коміт [794fe87](https://github.com/EdwardEdisan/FOnline-SPP/commit/794fe87d9fbc69f7b74d906c6a46cb5a7e00d0ee)
 
 **Мета проєкту** — одиночна гра на Windows x64, яку можна запустити одним кліком. За замовчуванням клієнт підключається до локального сервера. У FOConfig можна вказати інший сервер і порт.
 

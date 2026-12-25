@@ -1,20 +1,31 @@
-# FOClassic + PReloaded + Brave New World update
+# FOnline-SPP
+
+FOnline-SPP is a single-player project for Windows x64. The OpenGL client connects to a local server by default. Development takes place on `main`, with its own [roadmap](ROADMAP.md) and release builds.
+
+The project builds on [FOnline-BraveNewWorld](https://github.com/Sasabmeg/FOnline-BraveNewWorld), FOClassic and PReloaded. See the [license](LICENSE) and the original project notes below for attribution.
 
 ## Windows x64 quick start
 
-The [Release binaries](PReloaded/x64) include Server, ClientGL, MapperGL, ASCompiler and eight x64 script extensions. From the repository root in Command Prompt, run the following commands. Git LFS is required for the game data.
+The [Release binaries](PReloaded/x64) include Server, ClientGL, MapperGL, ASCompiler and eight x64 script extensions. Install Git and Git LFS, then run these commands in Command Prompt. If you already have a clone, open its root directory and start with `git lfs pull`.
 
 ```bat
+git clone https://github.com/EdwardEdisan/FOnline-SPP.git
+cd FOnline-SPP
 git lfs pull
 Deploy.bat
 Run-Server.bat
 ```
 
-Once the server starts, run `Run-Client.bat`. Use `Run-Mapper.bat` to edit maps offline. The [x64 guide](BUILD-x64.md) covers updates and saved data.
+Wait for `Starting game loop` in `runtime/x64/Server/FOnlineServer.log`, then run `Run-Client.bat`. Use `Run-Mapper.bat` to edit maps offline. The server saves hourly by default and on normal shutdown. The [x64 guide](BUILD-x64.md) covers updates and [world recovery](BUILD-x64.md#збереження-й-відновлення-світу).
 
 Windows x64 with OpenGL is the supported engine configuration. Use `Build-Deploy.bat` to build and deploy locally, then `Check-Scripts.bat` to verify the deployed scripts. See [legacy Win32](BUILD-x86.md) and [editor builds](docs/TOOLS.md).
 
-## Project overview
+## Project history
+
+The following notes and download links describe the original projects. Use the quick start above for FOnline-SPP.
+
+<details>
+<summary>Original FOClassic, PReloaded and Brave New World notes</summary>
 
 | | FOClassic | PReloaded | Brave New World update |
 |:----------:|:----------:|:-----------:|:------------------:|
@@ -55,3 +66,5 @@ Jinexd Jack interface: (download from Dropbox if there is fresh version, so my L
 
 2025-05-15 Last update is Hex Trow Flares to detect sneaker.
 https://www.dropbox.com/scl/fi/14p4sekr2759wknimslue/FOClassic-BNW_2025-05-15_FlareHexThrow.zip?rlkey=d1o4ckq07sn8fx1cecnvknwfa&st=36fwisuw&dl=0
+
+</details>

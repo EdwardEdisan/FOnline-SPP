@@ -94,6 +94,63 @@ struct GraphicsResourcesX64
     }
     #endif
 
+    #ifdef FOCLASSIC_CLIENT
+    static bool CheckWorldmapFrame( FOClient& client )
+    {
+        // Exercise the real map tiles and panel without opening a network session.
+        static uint frame = 0;
+        const float zooms[] = { 1.0f, 0.7f, 1.1f, 1.2f, 1.6f, 1.9f };
+        client.WorldmapZoom = zooms[frame % (sizeof(zooms) / sizeof(zooms[0]))];
+        client.WorldmapActive = true;
+        client.WorldmapFog.Fill( 0xff );
+        client.WorldmapOffsetX = client.WorldmapOffsetY = 0;
+        if( frame )
+        {
+            if( client.WorldmapPic.empty() || !client.WorldmapPic[0] )
+                return false;
+            auto* tile = SprMngr.GetSpriteInfo( client.WorldmapPic[0]->GetCurSprId() );
+            if( !tile )
+                return false;
+            client.WorldmapOffsetX = MODE_WIDTH / 2 - int( 3 * tile->Width / client.WorldmapZoom );
+            client.WorldmapOffsetY = MODE_HEIGHT / 2 - int( 3 * tile->Height / client.WorldmapZoom );
+        }
+        if( !SprMngr.BeginScene( 0xffff00ff ) )
+            return false;
+        client.GmapDraw();
+        SprMngr.Flush();
+        if( !client.WorldmapWMainPic )
+            return false;
+        auto* panel = SprMngr.GetSpriteInfo( client.WorldmapWMainPic->GetCurSprId() );
+        if( !panel )
+            return false;
+        if( !frame )
+            WriteLog( "Worldmap viewport %dx%d panel %dx%d at %d,%d.\n", MODE_WIDTH, MODE_HEIGHT,
+                      panel->Width, panel->Height, client.WorldmapX, client.WorldmapY );
+        if( client.WorldmapX != (MODE_WIDTH - int(panel->Width)) / 2 ||
+            client.WorldmapY + panel->Height != MODE_HEIGHT ||
+            client.WorldmapWMap.R != MODE_WIDTH || client.WorldmapWMap.B != MODE_HEIGHT ||
+            client.WorldmapWPanel.B < client.WorldmapWPanel.T ||
+            client.WorldmapBTown.R > MODE_WIDTH || client.WorldmapWChat.B > MODE_HEIGHT )
+        {
+            WriteLog( "Worldmap layout check failed.\n" );
+            return false;
+        }
+        if( frame )
+        {
+            std::array<uint, 128 * 128> pixels {};
+            glReadPixels( MODE_WIDTH / 2 - 64, MODE_HEIGHT / 2 - 64, 128, 128, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+            if( std::find( pixels.begin(), pixels.end(), 0xffff00ffu ) != pixels.end() )
+            {
+                WriteLog( "Worldmap tile gap at zoom %g.\n", client.WorldmapZoom );
+                return false;
+            }
+        }
+        ++frame;
+        SprMngr.EndScene();
+        return true;
+    }
+    #endif
+
     static bool CheckScale()
     {
         const auto checkAxis = []( int pixels, int logical )

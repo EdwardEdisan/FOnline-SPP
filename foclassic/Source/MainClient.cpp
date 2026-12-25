@@ -224,6 +224,14 @@ int main( int argc, char** argv )
     LogDiagnostic( DiagnosticPhase::Running, "main-loop" );
     while( !GameOpt.Quit && Fl::check() )
     {
+        #if defined(SPP_GRAPHICS_TESTS) && defined(FO_WINDOWS)
+        if( CommandLine->IsOption( "GraphicsSmoke" ) && CommandLine->IsOption( "CheckWorldmap" ) )
+        {
+            if( !GraphicsResourcesX64::CheckWorldmapFrame( *FOEngine ) )
+                break;
+            continue;
+        }
+        #endif
         if( !FOEngine->MainLoop() )
             Thread::Sleep( 100 );
     }

@@ -422,6 +422,11 @@ bool FOClient::Init()
     if( !ReloadScripts( true ) )
         refresh_cache = true;
 
+    #if defined(FO_WINDOWS)
+    // Offline graphics tests run before the server supplies client_main.fos.
+    if( CommandLine->IsOption( "GraphicsSmoke" ) && CommandLine->IsOption( "CheckWorldmap" ) )
+        AppendIfaceIni( "faction.ini" );
+    #endif
     // Load interface
     int res = InitIface();
     if( res != 0 )

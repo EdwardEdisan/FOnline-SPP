@@ -82,6 +82,9 @@ void FloatingHealText(Critter& cr, int healAmount, int reason, int successType =
         text = "- " + (-healAmount) + " " + reason;
     }
 
+    // Regeneration also runs while travelling without a local map.
+    if (cr.GetMapId() == 0)
+        return;
     Map@   map = cr.GetMap();
     if (!valid(map)) {
         Log("FloatingHealText() - Invalid Map");

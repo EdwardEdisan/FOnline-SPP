@@ -662,6 +662,14 @@ int FOClient::InitIface()
     WorldmapX = WorldmapWMain.L;
     WorldmapY = WorldmapWMain.T;
     IfaceLoadRect2( WorldmapWMap, "WorldmapMap", WorldmapX, WorldmapY );
+    // Anchor the skin and its hit boxes in logical pixels. The terrain uses the full viewport.
+    if( IfaceIni.GetInt( "WorldmapAnchorBottom", 0 ) )
+    {
+        WorldmapX = (MODE_WIDTH - WorldmapWMain.R) / 2;
+        WorldmapY = MODE_HEIGHT - WorldmapWMain.B;
+        WorldmapWMain = Rect( WorldmapWMain, WorldmapX, WorldmapY );
+        WorldmapWMap = Rect( 0, 0, MODE_WIDTH, MODE_HEIGHT );
+    }
     IfaceLoadRect2( WorldmapBTown, "WorldmapTown", WorldmapX, WorldmapY );
     IfaceLoadRect2( WorldmapWName, "WorldmapName", WorldmapX, WorldmapY );
     IfaceLoadRect2( WorldmapWChat, "WorldmapMessageBox", WorldmapX, WorldmapY );
@@ -5111,7 +5119,7 @@ void FOClient::GmapDraw()
 {
     if( !WorldmapActive )
     {
-        SprMngr.DrawSprite( WorldmapWMainPic, 0, 0 );
+        SprMngr.DrawSprite( WorldmapWMainPic, WorldmapX, WorldmapY );
         return;
     }
 
@@ -5142,26 +5150,20 @@ void FOClient::GmapDraw()
             int w = spr_inf->Width;
             int h = spr_inf->Height;
 
-            int mx1 = (int)(wmx / WorldmapZoom) + WorldmapOffsetX;
-            int my1 = (int)(wmy / WorldmapZoom) + WorldmapOffsetY;
-            int mx2 = mx1 + (int)(w / WorldmapZoom);
-            int my2 = my1 + (int)(h / WorldmapZoom);
-
-            int sx1 = WorldmapWMap[0];
-            int sy1 = WorldmapWMap[1];
-            int sx2 = WorldmapWMap[2];
-            int sy2 = WorldmapWMap[3];
-
-            if( (sx1 >= mx1 && sx1 <= mx2 && sy1 >= my1 && sy1 <= my2) ||
-                (sx2 >= mx1 && sx2 <= mx2 && sy1 >= my1 && sy1 <= my2) ||
-                (sx1 >= mx1 && sx1 <= mx2 && sy2 >= my1 && sy2 <= my2) ||
-                (sx2 >= mx1 && sx2 <= mx2 && sy2 >= my1 && sy2 <= my2) ||
-                (mx1 >= sx1 && mx1 <= sx2 && my1 >= sy1 && my1 <= sy2) ||
-                (mx2 >= sx1 && mx2 <= sx2 && my1 >= sy1 && my1 <= sy2) ||
-                (mx1 >= sx1 && mx1 <= sx2 && my2 >= sy1 && my2 <= sy2) ||
-                (mx2 >= sx1 && mx2 <= sx2 && my2 >= sy1 && my2 <= sy2) )
-                SprMngr.DrawSpriteSize( WorldmapPic[index],
-                                        mx1, my1, w / WorldmapZoom, h / WorldmapZoom, true, false );
+            // Quantize shared edges once per coordinate. A fitted sprite can leave a
+            // fractional gap because each axis has a different rounded extent.
+            const int left = int( wmx / WorldmapZoom ) + WorldmapOffsetX;
+            const int top = int( wmy / WorldmapZoom ) + WorldmapOffsetY;
+            const int right = int( (wmx + w) / WorldmapZoom ) + WorldmapOffsetX;
+            const int bottom = int( (wmy + h) / WorldmapZoom ) + WorldmapOffsetY;
+            if( left < WorldmapWMap.R && right > WorldmapWMap.L &&
+                top < WorldmapWMap.B && bottom > WorldmapWMap.T )
+            {
+                const int width = right - left;
+                const int height = bottom - top;
+                SprMngr.DrawSpritePattern( WorldmapPic[index]->GetCurSprId(), left, top,
+                                           width, height, width, height );
+            }
 
             wmx += w;
             if( px == WorldmapTilesX - 1 )
@@ -5192,8 +5194,8 @@ void FOClient::GmapDraw()
                 color = COLOR_ARGB( 0x3F, 0, 0, 0 );
             float l = float(zx * GM_ZONE_LEN) / WorldmapZoom + WorldmapOffsetX;
             float t = float(zy * GM_ZONE_LEN) / WorldmapZoom + WorldmapOffsetY;
-            float r = l + GM_ZONE_LEN / WorldmapZoom;
-            float b = t + GM_ZONE_LEN / WorldmapZoom;
+            float r = float((zx + 1) * GM_ZONE_LEN) / WorldmapZoom + WorldmapOffsetX;
+            float b = float((zy + 1) * GM_ZONE_LEN) / WorldmapZoom + WorldmapOffsetY;
             SprMngr.PrepareSquare( WorldmapFogPix, RectF( l, t, r, b ), color );
         }
     }
@@ -5302,7 +5304,7 @@ void FOClient::GmapDraw()
     }
 
     // Main pic
-    SprMngr.DrawSprite( WorldmapWMainPic, 0, 0 );
+    SprMngr.DrawSprite( WorldmapWMainPic, WorldmapX, WorldmapY );
 
     // Buttons
     switch( IfaceHold )

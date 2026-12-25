@@ -71,6 +71,9 @@ CrashDump*.txt
 /PReloaded/Server/logs/
 /PReloaded/Server/maps/**/*.fomapb
 /PReloaded/Server/save/
+/PReloaded/Server/save-backups/
+/PReloaded/Server/save-recovery-*/
+/PReloaded/Server/server.lock
 /PReloaded/Server/scripts/**/*.fosb
 /PReloaded/Server/scripts/**/*.fosp
 /PReloaded/Server/cache_fail

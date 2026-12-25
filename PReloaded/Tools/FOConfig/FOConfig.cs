@@ -67,11 +67,12 @@ sealed class Config
         return fallback;
     }
 
-    internal void ApplyConnection(string host, int port)
+    internal void ApplyGameSettings(string host, int port, string scale)
     {
         var required = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
             {"Language","engl"}, {"RemoteHost",host}, {"RemotePort",port.ToString()}, {"ProxyType","0"}
         };
+        if (scale != null) required["InterfaceScale"] = scale;
         var missing = new HashSet<string>(required.Keys, StringComparer.OrdinalIgnoreCase);
         Visit(delegate(int i, string section, string key, string value) {
             bool main = section.Equals("Game Options", StringComparison.OrdinalIgnoreCase);
@@ -186,11 +187,14 @@ sealed class Settings : Form
         {"CombatMessagesType",new[]{"Detailed","Brief"}}
     };
 
+    string selectedScale;
+
     void Add(Config file, int index, string key, string value, string group)
     {
         Panel p = Page(group);
         int y = p.Controls.Count * 22;
         string label = Regex.Replace(key, "([a-z])([A-Z])", "$1 $2").Replace("Treshold","Threshold").Replace("Fps","FPS");
+        if (file == game && key == "FullScreen") label = "Borderless fullscreen";
         var row = new Label { Text = label, Left = 0, Top = y, Width = 295, Height = 41,
             Padding = new Padding(10,0,0,0), TextAlign = ContentAlignment.MiddleLeft,
             BackColor = PanelColor, AutoEllipsis = true };
@@ -200,7 +204,18 @@ sealed class Settings : Form
         int n;
         bool flag;
         bool isNumber = int.TryParse(value, out n);
-        if (file == game && choices.ContainsKey(key) && isNumber && n >= 0 && n < choices[key].Length)
+        if (file == game && key == "InterfaceScale" && isNumber)
+        {
+            var box = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat };
+            var scales = new List<int> {0, 100, 125, 150, 175, 200, 225, 250, 300};
+            if (!scales.Contains(n)) scales.Add(n);
+            foreach (int scale in scales) box.Items.Add(scale == 0 ? "Automatic (DPI and resolution)" : scale + "%");
+            box.SelectedIndex = scales.IndexOf(n);
+            input = box;
+            read = () => scales[box.SelectedIndex].ToString();
+            box.SelectedIndexChanged += delegate { dirty = true; };
+        }
+        else if (file == game && choices.ContainsKey(key) && isNumber && n >= 0 && n < choices[key].Length)
         {
             var box = new ComboBox { DropDownStyle = ComboBoxStyle.DropDownList, FlatStyle = FlatStyle.Flat };
             box.Items.AddRange(choices[key]);
@@ -253,6 +268,12 @@ sealed class Settings : Form
         bool edited = false;
         updates.Add(delegate {
             var next = read();
+            if (file == game && key == "InterfaceScale")
+            {
+                selectedScale = next != value || edited ? next : null;
+                edited = next != value;
+                return;
+            }
             if (next != value || edited) file.Set(index,next);
             edited = next != value;
         });
@@ -342,6 +363,8 @@ sealed class Settings : Form
         Group("Gameplay","AlwaysRun ScrollStep ScrollDelay DoubleClickTime TextDelay DamageHitDelay DefaultCombatMode IndicatorType CombatMessagesType InvertMessBox WinNotify");
         Connection(folder);
         Group("Advanced","Logging LoggingTime BaseTexture FlushValue Animation3dFPS Animation3dSmoothTime WindowName");
+        Add(game,-1,"InterfaceScale",game.Read("ClientGL","InterfaceScale",
+            game.Read("Game Options","InterfaceScale","0")),"Display");
         game.Visit(delegate(int i,string section,string key,string value) {
             if (section.Equals("Game Options",StringComparison.OrdinalIgnoreCase) && groups.ContainsKey(key))
                 Add(game,i,key,value,groups[key]);
@@ -390,7 +413,7 @@ sealed class Settings : Form
             throw new InvalidDataException("Enter an IPv4 address or hostname without a port.");
         }
         foreach (var update in updates) update();
-        game.ApplyConnection(address,(int)port.Value);
+        game.ApplyGameSettings(address,(int)port.Value,selectedScale);
         Config.Save(game,extra);
         dirty = false;
     }

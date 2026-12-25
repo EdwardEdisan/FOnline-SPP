@@ -1038,15 +1038,18 @@ void FOClient::ProcessScreenEffectQuake()
 
 void FOClient::ParseKeyboard()
 {
-    // Stop processing if window not active
+    if( MainWindow->ConsumeFocusLoss() )
+    {
+        Keyb::Lost();
+        IfaceHold = IFACE_NONE;
+        Timer::StartAccelerator( ACCELERATE_NONE );
+        if( Script::PrepareContext( ClientFunctions.InputLost, _FUNC_, "Game" ) )
+            Script::RunPrepared();
+    }
     if( !MainWindow->Focused )
     {
         MainWindow->KeyboardEvents.clear();
         MainWindow->KeyboardEventsText.clear();
-        Keyb::Lost();
-        Timer::StartAccelerator( ACCELERATE_NONE );
-        if( Script::PrepareContext( ClientFunctions.InputLost, _FUNC_, "Game" ) )
-            Script::RunPrepared();
         return;
     }
 
@@ -1205,20 +1208,8 @@ void FOClient::ParseKeyboard()
                         HexMngr.SwitchShowHex();
                     break;
 
-                // Fullscreen
                 case DIK_F11:
-                    if( !GameOpt.FullScreen )
-                    {
-                        MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT );
-                        MainWindow->fullscreen();
-                        GameOpt.FullScreen = true;
-                    }
-                    else
-                    {
-                        MainWindow->fullscreen_off();
-                        MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT, MODE_WIDTH, MODE_HEIGHT );
-                        GameOpt.FullScreen = false;
-                    }
+                    MainWindow->ToggleBorderless();
                     SprMngr.RefreshViewPort();
                     continue;
                 // Minimize
@@ -1467,26 +1458,12 @@ void FOClient::ParseKeyboard()
 
 void FOClient::ParseMouse()
 {
-    // Mouse position
-    int mx = 0, my = 0;
-    Fl::get_mouse( mx, my );
-    GameOpt.MouseX = mx - MainWindow->x();
-    GameOpt.MouseY = my - MainWindow->y();
-    GameOpt.MouseX = GameOpt.MouseX * MODE_WIDTH / MainWindow->w();
-    GameOpt.MouseY = GameOpt.MouseY * MODE_HEIGHT / MainWindow->h();
-    GameOpt.MouseX = CLAMP( GameOpt.MouseX, 0, MODE_WIDTH - 1 );
-    GameOpt.MouseY = CLAMP( GameOpt.MouseY, 0, MODE_HEIGHT - 1 );
-
-    // Stop processing if window not active
     if( !MainWindow->Focused )
     {
         MainWindow->MouseEvents.clear();
-        IfaceHold = IFACE_NONE;
-        Timer::StartAccelerator( ACCELERATE_NONE );
-        if( Script::PrepareContext( ClientFunctions.InputLost, _FUNC_, "Game" ) )
-            Script::RunPrepared();
         return;
     }
+    MainWindow->ReadMouse();
 
     // Accelerators
     if( Timer::GetAcceleratorNum() != ACCELERATE_NONE && !IsCurMode( CURSOR_WAIT ) )

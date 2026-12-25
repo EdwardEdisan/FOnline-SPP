@@ -27,6 +27,7 @@
 #include "SinglePlayer.h"
 #include "Text.h"
 #include "Vars.h"
+#include "WorldStorage.h"
 
 using namespace std;
 
@@ -562,7 +563,7 @@ void FOServer::MainLoop()
         #endif
 
         // World saver
-        if( Timer::FastTick() >= SaveWorldNextTick )
+        if( static_cast<int>( Timer::FastTick() - SaveWorldNextTick ) >= 0 )
         {
             SynchronizeLogicThreads();
             SaveWorld( NULL );
@@ -644,7 +645,7 @@ void FOServer::MainLoop()
     Job::SetDeferredReleaseCycle( 0xFFFFFFFF );
     Job::ProcessDeferredReleasing();
 
-    // Save
+    WriteLog( "Final world save requested.\n" );
     SaveWorld( NULL );
 
     // Last unlock
@@ -3564,6 +3565,7 @@ void FOServer::InitGameTime()
 
 bool FOServer::Init()
 {
+    WorldStorage::failed = false;
     ActiveOnce = true;
     Active = true;
     ActiveInProcess = true;
@@ -3663,6 +3665,11 @@ bool FOServer::InitReal()
     {}                                                // Mapper scripts
     if( !ReloadExternalScripts( APP_TYPE_CLIENT ) )
         return false;                                 // Client scripts, after language packs initialization
+    if( !Singleplayer && FileExist( "save/publishing" ) )
+    {
+        WriteLog( "Interrupted world publication. Restore from save-backups before starting.\n" );
+        return false;
+    }
     if( !Singleplayer && !LoadClientsData() )
         return false;
     if( !Singleplayer )
@@ -3707,8 +3714,11 @@ bool FOServer::InitReal()
     if( !Singleplayer )
     {
         // Copy of data
-        if( !LoadWorld( NULL ) )
+        if( !LoadWorld( NULL ) || (SaveWorldIndex && !MapMngr.GetLocationsCount()) )
+        {
+            WriteLog( "World load failed. No new world created. Check save-backups.\n" );
             return false;
+        }
 
         // Try generate world if not exist
         if( !MapMngr.GetLocationsCount() && !NewWorld() )
@@ -3768,7 +3778,13 @@ bool FOServer::InitReal()
 
     if( bind( ListenSock, (sockaddr*)&sin, sizeof(sin) ) == SOCKET_ERROR )
     {
-        WriteLog( "Bind error.\n" );
+        #ifdef FO_WINDOWS
+        const int error = WSAGetLastError();
+        WriteLog( "Cannot bind localhost port<%u>: %s (WSA %d).\n", port,
+                  error == WSAEADDRINUSE ? "port already in use" : "bind failed", error );
+        #else
+        WriteLog( "Cannot bind localhost port<%u>.\n", port );
+        #endif
         return false;
     }
 
@@ -3787,6 +3803,16 @@ bool FOServer::InitReal()
     {
         WriteLog( "Listen error!" );
         return false;
+    }
+
+    if( !Singleplayer && SaveWorldIndex )
+    {
+        char loaded[MAX_FOPATH];
+        Str::Format( loaded, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), SaveWorldIndex );
+        if( !WorldStorage::Backup( loaded ) )
+            return false;
+        if( SaveWorldIndex == WORLD_SAVE_MAX_INDEX )
+            SaveWorldIndex = 0;
     }
 
     NetIOThreadsCount = ConfigFile->GetInt( "Server", "NetWorkThread", 0 );
@@ -3929,7 +3955,9 @@ bool FOServer::InitReal()
             WorldSaveManager = 0;
         }
     }
-    SaveWorldTime = ConfigFile->GetInt( "Server", "WorldSaveTime", 60 ) * 60 * 1000;
+    const int minutes = ConfigFile->GetInt( "Server", "WorldSaveTime", 60 );
+    SaveWorldTime = (minutes > 0 && minutes <= 35791 ? minutes : 60) * 60000u;
+    WriteLog( "World autosave interval %u minutes.\n", SaveWorldTime / 60000u );
     SaveWorldNextTick = Timer::FastTick() + SaveWorldTime;
 
     Active = true;
@@ -4598,23 +4626,11 @@ bool FOServer::SaveClient( Client* cl, bool deferred )
         char fname[MAX_FOPATH];
         FileManager::GetFullPath( cl->Name, PATH_SERVER_CLIENTS, fname );
         Str::Append( fname, ".client" );
-        void* f = FileOpen( fname, true );
-        if( !f )
+        if( !WorldStorage::WriteClient( fname, ClientSaveSignature, cl->PassHash, cl->Data, *data_ext, cl->CrTimeEvents ) )
         {
-            WriteLogF( _FUNC_, " - Unable to open client save file<%s>.\n", fname );
+            WorldStorage::Error( fname );
             return false;
         }
-
-        FileWrite( f, ClientSaveSignature, sizeof(ClientSaveSignature) );
-        FileWrite( f, cl->PassHash, sizeof(cl->PassHash) );
-        FileWrite( f, &cl->Data, sizeof(cl->Data) );
-        FileWrite( f, data_ext, sizeof(CritDataExt) );
-        uint te_count = (uint)cl->CrTimeEvents.size();
-        FileWrite( f, &te_count, sizeof(te_count) );
-        if( te_count )
-            FileWrite( f, &cl->CrTimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) );
-        FileClose( f );
-
         cl->Data.Temp = 0;
     }
     return true;
@@ -4729,7 +4745,7 @@ namespace
 
     struct DirectWorldSave
     {
-        FileHandle file;
+        std::unique_ptr<WorldStorage::PendingFile> file;
         void* previous = directWorldOutput;
 
         ~DirectWorldSave() { directWorldOutput = previous; }
@@ -4742,6 +4758,12 @@ void FOServer::SaveWorld( const char* fname )
         return;                           // Disable autosaving in singleplayer mode
 
     DirectWorldSave output;
+    char auto_fname[MAX_FOPATH] = {};
+    if( !WorldSaveManager && !fname && FileExist( "save/publishing" ) )
+    {
+        WorldStorage::Error( "previous interrupted publication" );
+        return;
+    }
     double tick;
     if( WorldSaveManager )
     {
@@ -4757,13 +4779,12 @@ void FOServer::SaveWorld( const char* fname )
     {
         // Save directly to file
         tick = Timer::AccurateTick();
-        char auto_fname[MAX_FOPATH];
         Str::Format( auto_fname, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), SaveWorldIndex + 1 );
-        output.file.reset( FileOpen( fname ? fname : auto_fname, true ) );
-        directWorldOutput = output.file.get();
+        output.file = std::make_unique<WorldStorage::PendingFile>( fname ? fname : auto_fname );
+        directWorldOutput = output.file->Get();
         if( !directWorldOutput )
         {
-            WriteLog( "Can't create dump file<%s>.\n", fname ? fname : auto_fname );
+            WorldStorage::Error( fname ? fname : auto_fname );
             return;
         }
     }
@@ -4812,13 +4833,24 @@ void FOServer::SaveWorld( const char* fname )
     uint16 version = BINARY_SIGNATURE_VERSION( WorldSaveSignature );
     AddWorldSaveData( &version, sizeof(version) );
 
+    FileHandle marker;
+    if( !WorldSaveManager && !fname )
+    {
+        marker.reset( FileOpen( "save/publishing", true, true ) );
+        if( !marker )
+        {
+            WorldStorage::Error( "cannot mark save in progress" );
+            return;
+        }
+    }
     // SaveClient
     ConnectedClientsLocker.Lock();
     for( auto it = ConnectedClients.begin(), end = ConnectedClients.end(); it != end; ++it )
     {
         Client* cl = *it;
         if( cl->GetId() )
-            SaveClient( cl, true );
+            if( !SaveClient( cl, true ) )
+                WorldStorage::Error( "connected client" );
     }
     ConnectedClientsLocker.Unlock();
 
@@ -4826,7 +4858,8 @@ void FOServer::SaveWorld( const char* fname )
     for( auto it = SaveClients.begin(), end = SaveClients.end(); it != end; ++it )
     {
         Client* cl = *it;
-        SaveClient( cl, true );
+        if( !SaveClient( cl, true ) )
+            WorldStorage::Error( "disconnected client" );
         cl->Release();
     }
     SaveClients.clear();
@@ -4840,12 +4873,26 @@ void FOServer::SaveWorld( const char* fname )
     }
     else
     {
-        SaveWorldIndex++;
-        if( SaveWorldIndex >= WORLD_SAVE_MAX_INDEX )
-            SaveWorldIndex = 0;
+        if( WorldStorage::failed || !output.file->Commit() )
+        {
+            WorldStorage::Error( fname ? fname : auto_fname );
+            return;
+        }
+        if( !fname )
+        {
+            marker.reset();
+            if( !FileDelete( "save/publishing" ) )
+            {
+                WorldStorage::Error( "cannot finalize publication" );
+                return;
+            }
+            WriteLog( "World committed <%s>.\n", auto_fname );
+            WorldStorage::Backup( auto_fname );
+        }
+        SaveWorldIndex = (SaveWorldIndex + 1) % WORLD_SAVE_MAX_INDEX;
     }
 
-    WriteLog( "World saved in %g ms.\n", Timer::AccurateTick() - tick );
+    WriteLog( "World serialized in %g ms.\n", Timer::AccurateTick() - tick );
 }
 
 bool FOServer::LoadWorld( const char* fname )
@@ -4860,6 +4907,11 @@ bool FOServer::LoadWorld( const char* fname )
         {
             Str::Format( auto_fname, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), i );
             file.reset( FileOpen( auto_fname, false ) );
+            if( !file && FileExist( auto_fname ) )
+            {
+                WriteLog( "Cannot open existing world <%s>.\n", auto_fname );
+                return false;
+            }
             if( file )
             {
                 WriteLog( "Load world<%s>...\n", auto_fname );
@@ -4871,6 +4923,11 @@ bool FOServer::LoadWorld( const char* fname )
 
         if( !file )
         {
+            if( FileExist( "save-backups/current" ) || FileExist( "save-backups/previous" ) )
+            {
+                WriteLog( "Missing world with existing backups. Restore before starting.\n" );
+                return false;
+            }
             WriteLog( "Load world... worldsave not found.\n" );
             SaveWorldIndex = 0;
             return true;
@@ -5087,7 +5144,7 @@ void FOServer::AddWorldSaveData( void* data, size_t size )
             const size_t chunk = size < WORLD_SAVE_DATA_BUFFER_SIZE ? size : WORLD_SAVE_DATA_BUFFER_SIZE;
             if( !FileWrite( directWorldOutput, src, static_cast<uint>( chunk ) ) )
             {
-                WriteLog( "Failed to write world save data.\n" );
+                WorldStorage::Error( "direct write" );
                 return;
             }
             src += chunk;
@@ -5154,65 +5211,64 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
         char clients_path[MAX_FOPATH];
         FileManager::GetFullPath( NULL, PATH_SERVER_CLIENTS, clients_path );
 
-        // Save world data
-        FileHandle fworld( FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 ), true ) );
-        if( fworld )
+        Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 );
+        WorldStorage::PendingFile world( fname );
+        bool ok = world.Get() != nullptr && !FileExist( "save/publishing" );
+        for( size_t i = 0; ok && i < WorldSaveDataBufCount; ++i )
         {
-            for( size_t i = 0; i < WorldSaveDataBufCount; i++ )
-            {
-                uint8* ptr = WorldSaveData[i];
-                size_t flush = WORLD_SAVE_DATA_BUFFER_SIZE;
-                if( i == WorldSaveDataBufCount - 1 )
-                    flush -= WorldSaveDataBufFreeSize;
-                FileWrite( fworld.get(), ptr, static_cast<uint>( flush ) );
-                Thread::Sleep( 1 );
-            }
-            fworld.reset();
-            SaveWorldIndex++;
-            if( SaveWorldIndex >= WORLD_SAVE_MAX_INDEX )
-                SaveWorldIndex = 0;
-        }
-        else
-        {
-            WriteLogF( _FUNC_, " - Can't create world dump file<%s>.\n", fname );
-        }
-
-        // Save clients data
-        for( uint i = 0; i < ClientsSaveDataCount; i++ )
-        {
-            ClientSaveData& csd = ClientsSaveData[i];
-
-            char            fileName[MAX_FOPATH];
-            Str::Format( fileName, "%s%s.client", clients_path, csd.Name );
-            FileHandle fc( FileOpen( fileName, true ) );
-            if( !fc )
-            {
-                WriteLogF( _FUNC_, " - Unable to open client save file<%s>.\n", fileName );
-                continue;
-            }
-
-            FileWrite( fc.get(), ClientSaveSignature, sizeof(ClientSaveSignature) );
-            FileWrite( fc.get(), csd.PasswordHash, sizeof(csd.PasswordHash) );
-            FileWrite( fc.get(), &csd.Data, sizeof(csd.Data) );
-            FileWrite( fc.get(), &csd.DataExt, sizeof(csd.DataExt) );
-            uint te_count = (uint)csd.TimeEvents.size();
-            FileWrite( fc.get(), &te_count, sizeof(te_count) );
-            if( te_count )
-                FileWrite( fc.get(), &csd.TimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) );
+            size_t bytes = WORLD_SAVE_DATA_BUFFER_SIZE;
+            if( i + 1 == WorldSaveDataBufCount )
+                bytes -= WorldSaveDataBufFreeSize;
+            ok = FileWrite( world.Get(), WorldSaveData[i], static_cast<uint>( bytes ) );
             Thread::Sleep( 1 );
         }
 
-        // Clear old dump files
-        for( auto it = SaveWorldDeleteIndexes.begin(), end = SaveWorldDeleteIndexes.end(); it != end; ++it )
+        std::unique_lock<std::recursive_mutex> publication( WorldStorage::publication );
+        // A crash between separate file replacements requires a coherent restore.
+        FileHandle marker;
+        if( ok && ClientsSaveDataCount )
         {
-            FileHandle fold( FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, *it ), true ) );
-            if( fold )
+            marker.reset( FileOpen( "save/publishing", true, true ) );
+            ok = marker != nullptr;
+        }
+        for( uint i = 0; ok && i < ClientsSaveDataCount; ++i )
+        {
+            ClientSaveData& csd = ClientsSaveData[i];
+            char path[MAX_FOPATH];
+            Str::Format( path, "%s%s.client", clients_path, csd.Name );
+            ok = WorldStorage::WriteClient( path, ClientSaveSignature, csd.PasswordHash,
+                                            csd.Data, csd.DataExt, csd.TimeEvents );
+        }
+        if( ok )
+            ok = world.Commit();
+        if( ok && marker )
+        {
+            marker.reset();
+            ok = FileDelete( "save/publishing" );
+        }
+        if( ok )
+        {
+            WriteLog( "World committed <%s>.\n", fname );
+            SaveWorldIndex = (SaveWorldIndex + 1) % WORLD_SAVE_MAX_INDEX;
+            if( WorldStorage::Backup( fname ) )
             {
-                fold.reset();
-                FileDelete( fname );
+                for( uint index : SaveWorldDeleteIndexes )
+                {
+                    if( !index || index > WORLD_SAVE_MAX_INDEX )
+                        continue;
+                    char old[MAX_FOPATH];
+                    Str::Format( old, "%sworld%04d.fo", save_path, index );
+                    if( !Str::Compare( old, fname ) && FileExist( old ) && !FileDelete( old ) )
+                        WriteLog( "Cannot remove old save <%s>.\n", old );
+                }
             }
         }
+        else
+        {
+            WorldStorage::Error( fname );
+        }
 
+        publication.unlock();
         // Notify about end of processing
         DumpEndEvent.Allow();
     }

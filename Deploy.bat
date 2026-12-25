@@ -35,6 +35,7 @@ for %%d in (config dialogs proto scripts text) do (
 if not exist "%out%\Client\clientlogs" mkdir "%out%\Client\clientlogs" || exit /b 1
 if not exist "%out%\Server\profiler" mkdir "%out%\Server\profiler" || exit /b 1
 copy /y "%bin%\Server.exe" "%out%\Server\" >nul || exit /b 1
+copy /y "PReloaded\Server\Restore-World.ps1" "%out%\Server\" >nul || exit /b 1
 copy /y "PReloaded\Client\FOConfig.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%bin%\ClientGL.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%bin%\MapperGL.exe" "%out%\Mapper\" >nul || exit /b 1

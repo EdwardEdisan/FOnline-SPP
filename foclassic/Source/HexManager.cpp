@@ -2181,18 +2181,20 @@ bool HexManager::Scroll()
     if( !IsMapLoaded() )
         return false;
 
-    // Scroll delay
-    float time_k = 1.0f;
-    if( GameOpt.ScrollDelay )
-    {
-        uint        tick = Timer::FastTick();
-        static uint last_tick = tick;
-        if( tick - last_tick < GameOpt.ScrollDelay / 2 )
-            return false;
+    const double elapsed = cameraMotion.Advance( Timer::AccurateTick(), GameOpt.ScrollDelay );
+    if( elapsed <= 0 )
+        return false;
 
-        last_tick = tick;
-    }
+    // Keep each step inside the existing per-hex collision and rebuild logic.
+    const int steps = static_cast<int>( std::ceil( elapsed ) );
+    bool rebuilt = false;
+    for( int i = 0; i < steps; ++i )
+        rebuilt |= ScrollStep( elapsed / steps );
+    return rebuilt;
+}
 
+bool HexManager::ScrollStep( double step )
+{
     bool is_scroll = (GameOpt.ScrollMouseLeft || GameOpt.ScrollKeybLeft ||
                       GameOpt.ScrollMouseRight || GameOpt.ScrollKeybRight ||
                       GameOpt.ScrollMouseUp || GameOpt.ScrollKeybUp ||
@@ -2207,7 +2209,9 @@ bool HexManager::Scroll()
     if( AutoScroll.LockedCritter && !is_scroll )
     {
         CritterCl* cr = GetCritter( AutoScroll.LockedCritter );
-        if( cr && (cr->GetHexX() != screenHexX || cr->GetHexY() != screenHexY) )
+        // Reissuing the same target discards subpixel motion on fast frames.
+        if( cr && (cr->GetHexX() != screenHexX || cr->GetHexY() != screenHexY) &&
+            (!AutoScroll.Active || cr->GetHexX() != AutoScroll.targetX || cr->GetHexY() != AutoScroll.targetY) )
             ScrollToHex( cr->GetHexX(), cr->GetHexY(), 0.02, true );
         // if( cr && DistSqrt( cr->GetHexX(), cr->GetHexY(), screenHexX, screenHexY ) > 4 )
         //     ScrollToHex( cr->GetHexX(), cr->GetHexY(), 0.5, true );
@@ -2215,35 +2219,11 @@ bool HexManager::Scroll()
 
     if( AutoScroll.Active )
     {
-        AutoScroll.OffsXStep += AutoScroll.OffsX * AutoScroll.Speed * time_k;
-        AutoScroll.OffsYStep += AutoScroll.OffsY * AutoScroll.Speed * time_k;
-        int xscroll = (int)AutoScroll.OffsXStep;
-        int yscroll = (int)AutoScroll.OffsYStep;
-        if( xscroll > SCROLL_OX )
-        {
-            xscroll = SCROLL_OX;
-            AutoScroll.OffsXStep = (double)SCROLL_OX;
-        }
-        if( xscroll < -SCROLL_OX )
-        {
-            xscroll = -SCROLL_OX;
-            AutoScroll.OffsXStep = -(double)SCROLL_OX;
-        }
-        if( yscroll > SCROLL_OY )
-        {
-            yscroll = SCROLL_OY;
-            AutoScroll.OffsYStep = (double)SCROLL_OY;
-        }
-        if( yscroll < -SCROLL_OY )
-        {
-            yscroll = -SCROLL_OY;
-            AutoScroll.OffsYStep = -(double)SCROLL_OY;
-        }
-
+        cameraMotion.carryX = cameraMotion.carryY = 0;
+        const int xscroll = CameraMotion::Pixels( CameraMotion::Follow( AutoScroll.OffsX, AutoScroll.Speed, step, SCROLL_OX ), AutoScroll.OffsXStep );
+        const int yscroll = CameraMotion::Pixels( CameraMotion::Follow( AutoScroll.OffsY, AutoScroll.Speed, step, SCROLL_OY ), AutoScroll.OffsYStep );
         AutoScroll.OffsX -= xscroll;
         AutoScroll.OffsY -= yscroll;
-        AutoScroll.OffsXStep -= xscroll;
-        AutoScroll.OffsYStep -= yscroll;
         if( !xscroll && !yscroll )
             return false;
         if( !DistSqrt( 0, 0, (int)AutoScroll.OffsX, (int)AutoScroll.OffsY ) )
@@ -2255,7 +2235,10 @@ bool HexManager::Scroll()
     else
     {
         if( !is_scroll )
+        {
+            cameraMotion.carryX = cameraMotion.carryY = 0;
             return false;
+        }
 
         int xscroll = 0;
         int yscroll = 0;
@@ -2268,11 +2251,11 @@ bool HexManager::Scroll()
             yscroll += 1;
         if( GameOpt.ScrollMouseDown || GameOpt.ScrollKeybDown )
             yscroll -= 1;
-        if( !xscroll && !yscroll )
+        const double distance = GameOpt.ScrollStep * GameOpt.SpritesZoom * step;
+        scr_ox += CameraMotion::Pixels( xscroll * distance, cameraMotion.carryX );
+        scr_oy += CameraMotion::Pixels( yscroll * distance * SCROLL_OY / SCROLL_OX, cameraMotion.carryY );
+        if( scr_ox == GameOpt.ScrOx && scr_oy == GameOpt.ScrOy )
             return false;
-
-        scr_ox += (int)(xscroll * GameOpt.ScrollStep * GameOpt.SpritesZoom * time_k);
-        scr_oy += (int)(yscroll * (GameOpt.ScrollStep * SCROLL_OY / SCROLL_OX) * GameOpt.SpritesZoom * time_k);
     }
 
     if( GameOpt.ScrollCheck )
@@ -2487,6 +2470,8 @@ void HexManager::ScrollToHex( int hx, int hy, double speed, bool can_stop )
     GetHexInterval( sx, sy, hx, hy, x, y );
     AutoScroll.Active = true;
     AutoScroll.CanStop = can_stop;
+    AutoScroll.targetX = hx;
+    AutoScroll.targetY = hy;
     AutoScroll.OffsX = -x;
     AutoScroll.OffsY = -y;
     AutoScroll.OffsXStep = 0.0;
@@ -3877,6 +3862,7 @@ bool HexManager::LoadMap( uint16 map_pid )
 
 void HexManager::UnloadMap()
 {
+    cameraMotion = {};
     if( !IsMapLoaded() )
         return;
 

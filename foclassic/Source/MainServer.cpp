@@ -11,6 +11,7 @@
 #include "Ini.h"
 #include "ItemManager.h"
 #include "Log.h"
+#include "WorldStorage.h"
 #include "MapManager.h"
 #include "Network.h"
 #include "Script.h"
@@ -115,6 +116,26 @@ int main( int argc, char** argv )
     WorldMemoryAudit::enabled = CommandLine->IsOption( "WorldMemoryAudit" );
     if( !CommandLine->IsOption( "no-restore-directory" ) )
         RestoreMainDirectory();
+
+    #ifdef FO_WINDOWS
+    // Own this installation before opening logs or touching the save directory.
+    FileHandle instance;
+    if( !CommandLine->IsOption( "SinglePlayer" ) && !CommandLine->IsOption( "Service" ) )
+    {
+        HANDLE lock = CreateFileW( L"server.lock", GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
+                                   FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, nullptr );
+        if( lock == INVALID_HANDLE_VALUE )
+        {
+            const char* reason = GetLastError() == ERROR_SHARING_VIOLATION ?
+                "Server already running in this directory." : "Cannot lock the server directory.";
+            fprintf( stderr, "%s\n", reason );
+            if( !CommandLine->IsOption( "SmokeTest" ) )
+                MessageBoxA( nullptr, reason, "Server", MB_OK | MB_ICONERROR );
+            return 2;
+        }
+        instance.reset( lock );
+    }
+    #endif
 
     // Options
     LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_SERVER_ROOT ) );
@@ -768,7 +789,7 @@ void GameLoopThread( void* )
     }
 
     LogFinish();
-    LoopSucceeded = initialized;
+    LoopSucceeded = initialized && !WorldStorage::failed.load();
     LoopFinished = true;
 }
 

@@ -1,4 +1,5 @@
 #include "Core.h"
+#include "CommandLine.h"
 
 #ifdef SPP_X64_TOOLS
 #include <assimp/cimport.h>
@@ -12,6 +13,7 @@
 #include "3dAnimation.h"
 #include "DynamicLibrary.h"
 #include "FileManager.h"
+#include "FileSystem.h"
 #include "GameOptions.h"
 #include "GraphicLoader.h"
 #include "ScopedGlObject.h"
@@ -661,7 +663,10 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
 
     // Load text file
     FileManager file;
-    if( !file.LoadFile( fname, PATH_EFFECTS ) && model_path )
+    // Keep custom loose effects first and the archived GLSL 1.10 fallback on older drivers.
+    const bool modern = GLEW_VERSION_3_2 && !FileExist( FileManager::GetFullPath( fname, PATH_EFFECTS ) ) &&
+                        file.LoadFile( (string( "glsl150/" ) + fname).c_str(), PATH_EFFECTS );
+    if( !modern && !file.LoadFile( fname, PATH_EFFECTS ) && model_path )
     {
         // Try load from model folder
         char path[MAX_FOPATH];
@@ -681,6 +686,8 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
     {
         Str::Copy( binary_fname, fname );
         FileManager::EraseExtension( binary_fname );
+        if( modern )
+            Str::Append( binary_fname, "_150" );
         if( defines )
         {
             char binary_fname_defines[MAX_FOPATH];
@@ -717,7 +724,7 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         {
             GLenum  format = file_binary.GetBEUInt();
             GLsizei length = file_binary.GetBEUInt();
-            if( file_binary.GetFsize() >= length + sizeof(uint) * 3 )
+            if( length > 0 && file_binary.GetFsize() == size_t(length) + sizeof(uint) * 3 )
             {
                 GL( program = glCreateProgram() );
                 if( !program )
@@ -876,18 +883,22 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         {
             GLsizei  buf_size;
             GL( glGetProgramiv( program, GL_PROGRAM_BINARY_LENGTH, &buf_size ) );
-            GLsizei  length;
-            GLenum   format;
-            UInt8Vec buf;
-            buf.resize( buf_size );
-            GL( glGetProgramBinary( program, buf_size, &length, &format, &buf[0] ) );
-            Str::Append( fname, "b" );
-            file_binary.SetBEUInt( SHADER_PROGRAM_BINARY_VERSION );
-            file_binary.SetBEUInt( format );
-            file_binary.SetBEUInt( length );
-            file_binary.SetData( &buf[0], length );
-            if( !file_binary.SaveOutBufToFile( binary_fname, PATH_CACHE ) )
-                WriteLogF( _FUNC_, " - Can't save effect<%s> in binary<%s>.\n", fname, binary_fname );
+            if( buf_size > 0 )
+            {
+                GLsizei length = 0;
+                GLenum format = 0;
+                UInt8Vec buf( buf_size );
+                GL( glGetProgramBinary( program, buf_size, &length, &format, buf.data() ) );
+                if( length > 0 )
+                {
+                    file_binary.SetBEUInt( SHADER_PROGRAM_BINARY_VERSION );
+                    file_binary.SetBEUInt( format );
+                    file_binary.SetBEUInt( length );
+                    file_binary.SetData( buf.data(), length );
+                    if( !file_binary.SaveOutBufToFile( binary_fname, PATH_CACHE ) )
+                        WriteLogF( _FUNC_, " - Can't save effect<%s> in binary<%s>.\n", fname, binary_fname );
+                }
+            }
         }
     }
 
@@ -900,11 +911,14 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
     unique_ptr<char[]> effectDefines( Str::Duplicate( defines ? defines : "" ) );
     effect->Defines = effectDefines.get();
     effect->Program = program;
+    if( CommandLine && CommandLine->IsOption( "CheckShaders" ) )
+        WriteLog( "Shader %s variant=%s path=%s source=%s\n", fname, defines ? defines : "default",
+                  modern ? "glsl150" : "original", file_binary.IsLoaded() ? "binary" : "text" );
     effect->Passes = 1;
 
     // Get data
     GLint passes;
-    GL( passes = effect->SpriteBorder = glGetUniformLocation( program, "Passes" ) );
+    GL( passes = glGetUniformLocation( program, "Passes" ) );
     if( passes != -1 )
         glGetUniformiv( program, passes, (GLint*)&effect->Passes );
 
@@ -1243,6 +1257,11 @@ bool GraphicLoader::LoadDefaultEffects()
     LOAD_EFFECT( Effect::Simple3dShadow, "3D_Simple", false, "#define SHADOW" );
     LOAD_EFFECT( Effect::Skinned3d, "3D_Skinned", false, NULL );
     LOAD_EFFECT( Effect::Skinned3dShadow, "3D_Skinned", false, "#define SHADOW" );
+    if( CommandLine && CommandLine->IsOption( "CheckShaders" ) && GLEW_VERSION_3_2 )
+    {
+        if( !LoadEffect( "Flush_Map_BlackWhite", true ) || !LoadEffect( "Flush_RenderTargetMS", true ) )
+            ++effect_errors;
+    }
     if( effect_errors > 0 )
     {
         WriteLog( "Default effects not loaded.\n" );

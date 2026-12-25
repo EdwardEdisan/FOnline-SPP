@@ -2,6 +2,7 @@
 
 #include "CommandLine.h"
 #include "ConfigFile.h"
+#include "DisplayScale.h"
 #include "FileManager.h"
 #include "FileSystem.h"
 #include "GameOptions.h"
@@ -195,8 +196,22 @@ void GetClientOptions()
     GameOpt.ScrollStep = GetInt( SECTION_CLIENT, "ScrollStep", 4, 32, 12 );
     GameOpt.TextDelay = GetInt( SECTION_CLIENT, "TextDelay", 1000, 3000, 30000 );
     GameOpt.DamageHitDelay = GetInt( SECTION_CLIENT, "DamageHitDelay", 0, 30000, 0 );
-    GameOpt.ScreenWidth = GetInt( SECTION_CLIENT, "ScreenWidth", 100, 30000, 800 );
-    GameOpt.ScreenHeight = GetInt( SECTION_CLIENT, "ScreenHeight", 100, 30000, 600 );
+    const int width = GetInt( SECTION_CLIENT, "ScreenWidth", 100, 30000, 800 );
+    const int height = GetInt( SECTION_CLIENT, "ScreenHeight", 100, 30000, 600 );
+    const int scale = GetInt( SECTION_CLIENT, "InterfaceScale", 0, 300, 0 );
+    int dpi = 96;
+    #ifdef FO_WINDOWS
+    if( HDC desktop = GetDC( nullptr ) )
+    {
+        dpi = GetDeviceCaps( desktop, LOGPIXELSX );
+        ReleaseDC( nullptr, desktop );
+    }
+    #endif
+    GameDisplay = DisplayScale::Calculate( width, height, dpi, scale );
+    GameOpt.ScreenWidth = GameDisplay.logicalWidth;
+    GameOpt.ScreenHeight = GameDisplay.logicalHeight;
+    WriteLog( "Display output=%dx%d logical=%dx%d dpi=%d requestedScale=%d\n",
+              width, height, GameOpt.ScreenWidth, GameOpt.ScreenHeight, dpi, scale );
     GameOpt.MultiSampling = GetInt( SECTION_CLIENT, "MultiSampling", -1, 16, -1 );
     GameOpt.AlwaysOnTop = GetBool( SECTION_CLIENT, "AlwaysOnTop" );
     GameOpt.FlushVal = GetInt( SECTION_CLIENT, "FlushValue", 1, 1000, 50 );

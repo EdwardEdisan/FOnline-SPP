@@ -26,6 +26,7 @@ FOMapper* Mapper = NULL;
 
 int main( int argc, char** argv )
 {
+    FOWindow::EnableDpiAwareness();
     setlocale( LC_ALL, "English" );
 
     // Threading
@@ -82,6 +83,27 @@ int main( int argc, char** argv )
     {
         SprMngr.StartGraphicsSmoke();
         #if defined(SPP_GRAPHICS_TESTS)
+        if( CommandLine->IsOption( "CheckBorderless" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckBorderless();
+            WriteLog( "Borderless check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        if( CommandLine->IsOption( "CheckCamera" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckCamera( Mapper->HexMngr );
+            WriteLog( "Camera map check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        if( CommandLine->IsOption( "CheckScale" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckScale();
+            WriteLog( "Display scale check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
         if( CommandLine->IsOption( "CheckSpr" ) )
         {
             const bool passed = GraphicsResourcesX64::CheckSpriteReadback();

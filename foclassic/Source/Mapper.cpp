@@ -744,15 +744,17 @@ void FOMapper::AnimFree( int res_type )
 
 void FOMapper::ParseKeyboard()
 {
-    // Stop processing if window not active
-    if( !MainWindow->active() )
+    if( MainWindow->ConsumeFocusLoss() )
     {
-        MainWindow->KeyboardEvents.clear();
-        MainWindow->KeyboardEventsText.clear();
         Keyb::Lost();
         IntHold = INT_NONE;
         if( MapperFunctions.InputLost && Script::PrepareContext( MapperFunctions.InputLost, _FUNC_, "Mapper" ) )
             Script::RunPrepared();
+    }
+    if( !MainWindow->Focused )
+    {
+        MainWindow->KeyboardEvents.clear();
+        MainWindow->KeyboardEventsText.clear();
         return;
     }
 
@@ -877,20 +879,8 @@ void FOMapper::ParseKeyboard()
                     HexMngr.SwitchShowHex();
                     break;
 
-                // Fullscreen
                 case DIK_F11:
-                    if( !GameOpt.FullScreen )
-                    {
-                        MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT );
-                        MainWindow->fullscreen();
-                        GameOpt.FullScreen = true;
-                    }
-                    else
-                    {
-                        MainWindow->fullscreen_off();
-                        MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT, MODE_WIDTH, MODE_HEIGHT );
-                        GameOpt.FullScreen = false;
-                    }
+                    MainWindow->ToggleBorderless();
                     SprMngr.RefreshViewPort();
                     continue;
                 // Minimize
@@ -1025,28 +1015,6 @@ void FOMapper::ParseKeyboard()
             }
         }
 
-        // Switch fullscreen
-        if( Keyb::AltDwn && dikdw == DIK_RETURN )
-        {
-            if( !GameOpt.FullScreen )
-            {
-                #ifndef FO_WINDOWS
-                MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT );
-                #endif
-                MainWindow->fullscreen();
-                GameOpt.FullScreen = true;
-            }
-            else
-            {
-                MainWindow->fullscreen_off();
-                #ifndef FO_WINDOWS
-                MainWindow->size_range( MODE_WIDTH, MODE_HEIGHT, MODE_WIDTH, MODE_HEIGHT );
-                #endif
-                GameOpt.FullScreen = false;
-            }
-            SprMngr.RefreshViewPort();
-            continue;
-        }
 
         // Key down
         if( dikdw )
@@ -1115,24 +1083,12 @@ void FOMapper::ParseKeyboard()
 #define MOUSE_CLICK_EXT4          (9)
 void FOMapper::ParseMouse()
 {
-    // Mouse position
-    int mx = 0, my = 0;
-    Fl::get_mouse( mx, my );
-    GameOpt.MouseX = mx - MainWindow->x();
-    GameOpt.MouseY = my - MainWindow->y();
-    GameOpt.MouseX = CLAMP( GameOpt.MouseX, 0, MODE_WIDTH - 1 );
-    GameOpt.MouseY = CLAMP( GameOpt.MouseY, 0, MODE_HEIGHT - 1 );
-
-    // Stop processing if window not active
-    if( !MainWindow->active() )
+    if( !MainWindow->Focused )
     {
         MainWindow->MouseEvents.clear();
-        Keyb::Lost();
-        IntHold = INT_NONE;
-        if( MapperFunctions.InputLost && Script::PrepareContext( MapperFunctions.InputLost, _FUNC_, "Mapper" ) )
-            Script::RunPrepared();
         return;
     }
+    MainWindow->ReadMouse();
 
     // Mouse move
     static int old_cur_x = GameOpt.MouseX;

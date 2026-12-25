@@ -43,7 +43,7 @@ class CInterfaceWindow {
     //CInterfaceTextbox textBox;
     string infoText;    //  used when window is moved or resized
 
-    CInterfaceWindow(int posX_, int posY_, int totalWidth_, int totalHeight_, int maxWidth_ = 800, int maxHeight_ = 600) {
+    CInterfaceWindow(int posX_, int posY_, int totalWidth_, int totalHeight_, int maxWidth_ = 800, int maxHeight_ = 600, bool loadImages = true) {
         posX = posX_;
         posY = posY_;
         totalWidth = totalWidth_;
@@ -78,11 +78,14 @@ class CInterfaceWindow {
         infoText = "";
         allowResize = true;
         allowMove = true;
-        Init();
+        if (loadImages)
+            Init();
     }
 
     CInterfaceWindow() {
-        CInterfaceWindow(0, 0, 10, 10);
+        // Global placeholders are constructed before client_main loads the skin.
+        // GuiImage and GuiTooltip replace them with sized windows before use.
+        CInterfaceWindow(0, 0, 10, 10, 800, 600, false);
     }
 
     void Init() {
@@ -423,10 +426,11 @@ class CInterfaceWindow {
         uint id;
         if (@name != null && name.length() > 0) {
             id = LoadSprite(name, path);
-            //Log("Loading sprite: " + iniKey);
+            if (id == 0)
+                Log("Failed to load sprite: " + iniKey + " (" + name + ")");
         } else {
             id = 0;
-            Log("Failed to log sprite:" + iniKey);
+            Log("Missing interface key: " + iniKey);
         }
         return id;
     }

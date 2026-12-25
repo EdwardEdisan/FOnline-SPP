@@ -4821,14 +4821,7 @@ void FOClient::SetCurPos( int x, int y )
 {
     GameOpt.MouseX = x;
     GameOpt.MouseY = y;
-    {
-        #ifdef FO_WINDOWS
-        WINDOWINFO wi;
-        wi.cbSize = sizeof(wi);
-        GetWindowInfo( fl_xid( MainWindow ), &wi );
-        SetCursorPos( wi.rcClient.left + GameOpt.MouseX, wi.rcClient.top + GameOpt.MouseY );
-        #endif
-    }
+    MainWindow->MoveMouse( x, y );
 }
 
 // ==============================================================================================================================
@@ -11141,10 +11134,10 @@ void FOClient::SaveLoadFillDraft()
     SaveLoadProcessDraft = false;
     SaveLoadDraftValid = false;
     RenderTarget rt;
-    if( SprMngr.CreateRenderTarget( rt, false, false, MainWindow->w(), MainWindow->h(), true ) )
+    if( SprMngr.CreateRenderTarget( rt, false, false, MODE_WIDTH, MODE_HEIGHT, true ) )
     {
         GL( glBindTexture( GL_TEXTURE_2D, rt.TargetTexture->Id ) );
-        GL( glCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, MainWindow->w(), MainWindow->h() ) );
+        GL( glCopyTexSubImage2D( GL_TEXTURE_2D, 0, 0, 0, 0, 0, MODE_WIDTH, MODE_HEIGHT ) );
         GL( glBindTexture( GL_TEXTURE_2D, 0 ) );
         SprMngr.PushRenderTarget( SaveLoadDraft );
         SprMngr.DrawRenderTarget( rt, false );

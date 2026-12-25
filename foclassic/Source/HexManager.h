@@ -1,6 +1,7 @@
 #ifndef __HEX_MANAGER__
 #define __HEX_MANAGER__
 
+#include "CameraMotion.h"
 #include "CritterCl.h"
 #include "ItemHex.h"
 #include "ProtoMap.h"
@@ -121,6 +122,8 @@ class HexManager
 {
     // Hexes
 private:
+    CameraMotion cameraMotion;
+    bool ScrollStep( double step );
     uint16      maxHexX, maxHexY;
     Field*      hexField;
     bool*       hexToDraw;
@@ -223,6 +226,7 @@ public:
         double OffsXStep, OffsYStep;
         double Speed;
         uint   LockedCritter;
+        int    targetX, targetY;
     } AutoScroll;
 
     void ScrollToHex( int hx, int hy, double speed, bool can_stop );

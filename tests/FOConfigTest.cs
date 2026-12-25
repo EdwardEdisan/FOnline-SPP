@@ -35,15 +35,17 @@ static class ConfigTest
             {
                 Assert(form.Controls.Find("Language",true).Length == 0 && form.Controls.Find("RemoteHost",true).Length == 1,"Connection fields");
                 ((NumericUpDown)form.Controls.Find("ScreenWidth",true)[0]).Value = 1600;
+                ((ComboBox)form.Controls.Find("InterfaceScale",true)[0]).SelectedItem = "150%";
                 ((TextBox)form.Controls.Find("AimEyes",true)[0]).Text = "Ctrl E";
                 ((CheckBox)form.Controls.Find("Awareness",true)[0]).Checked = false;
                 form.SaveSettings();
             }
             Assert(File.ReadAllText(a) == game.Replace("russ","engl")
-                .Replace("ProxyType = 2","ProxyType = 0").Replace("1900","1600"),"Client values");
+                .Replace("ProxyType = 2","ProxyType = 0").Replace("1900","1600").Replace("InterfaceScale = 0","InterfaceScale = 150"),"Client values");
             Assert(File.ReadAllText(b) == extra.Replace("AimEyes=Alt E","AimEyes=Ctrl E").Replace("\nAwareness=1","\nAwareness=0"),"Bindings and flags");
             using (var form = new Settings(dir))
             {
+                Assert(((ComboBox)form.Controls.Find("InterfaceScale",true)[0]).SelectedItem.ToString() == "150%","Scale round trip");
                 var address = (TextBox)form.Controls.Find("RemoteHost",true)[0];
                 var port = (NumericUpDown)form.Controls.Find("RemotePort",true)[0];
                 Assert(address.Text == "example.invalid" && port.Value == 2241,"Preserve server");
@@ -62,6 +64,15 @@ static class ConfigTest
                 try { form.SaveSettings(); throw new Exception("Missed external edit"); }
                 catch (IOException) {}
             }
+            File.WriteAllText(a,File.ReadAllText(a).Replace("InterfaceScale = 150",""));
+            using (var form = new Settings(dir))
+            {
+                var scale = (ComboBox)form.Controls.Find("InterfaceScale",true)[0];
+                Assert(scale.SelectedIndex == 0, "Default auto scale");
+                scale.SelectedItem = "200%";
+                form.SaveSettings();
+            }
+            Assert(File.ReadAllText(a).Contains("InterfaceScale = 200"), "Upgrade previous config");
             Console.WriteLine("FOConfig x64 settings tests passed.");
             return 0;
         }

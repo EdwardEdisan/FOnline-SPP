@@ -145,13 +145,14 @@ bool start()
 
     // Additional dat files
 
+    // AllowSlot reads the skin's inventory rectangles during initialization.
+    AppendIfaceIni("faction.ini");
     InitializeGame();
 
     @accessControll = InitAccessControl();
 
     // delete me!
     SetParameterGetBehaviour(ST_BONUS_LOOK, "client_main@getParam_BonusLook");
-    AppendIfaceIni("faction.ini");
     AppendIfaceIni("online_stats.ini");
 
     GUI_Init();

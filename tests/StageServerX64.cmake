@@ -26,3 +26,4 @@ foreach(lib Utils client_utils parameters client_parameters check_look online_st
     file(COPY "${libs}/${lib}64.dll" DESTINATION "${dest}/scripts")
 endforeach()
 file(COPY "${exe}" DESTINATION "${dest}")
+file(COPY "${src}/Restore-World.ps1" DESTINATION "${dest}")

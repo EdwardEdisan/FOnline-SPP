@@ -70,6 +70,7 @@ if(SPP_ASAN)
 endif()
 add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
 set_property(SOURCE foclassic/Source/MainClient.cpp foclassic/Source/MainMapper.cpp
+    foclassic/Source/SpriteManager.cpp
     TARGET_DIRECTORY ClientGL APPEND PROPERTY COMPILE_DEFINITIONS SPP_GRAPHICS_TESTS)
 add_custom_target(check-graphics-resources
     COMMAND ClientGL --CheckGraphicsResources

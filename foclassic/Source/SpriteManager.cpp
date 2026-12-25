@@ -1,6 +1,9 @@
 #include "Core.h"
 
 #include <array>
+#include <algorithm>
+#include <chrono>
+#include <numeric>
 #include <memory>
 #include <time.h>
 
@@ -24,6 +27,9 @@
 #include "ScopedGlObject.h"
 #include "Timer.h"
 #include "Window.h"
+#if defined(SPP_GRAPHICS_TESTS) && defined(FO_WINDOWS)
+#include "GraphicsSceneX64.h"
+#endif
 
 #if defined (FOCLASSIC_CLIENT)
 # include "ResourceClient.h"
@@ -418,6 +424,46 @@ bool SpriteManager::BeginScene( uint clear_color )
 #if defined(FO_WINDOWS)
 static int graphicsSmokeFrames = -1;
 static int graphicsSmokeTarget = 10;
+static int profileWarmup = 0;
+static struct
+{
+    bool active;
+    uint batches, programs, textures, binds;
+} drawProfile {};
+static std::vector<double> frameIntervals;
+static std::chrono::steady_clock::time_point lastPresent;
+
+static void ProfilePresent()
+{
+    using namespace std::chrono;
+    if( graphicsSmokeFrames < profileWarmup )
+        return;
+    if( graphicsSmokeFrames == profileWarmup )
+    {
+        WriteLog( "Frame profile begin warmup=%d size=%dx%d fixedFPS=%d vsync=%d\n",
+                  profileWarmup, GameOpt.ScreenWidth, GameOpt.ScreenHeight, GameOpt.FixedFPS, (int)GameOpt.VSync );
+        drawProfile = {};
+        drawProfile.active = true;
+        lastPresent = steady_clock::now();
+        return;
+    }
+
+    const auto now = steady_clock::now();
+    frameIntervals.push_back( duration<double, std::milli>( now - lastPresent ).count() );
+    lastPresent = now;
+    if( graphicsSmokeFrames != graphicsSmokeTarget )
+        return;
+
+    drawProfile.active = false;
+    WriteLog( "Sprite profile batches=%u programBinds=%u textureRequests=%u textureBinds=%u\n",
+              drawProfile.batches, drawProfile.programs, drawProfile.textures, drawProfile.binds );
+    std::sort( frameIntervals.begin(), frameIntervals.end() );
+    const auto count = frameIntervals.size();
+    const double mean = std::accumulate( frameIntervals.begin(), frameIntervals.end(), 0.0 ) / count;
+    const auto percentile = [count]( size_t p ) { return frameIntervals[(count * p + 99) / 100 - 1]; };
+    WriteLog( "Frame profile end samples=%d meanMs=%.3f p50Ms=%.3f p95Ms=%.3f p99Ms=%.3f maxMs=%.3f fps=%.2f\n",
+              (int)count, mean, percentile( 50 ), percentile( 95 ), percentile( 99 ), frameIntervals.back(), 1000.0 / mean );
+}
 
 bool SpriteManager::GraphicsSmokePassed() const
 {
@@ -437,6 +483,16 @@ void SpriteManager::StartGraphicsSmoke()
     WriteLog( "Graphics smoke OpenGL %s, renderer %s\n", version, renderer );
     const int frames = CommandLine->GetInt( "GraphicsSmoke", 10 );
     graphicsSmokeTarget = frames > 0 && frames <= 10000 ? frames : 10;
+    profileWarmup = CommandLine->GetInt( "ProfileFrames", 0 );
+    if( profileWarmup < 0 || profileWarmup >= graphicsSmokeTarget )
+    {
+        WriteLog( "Invalid frame profile warmup. Use fewer frames than GraphicsSmoke.\n" );
+        GameOpt.Quit = true;
+        return;
+    }
+    frameIntervals.clear();
+    if( profileWarmup )
+        frameIntervals.reserve( graphicsSmokeTarget - profileWarmup );
     graphicsSmokeFrames = 0;
 }
 #endif
@@ -446,6 +502,20 @@ void SpriteManager::EndScene()
     Flush();
     PopRenderTarget();
     DrawRenderTarget( rtMain, false );
+    #if defined(SPP_GRAPHICS_TESTS) && defined(FO_WINDOWS)
+    if( graphicsSmokeFrames >= 0 && graphicsSmokeFrames + 1 == graphicsSmokeTarget && CommandLine->IsOption( "CheckScene" ) )
+    {
+        const bool passed = CheckScenePixels();
+        WriteLog( "Scene pixel check: %s.\n", passed ? "passed" : "failed" );
+        SaveTexture( NULL, "GraphicsScene.png", false );
+        if( !passed )
+        {
+            GameOpt.Quit = true;
+            PushRenderTarget( rtMain );
+            return;
+        }
+    }
+    #endif
     PushRenderTarget( rtMain );
     # ifdef FO_WINDOWS
     const BOOL presented = SwapBuffers( deviceContext );
@@ -457,7 +527,13 @@ void SpriteManager::EndScene()
             WriteLog( "Graphics smoke failed: present=%d GL=0x%X\n", presented, error );
             GameOpt.Quit = true;
         }
-        else if( ++graphicsSmokeFrames == graphicsSmokeTarget )
+        else
+        {
+            ++graphicsSmokeFrames;
+            if( profileWarmup )
+                ProfilePresent();
+        }
+        if( graphicsSmokeFrames == graphicsSmokeTarget )
         {
             WriteLog( "Graphics smoke presented %d frames.\n", graphicsSmokeFrames );
             GameOpt.Quit = true;
@@ -3481,46 +3557,76 @@ bool SpriteManager::Flush()
     }
     EnableVertexArray( ibMain, mulpos );
 
+    // State is local to one flush. Other renderers may change it between queues.
+    Effect* previousEffect = nullptr;
+    Texture* boundTexture = nullptr;
+    bool eggBound = false;
     uint rpos = 0;
-    for( auto it = dipQueue.begin(), end = dipQueue.end(); it != end; ++it )
+    for( auto& dip : dipQueue )
     {
-        DipData& dip = *it;
-        Effect*  effect = dip.SourceEffect;
-
-        GL( glUseProgram( effect->Program ) );
-
-        if( effect->ZoomFactor != -1 )
-            GL( glUniform1f( effect->ZoomFactor, GameOpt.SpritesZoom ) );
-        if( effect->ProjectionMatrix != -1 )
-            GL( glUniformMatrix4fv( effect->ProjectionMatrix, 1, GL_FALSE, projectionMatrix ) );
+        Effect* effect = dip.SourceEffect;
+        const bool switched = effect != previousEffect;
+        #ifdef FO_WINDOWS
+        if( drawProfile.active )
+        {
+            ++drawProfile.batches;
+            drawProfile.programs += switched;
+            if( effect->ColorMap != -1 && dip.SourceTexture )
+            {
+                ++drawProfile.textures;
+                drawProfile.binds += dip.SourceTexture != boundTexture;
+            }
+            if( effect->EggMap != -1 )
+            {
+                ++drawProfile.textures;
+                drawProfile.binds += !eggBound;
+            }
+        }
+        #endif
+        if( switched )
+        {
+            GL( glUseProgram( effect->Program ) );
+            if( effect->ZoomFactor != -1 )
+                GL( glUniform1f( effect->ZoomFactor, GameOpt.SpritesZoom ) );
+            if( effect->ProjectionMatrix != -1 )
+                GL( glUniformMatrix4fv( effect->ProjectionMatrix, 1, GL_FALSE, projectionMatrix ) );
+            if( effect->ColorMap != -1 )
+                GL( glUniform1i( effect->ColorMap, 0 ) );
+            if( effect->EggMap != -1 )
+            {
+                if( !eggBound )
+                {
+                    GL( glActiveTexture( GL_TEXTURE1 ) );
+                    GL( glBindTexture( GL_TEXTURE_2D, sprEgg->Surf->TextureOwner->Id ) );
+                    GL( glActiveTexture( GL_TEXTURE0 ) );
+                    eggBound = true;
+                }
+                GL( glUniform1i( effect->EggMap, 1 ) );
+                if( effect->EggMapSize != -1 )
+                    GL( glUniform4fv( effect->EggMapSize, 1, sprEgg->Surf->TextureOwner->SizeData ) );
+            }
+            previousEffect = effect;
+        }
         if( effect->ColorMap != -1 && dip.SourceTexture )
         {
-            if( dip.SourceTexture->Samples == 0.0f )
+            Texture* texture = dip.SourceTexture;
+            const bool changed = texture != boundTexture;
+            if( changed )
             {
-                GL( glBindTexture( GL_TEXTURE_2D, dip.SourceTexture->Id ) );
+                GL( glBindTexture( texture->Samples ? GL_TEXTURE_2D_MULTISAMPLE : GL_TEXTURE_2D, texture->Id ) );
+                boundTexture = texture;
             }
-            else
+            if( switched || changed )
             {
-                GL( glBindTexture( GL_TEXTURE_2D_MULTISAMPLE, dip.SourceTexture->Id ) );
-                if( effect->ColorMapSamples != -1 )
-                    GL( glUniform1f( effect->ColorMapSamples, dip.SourceTexture->Samples ) );
+                if( texture->Samples && effect->ColorMapSamples != -1 )
+                    GL( glUniform1f( effect->ColorMapSamples, texture->Samples ) );
+                if( effect->ColorMapSize != -1 )
+                    GL( glUniform4fv( effect->ColorMapSize, 1, texture->SizeData ) );
             }
-            GL( glUniform1i( effect->ColorMap, 0 ) );
-            if( effect->ColorMapSize != -1 )
-                GL( glUniform4fv( effect->ColorMapSize, 1, dip.SourceTexture->SizeData ) );
             # ifdef FO_WINDOWS
-            if( dip.SourceTexture->PBuffer && WGLEW_ARB_render_texture )
-                WGL( wglBindTexImageARB( dip.SourceTexture->PBuffer, WGL_FRONT_LEFT_ARB ) );
+            if( texture->PBuffer && WGLEW_ARB_render_texture )
+                WGL( wglBindTexImageARB( texture->PBuffer, WGL_FRONT_LEFT_ARB ) );
             # endif
-        }
-        if( effect->EggMap != -1 )
-        {
-            GL( glActiveTexture( GL_TEXTURE1 ) );
-            GL( glBindTexture( GL_TEXTURE_2D, sprEgg->Surf->TextureOwner->Id ) );
-            GL( glActiveTexture( GL_TEXTURE0 ) );
-            GL( glUniform1i( effect->EggMap, 1 ) );
-            if( effect->EggMapSize != -1 )
-                GL( glUniform4fv( effect->EggMapSize, 1, sprEgg->Surf->TextureOwner->SizeData ) );
         }
         if( effect->SpriteBorder != -1 )
             GL( glUniform4f( effect->SpriteBorder, dip.SpriteBorder.L, dip.SpriteBorder.T, dip.SpriteBorder.R, dip.SpriteBorder.B ) );

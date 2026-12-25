@@ -1,3 +1,11 @@
+// Chained concatenation leaves temporary arguments pending until assignment.
+string globalLabel = "|" + 42 + " ";
+// ASCompiler skips global initialization. Exercise the same path on a member.
+class Label
+{
+    string text = "|" + 42 + " ";
+}
+
 bool Change(string& value)
 {
     bool original = value == "original";
@@ -7,6 +15,9 @@ bool Change(string& value)
 
 void Verify()
 {
+    Label label;
+    if (label.text != "|42 ")
+        return;
     int[] numbers = { 7, 9 };
     string[] names = { "one", "two" };
     string@[] handles = { @names[0], null };

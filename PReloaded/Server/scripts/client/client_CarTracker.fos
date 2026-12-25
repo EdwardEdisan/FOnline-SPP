@@ -172,10 +172,13 @@ class CCarTracker {
 
 
     void refresh(array<int>@ data, string@ ownerList) {
-        array<CCarTrackerCar@> carsTmp;
+        // Net_OnRunClientScript passes null for an empty array on maps without cars.
+        cars.resize(0);
+        if (data is null || ownerList is null || data.length() == 0)
+            return;
         array<string@>@ ownerNames = split(ownerList, ",");
-        cars = carsTmp;
-        for (int i = 0, j = data.length(); (i * CTC_SIZE) < j; i++) {
+        uint count = data.length() / CTC_SIZE;
+        for (uint i = 0; i < count && i < ownerNames.length(); i++) {
             cars.insertLast(copyFromIntArray(data, ownerNames, i));
             //Message("Added car with name: " + cars[i].OwnerName + ", id = " + cars[i].Id);
         }

@@ -3544,6 +3544,9 @@ bool asCCompiler::CompileInitializationWithAssignment(asCByteCode* bc, const asC
 		ReleaseTemporaryVariable(rexpr->type.stackOffset, bc);
 
 		bc->Instr(asBC_PopPtr);
+		// SPP: finish deferred argument cleanup after storing the result.
+		ProcessDeferredParams(rexpr);
+		bc->AddCode(&rexpr->bc);
 
 		return false;
 	}

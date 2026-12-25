@@ -12,13 +12,18 @@ foreach(lib IN ITEMS Utils client_utils parameters client_parameters check_look
                      online_stats MapperUtils IntellisenseCreator)
     file(COPY "${LIB_DIR}/${lib}64.dll" DESTINATION "${work}")
 endforeach()
-file(COPY "${CMAKE_CURRENT_LIST_DIR}/AngelScriptCompatibility.fos" DESTINATION "${work}")
-execute_process(COMMAND "${work}/ASCompiler.exe" --Server AngelScriptCompatibility.fos --Run Verify --GC
-    WORKING_DIRECTORY "${work}" OUTPUT_VARIABLE output ERROR_VARIABLE errors RESULT_VARIABLE result)
-if(NOT result STREQUAL "0" OR NOT output MATCHES "AS compatibility passed" OR
-   NOT output MATCHES "Execution finished" OR output MATCHES "external reference")
-    message(FATAL_ERROR "AngelScript compatibility check failed (${result})\n${output}\n${errors}")
-endif()
+function(check_script role script expected)
+    file(COPY "${CMAKE_CURRENT_LIST_DIR}/${script}.fos" DESTINATION "${work}")
+    execute_process(COMMAND "${work}/ASCompiler.exe" --${role} "${script}.fos" --Run Verify --GC
+        WORKING_DIRECTORY "${work}" OUTPUT_VARIABLE output ERROR_VARIABLE errors RESULT_VARIABLE result)
+    if(NOT result STREQUAL "0" OR NOT output MATCHES "${expected}" OR
+       NOT output MATCHES "Execution finished" OR output MATCHES "external reference")
+        message(FATAL_ERROR "${script} failed (${result})\n${output}\n${errors}")
+    endif()
+    message(STATUS "${expected}")
+endfunction()
+check_script(Server AngelScriptCompatibility "AS compatibility passed")
+check_script(Client CarTracker "CarTracker checks passed")
 foreach(role IN ITEMS Server Client Mapper)
     set(log "${OUTPUT}/${role}.log")
     execute_process(COMMAND "${work}/ASCompiler.exe" --ScriptsCfg "--${role}"

@@ -1,0 +1,24 @@
+#include "client/client_CarTracker.fos"
+
+void Verify()
+{
+    CCarTracker tracker;
+    int[] cars = { 17, 1, 2, 5, 6, 7, 8, 9, 10, 11 };
+    tracker.refresh(cars, "Example");
+    if (tracker.cars.length() != 1 || tracker.cars[0].Id != 17 ||
+        tracker.cars[0].OwnerName != "Example")
+        return;
+
+    // Moving to an empty map must clear the previous car list.
+    tracker.refresh(null, "No cars.");
+    if (tracker.cars.length() != 0)
+        return;
+    tracker.refresh(cars, null);
+    if (tracker.cars.length() != 0)
+        return;
+    int[] partial = { 17 };
+    tracker.refresh(partial, "Example");
+    if (tracker.cars.length() != 0)
+        return;
+    Log("CarTracker checks passed");
+}

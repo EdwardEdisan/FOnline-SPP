@@ -20,18 +20,31 @@
 | vorbis | 1.3.7 | Декодування звуку, vorbisfile з локальними перевірками меж |
 | theora | 1.2.0 | Декодер відео без асемблерних оптимізацій |
 | pthreads | 2.9.1 | pthreads-win32, статична збірка замість pthreadVC2 2.8.0 |
-| distorm | 3.5.2 | Потрібен для NCodeHook у серверному Debugger.cpp |
 
 FLTK і libjpeg-turbo збираються як окремі Release-проєкти для всіх конфігурацій. У розпакованому FLTK CMake прибирає дублікати rint і copysign, які вже визначає MSVC. Решта бібліотек збираються разом з основними цілями. Для поширення збірок слід перевірити ліцензійні файли кожного пакета, зокрема COPYING і COPYING.LIB у pthreads.
 
 ## Компоненти, що залишилися
 
 - [AngelScript 2.39.0](https://www.angelcode.com/angelscript/sdk/files/angelscript_2.39.0.zip), препроцесор 0.7, GLEW 2.3.1, ACM і SHA-2 компілюються з локального коду.
-- SHA-256 архіву SDK `F029BEA4E52C360C750D3A805B80F9317D177241FADBC8F93845E38355D11287`. Ядро й публічний заголовок взято з `sdk/angelscript`. Збережено власні доповнення FOClassic у `AngelScript/Addons`. Під час наступного оновлення перевір локальний шлях заголовка в `as_config.h` і дві правки з позначкою SPP у `as_compiler.cpp`. Вони забезпечують копіювання літерала для змінюваного `string&` та підтримку обох форм `array.length` і `array.length()`.
+- SHA-256 архіву SDK `F029BEA4E52C360C750D3A805B80F9317D177241FADBC8F93845E38355D11287`. Ядро й публічний заголовок взято з `sdk/angelscript`. Збережено власні доповнення FOClassic у `AngelScript/Addons`. Під час наступного оновлення перевір локальний шлях заголовка в `as_config.h` і три правки з позначкою SPP у `as_compiler.cpp`. Вони забезпечують копіювання літерала для змінюваного `string&`, підтримку обох форм `array.length` і `array.length()` та звільнення тимчасових аргументів після ініціалізації глобальної змінної або поля класу. Ці випадки перевіряє [AngelScriptCompatibility.fos](../tests/AngelScriptCompatibility.fos).
 - Динамічні розширення PReloaded у збірці SPP використовують заголовок FOClassic та AngelScript із каталогу Headers, створеного під час конфігурації рушія. Стара копія заголовка залишається для окремих проєктів Visual Studio. Для Win32 перевіряється розмір std::string у 24 байти. Сумісність не гарантується при змішуванні різних збірок EXE та DLL.
 - ClientGL і MapperGL використовують лише OpenGL, GLEW і GLU. Шейдери GLSL постачаються в `PReloaded/Client/data/base.zip`. Версія з Direct3D 9 залишилась у [архівній збірці Win32](../BUILD-x86.md).
 - Assimp 6.0.6 збирається зі скороченого архіву SPP для x64. Тест ClientMediaX64 перевіряє імпорт моделі X.
-- event2 використовується на Unix. Старі каталоги .bin збережено для автономної збірки FOClassic.
+
+## Збірка рушія
+
+Єдина точка входу — [кореневий CMakeLists.txt](../CMakeLists.txt) SPP для Windows x64. Він підключає FOClassic як рушій та PReloaded як набір ігрових розширень. [Dependencies.cmake](../cmake/Dependencies.cmake) перевіряє SHA-256 локальних архівів. Збірка без мережі підтримується.
+
+У [Source/Libs](../foclassic/Source/Libs) залишилися ACM, препроцесор AngelScript, SHA-2 і файли MiniZip для читання ZIP через актуальну zlib.
+
+Після припинення окремої збірки FOClassic вилучено старі копії Assimp, GLEW, zlib і всі десять каталогів `.bin`.
+
+| Вилучені каталоги | Що використовує SPP |
+| --- | --- |
+| `distorm.bin`, `event2.bin` | diStorm більше не використовується, event2 був потрібен лише для Unix |
+| `pthread.bin` | pthreads-win32 з локального архіву |
+| `fltk.bin`, `il.bin`, `jpeg.bin`, `png.bin` | FLTK, DevIL, libjpeg-turbo та libpng з локальних архівів |
+| `ogg.bin`, `theora.bin`, `portaudio.bin` | Ogg, Theora та PortAudio з локальних архівів |
 
 ## Перехід на x64
 

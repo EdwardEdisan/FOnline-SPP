@@ -4,8 +4,9 @@
 ## https://github.com/rotators/foclassic/
 ##
 
-# https://cmake.org/cmake/help/v3.13/
-cmake_minimum_required( VERSION 3.13.4 FATAL_ERROR )
+if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
+    message(FATAL_ERROR "Build FOClassic through SPP. Run cmake --preset windows-x64 from the repository root.")
+endif()
 
 # special directories
 set( FOCLASSIC_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}/CMake" )
@@ -96,29 +97,17 @@ set( USER_FOCLASSIC_FILE                 "${FOCLASSIC_ROOT_DIR}/CMakeFOClassic.t
 
 message( STATUS "Customization setup..." )
 
-if( "${USER_FOCLASSIC_FILE}" STREQUAL "${USER_TOP_FOCLASSIC_FILE}" )
-	# standalone build
-	if( EXISTS "${USER_FOCLASSIC_FILE}" )
+if( NOT FOCLASSIC_FOLDER_PREFIX )
+	set( FOCLASSIC_FOLDER_PREFIX "FOClassic" )
+endif()
+
+foreach( custom_file IN ITEMS "${USER_TOP_FOCLASSIC_FILE}" "${USER_FOCLASSIC_FILE}" )
+	if( EXISTS "${custom_file}" )
 		file( TO_NATIVE_PATH "${custom_file}" custom_file_native )
 		message( STATUS "  ${custom_file_native}" )
-		include( "${USER_FOCLASSIC_FILE}" OPTIONAL )
+		include( "${custom_file}" )
 	endif()
-else()
-	# add_subdirectory() build
-	set( FOCLASSIC_SUBPROJECT_BUILD TRUE )
-
-	if( NOT FOCLASSIC_FOLDER_PREFIX )
-		set( FOCLASSIC_FOLDER_PREFIX "FOClassic" )
-	endif()
-
-	foreach( custom_file IN ITEMS "${USER_TOP_FOCLASSIC_FILE}" "${USER_FOCLASSIC_FILE}" )
-		if( EXISTS "${custom_file}" )
-			file( TO_NATIVE_PATH "${custom_file}" custom_file_native )
-			message( STATUS "  ${custom_file_native}" )
-			include( "${custom_file}" )
-		endif()
-	endforeach()
-endif()
+endforeach()
 
 if( FOCLASSIC_HASH_STRING )
 	HashText( "${FOCLASSIC_HASH_STRING}" HASH_USER_STRING )
@@ -224,17 +213,13 @@ SourceOptions()
 ## collect cmake files which are not part of any target
 ##
 
-file( GLOB ROOT_CMAKE_FILES LIST_DIRECTORIES false CONFIGURE_DEPENDS "*.cmake" )
 file( GLOB_RECURSE ROOT_CMAKE_CMAKE_FILES LIST_DIRECTORIES false CONFIGURE_DEPENDS "${FOCLASSIC_CMAKE_DIR}/*" )
 add_custom_target( Configuration
 	SOURCES
-		${ROOT_CMAKE_FILES}
 		${ROOT_CMAKE_CMAKE_FILES}
 		.gitignore
-		.appveyor.yml
-		.travis.yml
 )
-source_group( TREE "${CMAKE_CURRENT_LIST_DIR}" FILES ${ROOT_CMAKE_FILES} ${ROOT_CMAKE_CMAKE_FILES} )
+source_group( TREE "${CMAKE_CURRENT_LIST_DIR}" FILES ${ROOT_CMAKE_CMAKE_FILES} )
 set_property( TARGET Configuration PROPERTY FOLDER "${FOCLASSIC_FOLDER_PREFIX}/Configuration" )
 
 ##
@@ -248,8 +233,6 @@ set_property( GLOBAL PROPERTY PREDEFINED_TARGETS_FOLDER "${FOCLASSIC_FOLDER_PREF
 ## export selected variables to parent scope
 ##
 
-if( FOCLASSIC_SUBPROJECT_BUILD )
-	set( FOCLASSIC_VERSION     "${FOCLASSIC_VERSION}"     PARENT_SCOPE )
-	set( FOCLASSIC_CMAKE_DIR   "${RELEASE_CMAKE_DIR}"     PARENT_SCOPE )
-	set( FOCLASSIC_HEADERS_DIR "${RELEASE_HEADERS_DIR}"   PARENT_SCOPE )
-endif()
+set( FOCLASSIC_VERSION     "${FOCLASSIC_VERSION}"     PARENT_SCOPE )
+set( FOCLASSIC_CMAKE_DIR   "${RELEASE_CMAKE_DIR}"     PARENT_SCOPE )
+set( FOCLASSIC_HEADERS_DIR "${RELEASE_HEADERS_DIR}"   PARENT_SCOPE )

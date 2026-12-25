@@ -61,29 +61,11 @@ add_subdirectory( Cmd )
 set( FOCLASSIC_LIBS     angelscript angelscript-preprocessor Shared )
 set( FOCLASSIC_INCLUDES ${FOCLASSIC_INCLUDE_DIR} ${CMAKE_CURRENT_LIST_DIR} )
 
-if( UNIX )
-	set( PNG_CLIENT_MAPPER png12-bin )
-elseif( WIN32 )
-    if(SPP_MODERN_DEPS)
-        set(PNG_CLIENT_MAPPER png_static)
-    else()
-        set(PNG_CLIENT_MAPPER png15-bin)
-    endif()
-endif()
-
-set( CLIENT_LIBS     ${FOCLASSIC_LIBS} acm assimp fltk il jpeg ${PNG_CLIENT_MAPPER} ogg portaudio )
-if(SPP_MODERN_DEPS)
-    list(APPEND CLIENT_LIBS vorbisfile)
-    # These files import std before Windows SDK headers declaring RPC byte.
-    set_source_files_properties(ScriptBind.cpp ScriptPragmas.cpp PROPERTIES COMPILE_DEFINITIONS "_HAS_STD_BYTE=0")
-endif()
-set( MAPPER_LIBS     ${FOCLASSIC_LIBS} assimp fltk il jpeg ${PNG_CLIENT_MAPPER} )
-set( SERVER_LIBS     ${FOCLASSIC_LIBS} ScriptBindDummy distorm fltk )
-if(SPP_MODERN_DEPS)
-    list(APPEND SERVER_LIBS png_static)
-else()
-    list(APPEND SERVER_LIBS png15-bin)
-endif()
+set( CLIENT_LIBS     ${FOCLASSIC_LIBS} acm assimp fltk il jpeg png_static ogg portaudio vorbisfile )
+# These files import std before Windows SDK headers declaring RPC byte.
+set_source_files_properties(ScriptBind.cpp ScriptPragmas.cpp PROPERTIES COMPILE_DEFINITIONS "_HAS_STD_BYTE=0")
+set( MAPPER_LIBS     ${FOCLASSIC_LIBS} assimp fltk il jpeg png_static )
+set( SERVER_LIBS     ${FOCLASSIC_LIBS} ScriptBindDummy fltk png_static )
 set( ASCOMPILER_LIBS ${FOCLASSIC_LIBS} ScriptBindDummy )
 
 find_package( OpenGL REQUIRED )
@@ -92,9 +74,6 @@ set( GL_LIBS fltkgl glew OpenGL::GL OpenGL::GLU )
 list( APPEND CLIENT_GL_LIBS  ${CLIENT_LIBS} theora ${GL_LIBS} )
 list( APPEND MAPPER_GL_LIBS  ${MAPPER_LIBS}        ${GL_LIBS} )
 
-if( UNIX )
-	list( APPEND SERVER_LIBS event2 )
-endif()
 
 ##
 ## mixed sources

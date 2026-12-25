@@ -12,18 +12,20 @@ namespace FOMonitor
         public static void Init()
         {
             ini = new IniReader("./config.ini");
-            if (!File.Exists("./config.ini"))
-                File.CreateText("./config.ini");
         }
 
         public static void DeserializeCmb(string section, string key, ComboBox box)
         {
-            box.SelectedIndex = ini.IniReadInt(section, key);
+            int index = ini.IniReadInt(section, key);
+            if (index >= 0 && index < box.Items.Count)
+                box.SelectedIndex = index;
         }
 
         public static void DeserializeNum(string section, string key, NumericUpDown num)
         {
-           num.Value = ini.IniReadInt(section, key);
+            int value = ini.IniReadInt(section, key);
+            if (value >= num.Minimum && value <= num.Maximum)
+                num.Value = value;
         }
 
         public static void DeserializeChk(string section, string key, CheckBox chk)

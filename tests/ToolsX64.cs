@@ -200,8 +200,11 @@ static class ToolsTest
         foreach (var dir in new[]{"dialogs","maps","proto/critters"})
             Directory.CreateDirectory(Path.Combine(output,dir));
         var dialog = new DialogGraph(new Document("Content/dialogs/intro_vaultexit.fodlg","DialogEditor"));
-        dialog.ById[2].Replies.Single().Text.Value = "SPP staging test";
-        dialog.File.Save(Path.Combine(output,"dialogs/intro_vaultexit.fodlg"));
+        var dialogPath = Path.Combine(output,"dialogs/intro_vaultexit.fodlg");
+        dialog.ById[4].Text.Value = "SPP staging test";
+        dialog.File.Save(dialogPath);
+        var reopened = new DialogGraph(new Document(dialogPath,"DialogEditor"));
+        Check(reopened.ById[4].Text.Value == "SPP staging test", "Reopen intro dialogue");
         var map = new Document("Content/maps/ares_enter.fomap","FO2077_map_text_massive_critter_editor");
         var edit = new NpcBatch(map,9,new Dictionary<string,string>{{"Dir","2"}});
         Check(edit.Modified>0,"Missing test NPCs");
@@ -209,7 +212,11 @@ static class ToolsTest
         var proto = new Document("Content/proto/critters/2238","CritterProtoEditor");
         var strength = proto.Rows.First(r=>r.Field=="ST_STRENGTH");
         strength.Value = strength.Value=="6" ? "5" : "6";
-        proto.Save(Path.Combine(output,"proto/critters/2238"));
+        var protoPath = Path.Combine(output,"proto/critters/2238");
+        proto.Save(protoPath);
+        var saved = new Document(protoPath,"CritterProtoEditor");
+        Check(saved.Rows.First(r=>r.Field=="Pid").Value=="266" &&
+              saved.Rows.First(r=>r.Field=="ST_STRENGTH").Value==strength.Value, "Reopen NPC 266");
     }
 
     [STAThread]

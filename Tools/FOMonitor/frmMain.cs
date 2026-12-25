@@ -99,7 +99,8 @@ namespace FOMonitor
             if ((width > 0) && (height > 0))
                 this.Size = new Size(width, height);
 
-            splitContainer1.SplitterDistance = splitterpos;
+            if (splitterpos >= splitContainer1.Panel1MinSize)
+                splitContainer1.SplitterDistance = splitterpos;
 
             chkAggressiveIpMatching.Enabled = chkAlts.Checked;
             chkAltBasedOnName.Enabled = chkAlts.Checked;

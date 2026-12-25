@@ -196,7 +196,6 @@ bool IsHexShotableThere(CritterMutual& cr, ItemMutual@ item, uint16 tx, uint16 t
 
 #ifdef __SERVER
 
-import void CommenceExplosionHexEx(Critter@ attacker, Map@ map, uint16 tx, uint16 ty, Critter@ target, uint weapPid, Item@ usedWeapon, uint ammoPid, bool isCritical, uint intentionallyId, bool isRocket, bool isExplodeRocket) from "combat";
 
 void unsafe_HexShot(Critter& player, int px, int py, int p2, string@ param3, array<int>@ param4)
 {
@@ -308,7 +307,7 @@ void CommenceHexShotingEffectAfterAnimation(Critter& cr, Map& map, Item& item, u
 
     uint[] values2 = { map.Id, tx, ty, pid, cr.Id, item.AmmoPid };
     uint animationTimeToWait = 200 + animFlySpeed * dist;
-    CreateTimeEvent(AFTER(REAL_MS(animationTimeToWait)), "e_HexShotExplode", values2, false);
+    CreateTimeEvent(AFTER(REAL_MS(animationTimeToWait)), "combat@e_HexShotExplode", values2, false);
 
     if (!ignoreApCost) {
         item.AmmoCount -= 1;
@@ -436,29 +435,6 @@ uint e_AnimateHexShot(array<uint>@ values) {     // critter id, map id, weapon i
     return 0;
 }
 
-uint e_HexShotExplode(array<uint>@ values)     // map id, tx, ty, pid, attacker id, ammo pid
-{
-    Map@ map = GetMap(values[0]);
-    Critter@ cr = GetCritter(values[4]);
-    if(!valid(map) || !valid(cr))
-        return 0;
-
-    Item@ usedWeapon = _CritGetItemHand(cr);
-    if(!valid(usedWeapon))
-        return 0;
-    int   skillVal = cr.Skill[_WeaponSkill(usedWeapon.Proto, 0)];
-
-    bool isRocket = (values[5] == PID_ROCKET_AP
-                    || values[5] == PID_EXPLOSIVE_ROCKET
-                    || values[5] == PID_40MM_GRENADE);
-    bool isExplodeRocket = (values[5] == PID_EXPLOSIVE_ROCKET) || (values[5] == PID_40MM_GRENADE && usedWeapon.GetProtoId() == PID_GRENADE_LAUNCHER);
-
-    if(usedWeapon.IsDeteriorable() && !_CritHasExtMode(cr, MODE_EXT_NO_DETERIORATION))
-        WearItem(cr, usedWeapon, (MAX_SKILL_VAL - MIN(skillVal,200)) / 6);
-
-    CommenceExplosionHexEx(cr, map, values[1], values[2], null, values[3], usedWeapon, values[5], false, 0, isRocket, isExplodeRocket);
-    return 0;
-}
 
 #endif
 

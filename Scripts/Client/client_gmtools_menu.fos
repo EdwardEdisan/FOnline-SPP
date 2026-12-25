@@ -31,12 +31,6 @@ bool GMToolsLoadMenu() { return(true); };
 
 CContextMenu GMTmenu;
 
-// client_gmtools.fos
-import int GMToolsPossess() from "client_gmtools";
-
-// client_gmtools_macro.fos
-import bool GMToolsAddMacro(string& filename, uint critter, uint item, uint hexX, uint hexY, bool fixcritter) from "client_gmtools";
-import void SendCommand(string command, uint& critter, uint& item, uint& hexX, uint& hexY) from "client_gmtools";
 string GMTmenu_file = GMT_BUTTONS_FILE;
 
 bool GMToolsLoadMenu() // Export

@@ -10,6 +10,11 @@ foreach ($folder in 'PReloaded\Server\scripts','Scripts\Server','Scripts\Client'
             if ($file.Extension -notin '.fos','.h','.header') { continue }
         } elseif ($file.Extension -in '.fos','.exe','.dll','.pdb','.fosb','.fosp','.fomapb','.bat','.sh','.bak') { continue }
         $name = $file.FullName.Substring($source.Length + 1)
+        # Gameplay folders organize source files only. Existing client submodules keep their paths.
+        if (($folder -eq 'Scripts\Server' -and $name -match '^(AI|Combat|Locations|Maps|NPC|Quests)\\') -or
+            ($folder -eq 'Scripts\Shared' -and $name -match '^Combat\\')) {
+            $name = $file.Name
+        }
         if ($files.ContainsKey($name)) { throw "Duplicate script path '$name': $($files[$name]) and $file" }
         $files.Add($name,$file)
     }

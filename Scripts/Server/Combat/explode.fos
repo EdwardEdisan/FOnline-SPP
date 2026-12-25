@@ -309,16 +309,6 @@ uint e_Explode(array<uint>@ values)
  * @param     bonusDamage       Bonus radius of the explosion
  * @param     bonusDamage       Bonus damage dealt upon the trap activation
  */
-void MakeMine(Item& mine, uint explodeOwner, uint complexity, uint hideSkill, uint bonusDamage, uint bonusRadius)   // export, traps_h.fos
-{
-    _ExplodeSetOwner(mine, explodeOwner);
-    if(hideSkill > 0)
-        mine.TrapValue = TRAPS_HIDE(hideSkill);
-    _Complexity(mine) = complexity;
-    _ExplodeSetBonusDamage(mine, bonusDamage);
-    _ExplodeSetBonusRadius(mine, bonusRadius);
-    mine.SetScript("_ExplodeInit");
-}
 
 /*@}*/
 

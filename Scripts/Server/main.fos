@@ -48,7 +48,7 @@
 #include "traps_h.fos"
 #include "ttg_h.fos"
 #include "utils_h.fos"
-//#include "weather_h.fos"
+#include "world_save_retention.fos"
 #include "world_common_h.fos"
 #include "worldmap_h.fos"
 
@@ -96,6 +96,7 @@ import void   InitTowns() from "towns";
 import void   InitTrains() from "trains";
 import void   InitBlueprints() from "blueprints";
 import void   InitPerks() from "perks";
+import void InitMachines() from "prod_machine";
 import void   InitProduction() from "production";
 import void   InitShufflingSpawns() from "shuffling_spawner";
 import bool   IsPassiveSkill(int skill) from "parameters";
@@ -126,7 +127,7 @@ import bool   UseFirstAidOnCritter(Critter& cr, Critter& targetCr, Item@ item) f
 import bool   UseDoctorOnCritter(Critter& cr, Critter& targetCr, Item@ item) from "skills";
 import array<Critter@> WorldmapGetPlayers(uint zx, uint zy) from "worldmap_players";
 
-import void FixDrugs(Critter& cr) from "utils";
+import void FixDrugs(Critter& cr) from "drugs";
 
 import bool GuardNotLegit(Critter@ cr, Item@ item, bool deleteItem) from "cheats";
 import void RemoveNotLegit(Critter@ cr) from "cheats";
@@ -143,10 +144,10 @@ import void TC_BarterReward(Critter& player, int caps) from "town";
 import string IntToIp(int d) from "utils";
 import string GetTimeString(uint fullsecond) from "time";
 
-import void SendCarInfoToPlayer(Critter& player) from "unsafe_client";
-import void SendCarInfoToPlayersOnMap(Map& map) from "unsafe_client";
+import void SendCarInfoToPlayer(Critter& player) from "client_notifications";
+import void SendCarInfoToPlayersOnMap(Map& map) from "client_notifications";
 import void _PlayerEnterParkinglot(Map& map, Critter& player) from "map_hub";
-import void ViewImageClient(Critter& player, string& imageFile, bool limitWindowSizeMaxToImageSize, bool resizeEnabled, bool moveEnabled) from "unsafe_client";
+import void ViewImageClient(Critter& player, string& imageFile, bool limitWindowSizeMaxToImageSize, bool resizeEnabled, bool moveEnabled) from "client_notifications";
 
 import void ForceColorizingGoodEvil(Critter@ chosen, Critter@ crTarget, int direction) from "name_colorizing";
 import void GreetPlayer(Critter@ player, Map@ map) from "map_greet";
@@ -157,51 +158,8 @@ import uint GetCraftingSkillNumByCraftPid(Item& item) from "skills";
 import bool isCharPointsChecksumOk(Critter& player, string& reason) from "mutationFeature";
 
 
-dictionary    ItemPids;
-dictionary    VarIds;
-dictionary    BaseTypes;
-dictionary    MapData;
 dictionary    NpcProtoNameDescription;
-array<string> ItemNames;
-array<string> VarNames;
-
-//// Get the id of the item using identifiers
-// stored in ITEMPID.H file
-bool GetItemPid(const string& in identifier, int& out pid)
-{
-    return ItemPids.get(identifier, pid);
-}
-bool GetVarId(const string& in identifier, int& out id)
-{
-    return VarIds.get(identifier, id);
-}
-// void GetVarNames(const string& filter
-bool GetBaseType(const string& in identifier, int& out id)
-{
-    return BaseTypes.get(identifier, id);
-}
-
-bool GetBaseType(const int& in id, string& out name)
-{
-	array<string@> keys;
-	uint kLen = BaseTypes.keys( keys );
-	for( uint k=0; k<kLen; k++ )
-	{
-		int tmp = 0;
-		if( BaseTypes.get( keys[k], tmp ) && tmp == id )
-		{
-			name = keys[k];
-			return( true );
-		}
-	}
-
-	return( false );
-}
-
-bool GetMapData(const string& in identifier, int& out id)
-{
-    return MapData.get(identifier, id);
-}
+import void LoadDefineLookup() from "define_lookup";
 
 // returns name/description from FODLG.MSG
 
@@ -239,10 +197,7 @@ void init()
     InitDebug();
     InitializeGame();
 
-    ReadDefines("scripts/ITEMPID.H", ItemPids, ItemNames);
-    ReadDefines("scripts/_vars.fos", VarIds, VarNames);
-    ReadDefines("scripts/_basetypes.fos", BaseTypes, null);
-    ReadDefines("scripts/mapdata_h.fos", MapData, null);
+    LoadDefineLookup();
 	ReadMsgStrings("text/engl/FODLG.MSG", NpcProtoNameDescription);
 
 	InitPerks();
@@ -426,6 +381,7 @@ bool start()
     InitAlertMaps();
     //InitWeather();
     InitReverseItem();
+    InitMachines();
     InitProduction();
     InitShufflingSpawns();
 //    ProcessCrippling();
@@ -932,50 +888,6 @@ void critter_attacked(Critter& cr, Critter& attacker)
             }
         }
     }     // Main loop
-}
-
-////////////////////////////////////////////////////////////////////////////////////////////////////
-// Called after the critter gets any damage.
-void PostDamage(Critter& cr)
-{
-    if(valid(cr.GetMap()) && cr.GetMap().IsTurnBased())
-        return;
-    if(cr.IsPlayer() || !IsHumanoid(cr) || cr.Cond == CRITTER_CONDITION_DEAD)
-        return;
-    if(cr.IsInjured())
-    {
-        if(cr.Timeout[TO_SK_DOCTOR] <= 0)
-        {
-            if(cr.Stat[ST_INTELLECT] >= Random(1, 10))
-            {
-                array<NpcPlane@> planes;
-                cr.GetPlanes(PLANE_DOCTOR_CRITTER, planes);
-                if(planes.length() > 0)
-                    planes[0].IdentifierExt = cr.Id;
-                else
-                    AddDoctorCritterPlane(cr, valid(cr.GetCurPlane()) ? cr.GetCurPlane().Priority + 5 : 0, cr, false);     // self
-            }
-        }
-    }
-    if(cr.Stat[ST_CURRENT_HP] != cr.Stat[ST_MAX_LIFE])
-    {
-        if(cr.Timeout[TO_SK_FIRST_AID] <= 0 && cr.Timeout[TO_WEAKENED] <= 0)
-        {
-            if(cr.Stat[ST_INTELLECT] >= Random(1, 10))
-            {
-                if(cr.Stat[ST_CURRENT_HP] <= cr.Stat[ST_MAX_LIFE] / 2 || (cr.Stat[ST_MAX_LIFE] - cr.Stat[ST_CURRENT_HP] > cr.Skill[SK_FIRST_AID]))
-                {
-                    array<NpcPlane@> planes;
-                    cr.GetPlanes(PLANE_HEAL_CRITTER, planes);
-                    if(planes.length() > 0)
-                        planes[0].IdentifierExt = cr.Id;
-                    else
-                        AddHealCritterPlane(cr, valid(cr.GetCurPlane()) ? cr.GetCurPlane().Priority + 5 : 0, cr, false);     // self
-                }
-            }
-        }
-    }
-
 }
 
 ////////////////////////////////////////////////////////////////////////////////////////////////////
@@ -4291,18 +4203,7 @@ void world_save(uint currentIndex, array<uint>& deleteIndexes)
     SaveCarPriceData();
     Log("Saved car price data.");
 
-    // Keep only current and four last saves
-    if(currentIndex == 1)
-    {
-        deleteIndexes.resize(5);
-        for(uint i = 0; i < 5; i++)
-            deleteIndexes[i] = 9999 - i;
-    }
-    else if(currentIndex > 4 && ((currentIndex % 24) != 0))
-    {
-        deleteIndexes.resize(1);
-        deleteIndexes[0] = currentIndex - 5;
-    }
+    SelectWorldSavesToDelete(currentIndex, deleteIndexes);
     //Log("Saving weather data...");
     //SaveWeather();
     //Log("Saved weather data.");

@@ -12,7 +12,8 @@
 #include "config_file_h.fos"
 #include "client_utils_h.fos"
 
-import bool IsGMTEnabled() from "client_main";
+import void ActivateZoomText() from "client_interface";
+import bool IsGMTEnabled() from "client_state";
 
 import bool IsAuthorized() from "client_dev_menu";
 import bool DevMenuProcessKey(uint8 key) from "client_dev_menu";
@@ -81,18 +82,6 @@ import bool IsMouseInMutateTabDrawArea() from "chosen_tabs";
 int PrevMouseX = __MouseX;
 int PrevMouseY = __MouseY;
 
-uint ZoomActivatedTime = 0;
-
-
-#define ZOOM_TEXT_ACTIVE_DELAY      (500)
-void DisableZoomText() {
-    if (GetTick() > ZoomActivatedTime + ZOOM_TEXT_ACTIVE_DELAY && !GUI_IsKeyPressed(DIK_Z)) {
-        __MapZooming = false;
-    }
-    if (GUI_IsKeyPressed(DIK_Z)) {
-
-    }
-}
 ////////////////////////////////////////////////////////////////////////////////////////////////////
 // Called on mouse/keyboard input lost (alt-tab, minimize, lost focus).
 void input_lost()
@@ -296,7 +285,7 @@ bool mouse_down(int click)
             //Message("mainWindowRectangle " + mainWindowRectangle.ToString());
             if (!mainWindowRectangle.IsInside(__MouseX, __MouseY)) {
                 __MapZooming = true;
-                ZoomActivatedTime = GetTick();
+                ActivateZoomText();
             }
         } else {
             //Message("mainWindowRectangle invalid!");

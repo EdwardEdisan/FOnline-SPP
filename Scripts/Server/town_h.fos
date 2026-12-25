@@ -14,11 +14,11 @@
 #include "_town.fos"
 #include "polygon_h.fos"
 
-#ifndef __TOWNS__
-import ITown@ GetTownByIndex(uint index) from "towns";
-import ITown@ GetTown(uint id) from "towns";
-import uint   GetTownCount() from "towns";
-import uint   GetTowns(array<ITown@>@ towns) from "towns";
+#ifndef __TOWN__
+import ITown@ GetTownByIndex(uint index) from "town";
+import ITown@ GetTown(uint id) from "town";
+import uint   GetTownCount() from "town";
+import uint   GetTowns(array<ITown@>@ towns) from "town";
 #endif
 
 #ifndef __TOWN__

@@ -6,10 +6,11 @@
 //
 
 #include "_macros.fos"
+#include "formation_h.fos"
+#include "formation.fos"
 #define __MODULE__
 #include "caravans_h.fos"
 #include "groups_h.fos"
-#include "worldmap_h.fos"
 #include "debug_h.fos"
 #include "npc_planes_h.fos"
 #include "npc_common_h.fos"
@@ -513,8 +514,6 @@ bool _DriverMapEnter(Critter& driver, Map& map)
     return false;
 }
 
-import void MovePositionPoint(Map& map, uint16& pointX, uint16& pointY, array<uint>& positionDirs, uint pathIndex, uint count, uint spacing) from "worldmap";
-import void RotatePosition(uint toDir, array<uint>& positionsDirs) from "worldmap";
 
 
 uint e_LateEnterFunc(array<uint>@ values)
@@ -865,7 +864,6 @@ bool _LeaderMapEnter(Critter& leader, Map& map)
     return false;
 }
 
-import void MoveGlobalGroup(Critter& cr, Item@ car, float& curX, float& curY, float& toX, float& toY, float& speed) from "globalmap_group";
 bool        _GlobalProcessDriver(Critter& cr, int type, Item@ car, float& x, float& y, float& toX, float& toY, float& speed, uint& encounterDescriptor, bool& waitForAnswer)
 {
     if(type == WORLDMAP_PROCESS_MOVE)       // have to duplicate it, it's both good and bad in some respects

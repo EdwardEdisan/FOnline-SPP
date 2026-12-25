@@ -102,31 +102,8 @@
 #define CHANCE_Rare                        (6)
 #define CHANCE_None                        (0)
 
-#define POSITION_NONE                      (0)
-#define POSITION_SURROUNDING               (1)     // пїЅпїЅпїЅпїЅпїЅпїЅпїЅпїЅ
-#define POSITION_HUDDLE                    (2)     //
-#define POSITION_WEDGE                     (3)
-#define POSITION_CONE                      (4)
-#define POSITION_DOUBLE_LINE               (5)
-#define POSITION_STRAIGHT_LINE             (6)
-#define POSITION_DOUBLE_WEDGE              (7)
-#define POSITION_DOUBLE_CONE               (8)
-#define POSITION_TRIPLE_LINE               (9)
 
-uint[][] PositionDirs =
-{
-    { 0 },                                                                                    // POSITION_NONE
-// Steps Path 1								Path 2
-    { 1, 4, 3, 2, 1, 0, 5,                                                2, 3, 4, 5, 0, 1 }, // POSITION_SURROUNDING
-    { 1, 5, 0, 1, 2, 3, 4,                                                1, 0, 5, 4, 3, 2 }, // POSITION_HUDDLE
-    { 1, 4,                                                                  2 },             // POSITION_WEDGE
-    { 1, 5,                                                                  1 },             // POSITION_CONE
-    { 2, 1, 2, 0, 0, 1, 2, 3, 3,                                 0, 0, 4, 5, 3, 3, 4, 5 },    // POSITION_DOUBLE_LINE
-    { 2, 1, 2,                                                                4, 5 },         // POSITION_STRAIGHT_LINE
-    { 2, 4, 4, 0, 0, 4, 4, 3, 3,                                 0, 0, 2, 2, 3, 3, 2, 2 },    // POSITION_DOUBLE_WEDGE
-    { 2, 5, 5, 0, 0, 5, 5, 3, 3,                                 0, 0, 1, 1, 3, 3, 1, 1 },    // POSITION_DOUBLE_CONE
-    { 2, 1, 2, 0, 0, 0, 0, 1, 2, 3, 3, 3, 3,               0, 0, 0, 0, 4, 5, 3, 3, 3, 3, 4, 5 } // POSITION_TRIPLE_LINE //use only for very large groups 10+
-};
+#include "formation_h.fos"
 
 #define GROUP_Player                       # (i)                       (uint(-1 - i))     // player groups in encounters
 #define GROUP_Raiders                           (0)

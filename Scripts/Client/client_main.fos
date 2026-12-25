@@ -22,6 +22,10 @@
 #include "client_access_h.fos"
 #include "client/client_broadcast_h.fos"
 
+import bool IsGMTEnabled() from "client_state";
+import void SetGMTEnabled(bool enabled) from "client_state";
+import uint16 GetRepairPid() from "client_state";
+import uint GetRepairItem() from "client_state";
 import void InitCritterOnHead(bool showNpcNames, uint namesColor, uint questRegularColor, uint questStoryColor, uint questJobColor, uint namesSearchColor, bool searchBlink) from "client_critter_onhead";
 
 // import void ActionUpdate(CritterCl& cr) from "client_anti_cheat";
@@ -53,7 +57,7 @@ import void InitFollowersMenu() from "client_followers_menu";
 
 import void GMToolsLoadConfig() from "client_gmtools";
 
-import bool GMToolsLoadMenu() from "client_gmtools_menu";
+import bool GMToolsLoadMenu() from "client_gmtools";
 import void GMToolsProcess() from "client_gmtools";
 import bool GMToolsMenu() from "client_gmtools";
 
@@ -104,7 +108,6 @@ array<int> trader_levels;               // Cached trader levels from server
 int        item_prices_buy_modifier;    // Cached item prices from server
 int        item_prices_sell_modifier;   // Cached item prices from server
 
-bool       isGMT = false;
 bool showNpcNames = true;
 uint npcNamesColor = COLOR_DGREEN;
 uint npcNamesQuestRegularColor = COLOR_GREEN;
@@ -159,8 +162,8 @@ bool start()
     InitConfig();
     InitNameColorizing();
     InitDevMenu();
-    isGMT = string2bool(GetConfigValue(CONFIG_FILE, "GMT", "Enabled"));
-    if(isGMT)
+    SetGMTEnabled(string2bool(GetConfigValue(CONFIG_FILE, "GMT", "Enabled")));
+    if(IsGMTEnabled())
     {
         GMToolsLoadConfig();
         GMToolsLoadMenu();
@@ -222,7 +225,7 @@ uint loop()
         Replay();
 
     BroadcastProcess();
-    if(isGMT)
+    if(IsGMTEnabled())
         GMToolsProcess();
 
     if( __WorldmapActive )
@@ -511,16 +514,6 @@ bool player_data_check(string& name, array<int>& data)
     return CritterGenerateCheck(data);
 }
 
-uint16 RepairPid = 0;
-uint   RepairItem = 0;
-void SetRepairPid(uint16 pid)
-{
-    RepairPid = pid;
-}
-void SetRepairItem(uint id)
-{
-    RepairItem = id;
-}
 
 
 import void SetVolumeFillIndicator(array<ItemCl@> items) from "client_container_addons";
@@ -771,9 +764,9 @@ void items_collection(int collection, array<ItemCl@>& items)
 	// regular procesing
 	//
 
-    if(collection == ITEM_COLLECTION_USE && RepairPid != 0)
+    if(collection == ITEM_COLLECTION_USE && GetRepairPid() != 0)
     {
-        if(RepairPid == PID_MOTION_SENSOR || RepairPid == PID_ACTIVE_MOTION_SENSOR || RepairPid == PID_STEALTH_BOY || RepairPid == PID_ACTIVE_STEALTH_BOY || RepairPid == PID_TESLA_ARMOR)
+        if(GetRepairPid() == PID_MOTION_SENSOR || GetRepairPid() == PID_ACTIVE_MOTION_SENSOR || GetRepairPid() == PID_STEALTH_BOY || GetRepairPid() == PID_ACTIVE_STEALTH_BOY || GetRepairPid() == PID_TESLA_ARMOR)
         {
             for(uint i = 0, j = items.length(); i < j; i++)
 			{
@@ -792,8 +785,8 @@ void items_collection(int collection, array<ItemCl@>& items)
 				if( !valid(items[i]) )
 					continue;
 
-				if(items[i].Id == RepairItem ||
-                   (items[i].GetProtoId() != RepairPid &&
+				if(items[i].Id == GetRepairItem() ||
+                   (items[i].GetProtoId() != GetRepairPid() &&
                     items[i].GetProtoId() != PID_MULTI_TOOL &&
                     items[i].GetProtoId() != PID_SUPER_TOOL_KIT))
                     @items[i] = null;
@@ -1310,10 +1303,6 @@ void _SetChosenActions(int, int, int, string@, array<int>@ data)
     SetChosenActions(actions);
 }
 
-bool IsGMTEnabled()
-{
-    return(isGMT);
-}
 
 void _OpenURL(int, int, int, string@ url, array<int>@)
 {

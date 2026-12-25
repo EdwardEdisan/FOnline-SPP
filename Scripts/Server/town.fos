@@ -56,7 +56,6 @@
 #include "_vars.fos"
 
 import int  GetWearProcent(Item& item) from "repair";
-import void unsafe_ExecGMHelpCommand(Critter& player, int p0, int p1, int p2, string@ commandString, array<int>@ param4) from "unsafe_client";
 
 array<uint> bags;   // Militia bags
 array<uint> mil_modoc_pids;
@@ -2620,3 +2619,41 @@ class CTown : ITown
 #endif
 
 /*@}*/
+
+array<ITown@> Towns;
+
+ITown@ GetTownByIndex(uint index)
+{
+    return Towns[index];
+}
+
+ITown@ GetTown(uint id)
+{
+    for(uint i = 0; i < Towns.length(); i++)
+    {
+        if(id == Towns[i].GetTownID())
+        {
+            return Towns[i];
+        }
+    }
+    return null;
+}
+
+uint GetTownCount()
+{
+    return Towns.length();
+}
+
+void AddTown(ITown& town)
+{
+    Towns.insertLast(town);
+}
+
+uint GetTowns(array<ITown@>@ towns)
+{
+    for(uint i = 0, j = Towns.length(); i < j; i++)
+    {
+        towns.insertLast(Towns[i]);
+    }
+    return Towns.length();
+}

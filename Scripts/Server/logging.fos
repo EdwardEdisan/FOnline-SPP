@@ -8,8 +8,9 @@
 #ifndef __LOGGING__
 #define __LOGGING__
 
+#include "file_write_h.fos"
+#include "date_time.fos"
 #include "_macros.fos"
-#include "utils_h.fos"
 #include "logging_h.fos"
 #include "config_file_h.fos"
 

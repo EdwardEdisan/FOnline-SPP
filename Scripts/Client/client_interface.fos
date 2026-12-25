@@ -38,11 +38,23 @@
 
 #include "item_dogtags_h.fos"
 
-import void DisableZoomText() from "client_io";
+uint ZoomActivatedTime = 0;
 
+
+#define ZOOM_TEXT_ACTIVE_DELAY      (500)
+void DisableZoomText() {
+    if (GetTick() > ZoomActivatedTime + ZOOM_TEXT_ACTIVE_DELAY && !GUI_IsKeyPressed(DIK_Z)) {
+        __MapZooming = false;
+    }
+    if (GUI_IsKeyPressed(DIK_Z)) {
+
+    }
+}
+void ActivateZoomText() { ZoomActivatedTime = GetTick(); }
+
+import string showItemBonus(ItemCl& it, int type, int value) from "client_item_text";
 import void BroadcastDraw() from "client_broadcast";
 
-import void changedParam_Hide(CritterCl& cr, uint, int oldValue) from "parameters";
 
 import void OnMapLoadInventoryTracker() from "client/client_InventoryTracker";
 
@@ -67,7 +79,7 @@ import bool IsAuthorized() from "client_dev_menu";
 // GMT MARK : remove
 import bool GMToolsAccess() from "client_gmtools";
 import void GMToolsDraw(uint layer, int mouseX, int mouseY) from "client_gmtools";
-import bool IsGMTEnabled() from "client_main";
+import bool IsGMTEnabled() from "client_state";
 #define IsGM    IsGMTEnabled() && GMToolsAccess
 
 import uint8 GetCurrentAim() from "client_keybinds";
@@ -77,8 +89,8 @@ import void TimeoutsDraw() from "client_timeouts";
 import void ColorizeCritter(CritterCl& cr) from "name_colorizing";
 import void ColorizeCritterPreview(CritterCl& cr) from "name_colorizing";
 
-import void SetRepairPid(uint16 pid) from "client_main";
-import void SetRepairItem(uint id) from "client_main";
+import void SetRepairPid(uint16 pid) from "client_state";
+import void SetRepairItem(uint id) from "client_state";
 
 import string@ CritterDescription_Get(uint description1, uint description2) from "critter_description";
 
@@ -103,7 +115,6 @@ import uint GetBodyId() from "client_container_addons";
 import void SmartCursorDraw( uint layer ) from "client/smart_cursor";
 import void CursorExtDraw( uint layer ) from "client/client_cursorExt";
 
-import string itemBonusColor(uint itemType, uint bonusType, int value) from "item_bonus";
 
 import CMiscConfig@ getMiscConfig() from "client/client_miscConfig";
 
@@ -541,7 +552,7 @@ void render_iface(uint layer)
 
 		if( !__WorldmapActive)
 		{
-			if(InterfaceShown)
+			if(IsInterfaceShown())
 				DrawIndicators();
 			RenderThrowing();
 
@@ -1779,71 +1790,7 @@ int SelectWeaponBonus(ItemCl& it, int Int_Val_WeaponBonus)
     else return 0;
 }
 
-string showItemBonus(ItemCl& it, int type, int value) {
-    string result = "";
-    if (type == 0)
-        return result;
-    if (it.GetType() == ITEM_TYPE_ARMOR) {
-        switch(type) {
-            case BONUS_ARMOR_CRIT_CHANCE:   {result="\nCrit Chance: "  + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "-" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_CRIT_POWER:    {result="\nCrit Power: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "-" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_NORMAL_DT:     {result="\nNormal DT: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_LASER_DT:      {result="\nLaser DT: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_FIRE_DT:       {result="\nFire DT: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_PLASMA_DT:     {result="\nPlasma DT: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_NORMAL_DR:     {result="\nNormal DR: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_LASER_DR:      {result="\nLaser DR: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_FIRE_DR:       {result="\nFire DR: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_PLASMA_DR:     {result="\nPlasma DR: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_EXPLODE_DT:    {result="\nExplode DT: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_EXPLODE_DR:    {result="\nExplode DR: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_MAX_AP:        {result="\nAction Points: "+ itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_RAD_RES:       {result="\nRad Resist: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_POISON_RES:    {result="\nPoison Resist: "+ itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_STRENGTH:      {result="\nStrength: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_PERCEPTION:    {result="\nPerception: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_ENDURANCE:     {result="\nEndurance: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_CHARISMA:      {result="\nCharisma: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_INTELLIGENCE:  {result="\nIntelligence: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_AGILITY:       {result="\nAgility: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_LUCK:          {result="\nLuck: "         + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_CARRY_WEIGHT:  {result="\nCarry Weight: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            case BONUS_ARMOR_HEALING_RATE:  {result="\nHealing Rate: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
-            default: break;
-        }
-    } else if (it.GetType() == ITEM_TYPE_WEAPON) {
-        switch(type) {
-            case BONUS_WEAPON_CRITICAL_ROLL:    { result = "\nCritical Power: " + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_CRITICAL_CHANCE:  { result = "\nCritical Chance: "+ itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MIN_DMG:          { result = "\nMin damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_DMG:          { result = "\nMax damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_ACCURACY:         { result = "\nAccuracy: "       + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_AP:           { result = "\nAction points: "  + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_RANGE:        { result = "\nRange: "          + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            default: break;
-        }
-    }
-    return result;
-}
 
-string showWeaponUpgradeBonus(int type, int value) {
-    string result = "";
-    if (type == 0) {
-        return result;
-    } else {
-        switch(type) {
-            case BONUS_WEAPON_CRITICAL_ROLL:    { result = "\nCritical Power: " + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_CRITICAL_CHANCE:  { result = "\nCritical Chance: "+ itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MIN_DMG:          { result = "\nMin damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_DMG:          { result = "\nMax damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_ACCURACY:         { result = "\nAccuracy: "       + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_AP:           { result = "\nAction points: "  + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            case BONUS_WEAPON_MAX_RANGE:        { result = "\nRange: "          + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
-            default: break;
-        }
-    }
-    return result;
-}
 
 string showPrefix(ItemCl@ it)
 {
@@ -2666,7 +2613,7 @@ void InitIndicators() // export
 
 void DrawIndicators()
 {
-    if(!InterfaceShown)
+    if(!IsInterfaceShown())
         return;
     //DrawRect(ItemBar,COLOR_WHITE);
     //DrawRect(AmmoCounter,COLOR_RED);
@@ -2772,52 +2719,6 @@ uint       WearIndicatorTick = 0;
 Rect@      WearIndicator;
 Rect@      WearCounter;
 Rect@      WearCounterClicked;
-
-bool       InterfaceShown = true;
-// bool InterfaceExpanded=false;
-
-bool IsInterfaceShown()
-{
-    return(InterfaceShown);
-}
-
-void ToggleInterfaceShown()
-{
-    InterfaceShown = !InterfaceShown;
-}
-
-void SetInterfaceShown(bool setting)
-{
-    InterfaceShown = setting;
-}
-
-bool WallRoofTransparency = false;
-
-bool IsWallRoofTransparency()
-{
-	return( WallRoofTransparency );
-}
-
-bool ToggleWallRoofTransparency() // hotkey
-{
-	WallRoofTransparency = !WallRoofTransparency;
-	RestoreWallRoofTransparency( true );
-
-	return( WallRoofTransparency );
-}
-
-void RestoreWallRoofTransparency( bool force = false ) // on entering map
-{
-	uint8 alpha = (WallRoofTransparency ? __ConfigWallRoofAlpha : uint8(-1));
-
-	if( force || alpha < uint8(-1) )
-	{
-		//
-		// __WallAlpha should be way "cheaper" than previous hack -- SetAlphaItemType()
-		//
-		__RoofAlpha = __WallAlpha = alpha;
-	}
-}
 
 // yes, totally ripped from the engine
 void DrawIndicator(Rect@ rect, array<int>& points, uint color, int procent, uint& tick, bool is_vertical, bool from_top_or_left, uint changeTick = 35)
@@ -3140,3 +3041,8 @@ void iface_show_item_detail(ItemCl& item, int left, int right, int top, int bott
 void item_drop(ItemCl& item)
 {}
 #endif // __CLIENT_INTERFACE__ //
+
+void changedParam_Hide(CritterCl& cr, uint, int oldValue)   // client
+{
+    critter_description(cr, CRITTER_LOOK_NAME);
+}

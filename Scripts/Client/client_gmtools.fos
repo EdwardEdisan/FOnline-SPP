@@ -21,6 +21,8 @@
 #include "gmtools_h.fos"
 #include "client_utils_h.fos"
 
+#include "client_gmtools_menu.fos"
+
 #ifndef GMTOOLS_CONFIG_ENABLED
 void GMToolsProcess()                                { return; };
 void GMToolsDraw(uint layer, int mouseX, int mouseY) { return; };
@@ -52,13 +54,9 @@ void GMToolsUnPossess()                              {};
 # define SAYBOOL       # (info, what)Message("GMT: " + info + ": " + (what ? "on" : "off"))
 # define SAYFLAG       # (info, where, what)Message("GMT: " + info + ": " + (FLAG(GMTconfig.where, what) ? "on" : "off"))
 
-import bool IsGMTEnabled() from "client_main";
+import bool IsGMTEnabled() from "client_state";
 
-import int  GUI_GetActiveScreen() from "client_gui";
-import bool GUI_IsKeyPressed(uint8 key) from "client_gui";
 
-import bool GMToolsLoadMenu() from "client_gmtools_menu";
-import bool GMToolsLoadMenu(string filename) from "client_gmtools_menu";
 
 import bool Critter_IsOverweight(CritterCl& cr) from "parameters";
 

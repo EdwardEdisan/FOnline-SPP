@@ -44,6 +44,19 @@ foreach ($bind in $bindings) {
         throw "Unregistered $($bind.Role) binding at scripts.cfg:$($bind.Line)"
     }
 }
+# Scan source independently so a missing CSV entry cannot hide a reciprocal import.
+$imports = @{}
+foreach ($key in $scripts.Keys) {
+    if (!$key.EndsWith('.fos')) { continue }
+    $source = $key.Substring(0,$key.Length-4).Replace('\','/')
+    foreach ($match in [regex]::Matches([IO.File]::ReadAllText($scripts[$key].FullName), '(?m)^[ \t]*import\b[^\r\n]*?\bfrom\s*"([^"]+)"')) {
+        $target = $match.Groups[1].Value
+        if ($imports["$target>$source"] -and $source -ne $target) {
+            throw "Reciprocal AngelScript imports: $source <-> $target"
+        }
+        $imports["$source>$target"] = $true
+    }
+}
 $content = @{}
 foreach ($group in ($index | Where-Object kind -in 'include','import' | Group-Object source)) {
     $key = $group.Name.Substring('scripts/'.Length).Replace('/','\')
@@ -62,12 +75,20 @@ foreach ($group in ($index | Where-Object kind -in '_script','ScriptModule' | Gr
         $content[$ref.target] = $true
     }
 }
+# Organized source directories must not become part of the module name.
+foreach ($entry in Import-Csv "$root/docs/script-inventory.csv") {
+    $leaf = [IO.Path]::GetFileName($entry.source)
+    $expected = [IO.Path]::GetFullPath("$root/Scripts/$($entry.source)")
+    if (!$scripts[$leaf] -or $scripts[$leaf].FullName -cne $expected) {
+        throw "Expected $leaf to resolve to $expected"
+    }
+}
 $report = foreach ($name in ($modules.Keys | Sort-Object)) {
     $roles = @('Server','Client','Mapper' | Where-Object { $modules[$name][$_] })
     $owner = if ($roles.Count -gt 1) { 'Shared' } else { $roles[0] }
     $key = "$name.fos".Replace('/','\')
-    $expectedPath = Join-Path $root "Scripts\$owner\$key"
-    if ($scripts[$key].FullName -ne $expectedPath) { throw "Expected $name in Scripts/$owner" }
+    $expectedPath = Join-Path $root "Scripts\$owner\"
+    if (!$scripts[$key].FullName.StartsWith($expectedPath, [StringComparison]::OrdinalIgnoreCase)) { throw "Expected $name in Scripts/$owner" }
     [pscustomobject]@{Module=$name; Roles=$roles -join '+'; IndexedContent=$content.ContainsKey($name)}
 }
 if ($ListModules) { $report } else {

@@ -45,8 +45,18 @@
 #define _GetLevel                 # (_it) ((_it.Val4 & 0xFF00) >> 8)
 #define _GetEntire                # (_it) ((_it.Val4 & 0xFF))
 
+void MakeMine(Item& mine, uint explodeOwner, uint complexity, uint hideSkill, uint bonusDamage, uint bonusRadius)   // export, traps_h.fos
+{
+    _ExplodeSetOwner(mine, explodeOwner);
+    if(hideSkill > 0)
+        mine.TrapValue = TRAPS_HIDE(hideSkill);
+    _Complexity(mine) = complexity;
+    _ExplodeSetBonusDamage(mine, bonusDamage);
+    _ExplodeSetBonusRadius(mine, bonusRadius);
+    mine.SetScript("explode@_ExplodeInit");
+}
+
 #ifndef __TRAPS_MODULE__
-import void MakeMine(Item& mine, uint explodeOwner, uint complexity, uint hideSkill, uint bonusDamage, uint bonusRadius) from "explode";
 import void MakeSpearTrap(Item& trap, uint complexity, uint hideSkill, uint spearcount) from "traps";
 import void MakeGenericShotTrap(Item& trap, uint complexity, uint hideSkill, uint16 pid, uint dmgmin, uint dmgmax) from "traps";
 import void MakeBearTrap(Item& trap, uint complexity, uint hideSkill, uint bonusDamage) from "traps";

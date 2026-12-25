@@ -29,7 +29,6 @@ import uint range_string2int(string& text, int& from, int& to) from "client_util
 import uint range_string2uint(string& text, uint& from, uint& to) from "client_utils";
 import void vis_string2bool(string& text, bool& head, bool& msgbox) from "client_utils";
 
-import void FloatingMiscText(int value, int reason) from "client_utils";
 
 #include "strtoint_h.fos"
 

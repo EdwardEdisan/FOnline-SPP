@@ -11,6 +11,8 @@
 // various utility functions
 
 #include "_macros.fos"
+#include "date_time_h.fos"
+#include "file_write_h.fos"
 
 #define MAP_TYPE_UNKNOWN                 (0)
 #define MAP_TYPE_SPECIAL_ENCOUNTER       (1)
@@ -66,7 +68,6 @@
 
 // output info about critter, for log or SayMsg
 
-#define _FileWriteString                 # (__file, __text) do { file f; f.open(__file, "a"); f.writeString(__text); f.close(); } while(false);
 
 #ifndef __UTILS_MODULE__
 
@@ -287,18 +288,6 @@ shared class Rect : IRect
     }
 };
 
-shared interface IDateTime
-{
-    uint16  get_Year();
-    uint16  get_Month();
-    uint16  get_DayOfWeek();
-    uint16  get_Day();
-    uint16  get_Hour();
-    uint16  get_Minute();
-    uint16  get_Second();
-    uint16  get_Milliseconds();
-    string@ ToString();
-};
 
 #pragma bindfunc "void string::ParseFloat(float,uint8) -> Utils.dll String_ParseFloat"
 

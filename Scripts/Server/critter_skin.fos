@@ -19,7 +19,7 @@
 
 #include "critter_skin_h.fos"
 
-import bool GetBaseType(const int& in id, string& out name) from "main";
+import bool GetBaseType(const int& in id, string& out name) from "define_lookup";
 
 // i'm THAT lazy
 #define _SkinErr#(skin,text) { Log( "SKIN<"+skin.Name+":"+skin.Base+"> "+text ); error = true; }

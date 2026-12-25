@@ -742,3 +742,32 @@ void _add_unsafe(int value, int p1, int p2, string@ name, array<int>@ unused)
 }
 #endif // !CUSTOM_TIMEOUTS
 #endif // __CLIENT_TIMEOUTS__
+
+import void RefreshTooltips(bool forced) from "client/client_GuiTooltip";
+
+void SetClientBuffsTimeoutByName(string& name, uint value) {
+    uint index;
+    if (name == "Salmon") {
+        index = CLIENT_BUFFS_SALMON;
+    } else if (name == "Tuna") {
+        index = CLIENT_BUFFS_TUNA;
+    } else if (name == "Catfish") {
+        index = CLIENT_BUFFS_CATFISH;
+    } else if (name == "Booze") {
+        index = CLIENT_BUFFS_BOOZE;
+    } else if (name == "G. G. Beer") {
+        index = CLIENT_BUFFS_G_G_BEER;
+    } else if (name == "Roe. Rum") {
+        index = CLIENT_BUFFS_ROE_RUM;
+    } else if (name == "Rot Gut") {
+        index = CLIENT_BUFFS_ROT_GUT;
+    } else if (name == "Water") {
+        index = CLIENT_BUFFS_WATER;
+    } else {
+        Log("Not recognized timeout: <" + name + ", " + value + ">. Please report to developers.");
+        Message("Not recognized timeout: <" + name + ", " + value + ">. Please report to developers.");
+        return;
+    }
+    if(SetClientBuffsTimeout(index, value))
+        RefreshTooltips(true);
+}

@@ -1,0 +1,100 @@
+#include "_macros.fos"
+#include "car_h.fos"
+
+#define TRACK_OWN_CARS_ONLY         (false)
+
+//  Export to main
+void SendCarInfoToPlayer(Critter& player) {
+    if (!valid(player)) {
+        //Log("###### WARNING: ####### player not found when sending car info.");
+        return;
+    }
+    //player.Say(SAY_NETMSG, "sendCarInfoToPlayer called!");
+    //Log("sendCarInfoToPlayer called!");
+    Map@ map = player.GetMap();
+    if (!valid(map))
+        return;
+
+    array<int> cars;
+    string ownerList = "";
+    bool foundValidCars = false;
+    array<Item@> carsOnMap;
+    uint carsCount = map.GetItemsByType(ITEM_TYPE_CAR, carsOnMap);
+
+    if (carsCount > 0) {
+        for(int i = 0, j = carsCount; i < j; i++) {
+            Item@ car = carsOnMap[i];
+            if (valid(car)) {
+                string ownerName = "N/A";
+                if (car.Val6 > 0) {
+                    Critter@ owner = GetCritter(car.Val6);
+                    if (valid(owner)) {
+                        ownerName = owner.Name;
+                    } else {
+                        if (valid(car)) {
+                            //Log("valid(car)");
+                            //Log("car = " + car);
+                            //Log("car.Val6 = " + car.Val6);
+                            ownerName = GetPlayerName(car.Val6);
+                            //Log("ownerName = ?");
+                        } else {
+                            //Log("invalid(car)");
+                            ownerName = "Unknown";
+                        }
+                    }
+                }
+                if (!TRACK_OWN_CARS_ONLY || player.Id == uint(car.Val6)) {
+                    //Log("Adding car to array: " + car.Id);
+                    foundValidCars = true;
+                    InsertCarsIntoDataArray(cars, car);
+                    if (ownerList.length() > 0) {
+                        ownerList += ",";
+                    }
+                    ownerList += ownerName;
+                }
+            }
+        }
+    } else {
+        //player.Say(SAY_NETMSG, "No parking spots found.");
+        //Log("No parking spots found.");
+    }
+    //  if we send empty string over to client, the server will nullify the pointer to it and client will log null ptr exception
+    //  and not clear car names when map has no cars, this is why "No cars." is sent if empty
+    player.RunClientScript("client_main@_ShowCarOwnerIndicator", 0, 0, 0, string(foundValidCars ? ownerList : "No cars."), cars);
+}
+
+void SendCarInfoToPlayersOnMap(Map& map) {
+    //  send car info
+    array<Critter@> critters;
+    uint num = map.GetCritters(0, FIND_ALL | FIND_ONLY_PLAYERS, critters);
+    for (uint i = 0, j = critters.length(); i < j; i++) {
+        if (critters[i].IsPlayer()) {
+            SendCarInfoToPlayer(critters[i]);
+            //critters[i].Say(SAY_NETMSG, "SENT CAR INFO TO PLAYER");
+        }
+    }
+    //Log("Players on map = " + critters.length());
+}
+
+
+void InsertCarsIntoDataArray(array<int>@ data, Item@ car) {
+    data.insertLast(int(car.Id));
+    data.insertLast(int(car.LockerId));
+    data.insertLast(int(car.Val6));
+    data.insertLast(int(car.HexX));
+    data.insertLast(int(car.HexY));
+    data.insertLast(int(car.Charge));
+    data.insertLast(int(_CarGetFuelTank(car)));
+    data.insertLast(int(car.Deterioration));
+    data.insertLast(int(_CarGetMaxDeterioration(car)));
+    data.insertLast(int(car.Proto.ProtoId));
+}
+
+void ViewImageClient(Critter& player, string& imageFile, bool limitWindowSizeMaxToImageSize, bool resizeEnabled, bool moveEnabled) {
+    //Log("ViewImageClient - " + imageFile);
+    player.RunClientScript("client_main@_ViewImage", limitWindowSizeMaxToImageSize ? 1 : 0, resizeEnabled ? 1 : 0, moveEnabled ? 1 : 0, imageFile, null);
+}
+
+void MessageGotTragicCard(Critter& player, uint16 cardProto) {
+    player.RunClientScript("client_main@_OpenTragicDeck", int(cardProto), 0, 0, null, null);
+}

@@ -17,7 +17,14 @@
 #include "economy_h.fos"
 #include "economy_bank.fos"
 
-import int WorldmapGetTotalValue() from "worldmap";
+#include "world_value_h.fos"
+
+IWorldValue@ worldValue;
+
+void RegisterWorldValue(IWorldValue& source)
+{
+    @worldValue = source;
+}
 
 file       f;
 array<int> itempids;
@@ -1132,7 +1139,7 @@ uint e_LogEconomy(array<uint>@ values)
                           "," + totalFollowersNum + "," + totalFollowersValue);
         }
     }
-    f.writeString("\n$" + BanksGetTotalMoney() + "," + WorldmapGetTotalValue());
+    f.writeString("\n$" + BanksGetTotalMoney() + "," + (worldValue is null ? 0 : worldValue.GetTotalValue()));
     f.writeString("\n");
     f.close();
     _TIMEEND;

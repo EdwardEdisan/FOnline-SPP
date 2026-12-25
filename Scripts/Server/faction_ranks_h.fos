@@ -1,0 +1,9 @@
+#ifndef __FACTION_RANKS_H__
+#define __FACTION_RANKS_H__
+#define RANK_UNKNOWN                  (0) // in case of non-members, we may don't know the rank, or just don't care about it
+#define RANK_ROOKIE                   (1)
+#define RANK_ACCEPTED                 (2)
+#define RANK_TRUSTED                  (3)
+#define RANK_IMPORTANT                (4)
+#define RANK_LEADER                   (5)                   // in case of player-driven factions only
+#endif

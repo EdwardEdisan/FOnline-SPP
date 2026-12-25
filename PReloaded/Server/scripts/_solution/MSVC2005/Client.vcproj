@@ -328,7 +328,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\..\..\..\Scripts\Shared\throwing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\Combat\throwing.fos"
                                 >
                         </File>
                         <File
@@ -486,7 +486,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\..\..\..\Scripts\Shared\combat_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\Combat\combat_h.fos"
                                 >
                         </File>
                         <File

@@ -33,7 +33,7 @@
 
 #pragma bindfunc "int string::replaceText(string@+,string@+) -> Utils.dll String_ReplaceText"
 
-import bool GodOfTheRealm(uint id) from "cheats";
+#include "access_policy.fos"
 import int  GetFactionNameMsg(uint faction) from "factions";
 import void PlayMusic(Critter& cr, string& musicName, uint pos, uint repeat) from "media";
 

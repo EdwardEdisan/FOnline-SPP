@@ -13,9 +13,8 @@
 
 #ifdef __CLIENT
 
-#include "client_interface_h.fos"
+import bool IsInterfaceShown() from "client_state";
 
-import int GUI_GetActiveMainScreen() from "client_gui";
 
 class CGMTChat
 {

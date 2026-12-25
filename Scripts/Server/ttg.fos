@@ -15,8 +15,8 @@
 #include "_macros.fos"
 #include "utils_h.fos"
 
-import void ViewImageClient(Critter& player, string& imageFile, bool limitWindowSizeMaxToImageSize, bool resizeEnabled, bool moveEnabled) from "unsafe_client";
-import void MessageGotTragicCard(Critter& player, uint16 cardProto) from "unsafe_client";
+import void ViewImageClient(Critter& player, string& imageFile, bool limitWindowSizeMaxToImageSize, bool resizeEnabled, bool moveEnabled) from "client_notifications";
+import void MessageGotTragicCard(Critter& player, uint16 cardProto) from "client_notifications";
 import void GainSkillXp(Critter& cr, uint skillNum, int xp) from "skills";
 
 

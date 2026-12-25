@@ -9,7 +9,7 @@
 | `PReloaded/Mapper` | Mapper | Власні дані й відносні посилання на два сусідні каталоги |
 | `Scripts/Mapper` | Mapper | Власні модулі й допоміжні файли Mapper. Під час розгортання потрапляють до Server/scripts |
 | `Scripts/Client` | Client | Клієнтські модулі та включення. Вкладені імена client/ збережено для імпортів |
-| `Scripts/Server` | Server | Серверні правила, NPC, квести й локації |
+| `Scripts/Server` | Server | Серверні правила та групи [AI, Combat, Locations, Maps, NPC, Quests](SCRIPT-MODULES.md) |
 | `Scripts/Shared` | Кілька ролей | Спільні модулі й заголовки. Реєстрації див. у [scripts.cfg](../Scripts/scripts.cfg) |
 | `PReloaded/Server/scripts` | Пакування | Компілятор, бібліотеки, файли проєктів і допоміжні команди |
 | `PReloaded/Server/extensions` | Компоненти за ціллю DLL | Загальні заголовки та файли, зібрані для кількох цілей, залишити в одному місці |

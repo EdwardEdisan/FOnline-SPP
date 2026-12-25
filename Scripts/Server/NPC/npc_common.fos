@@ -19,7 +19,6 @@
 #include "npc_planes_h.fos"
 #include "reputations_h.fos"
 
-import bool IsTCTown(Map@ map) from "town";
 import void DropPoison(Critter& cr) from "poison";
 import void DropRadiation(Critter& cr) from "radiation";
 

@@ -15,8 +15,7 @@
 # include "_client_defines.fos"
 # include "client_utils_h.fos"
 
-import void   SetChosenTabLevelUp(bool enable)  from "chosen_tabs";
-import string critter_description(CritterCl& cr, int lookType) from "client_interface";
+import void   SetChosenTabLevelUp(bool enable)  from "client_state";
 import int    GUI_GetActiveScreen() from "client_gui";
 #endif
 
@@ -336,15 +335,6 @@ void changedParam_Reputation(CritterCl& cr, uint reputationParamId, int oldValue
     }
 }
 
-void changedParam_Experience(CritterCl& cr, uint, int oldValue)   // client
-{
-    int curValue = cr.ParamBase[ST_EXPERIENCE];
-    if(curValue > oldValue) {
-        Message(ReplaceText(GetMsgStr(TEXTMSG_GAME, STR_GAIN_EXPERIENCE), "VALUE", curValue - oldValue), MSGBOX_GAME);
-    }
-    FloatingMiscText(curValue - oldValue, MISC_TEXT_REASON_XP);
-
-}
 
 void changedParam_UnspentPerks(CritterCl& cr, uint, int oldValue)   // client
 {
@@ -357,10 +347,6 @@ void changedParam_UnspentTag(CritterCl& cr, uint, int oldValue)   // client
 
 }
 
-void changedParam_Hide(CritterCl& cr, uint, int oldValue)   // client
-{
-    critter_description(cr, CRITTER_LOOK_NAME);
-}
 #endif
 
 #ifndef __CLIENT

@@ -23,17 +23,17 @@
 #include "../lexems_h.fos"
 #include "client_buffs_h.fos"
 
-import string showItemBonus(ItemCl& it, int type, int value) from "client_interface";
-import string showWeaponUpgradeBonus(int type, int value) from "client_interface";
+import string showItemBonus(ItemCl& it, int type, int value) from "client_item_text";
+import string showWeaponUpgradeBonus(int type, int value) from "client_item_text";
 import uint getUpgradeType(uint upgradeWeaponPartPid) from "item_bonus";
 
 import bool IsDetectHiddenWeapon(ItemMutual& item) from "hexThrow";
 
 /*
-import uint GetRadiationStage(int level) from "client/client_buffs";
-import int GetStatLossForRadiationLevel(int stat, int level) from "client/client_buffs";
-import uint GetRadiationLevelColor(int level) from "client/client_buffs";
-import uint PercentColor(uint percent, bool clamp = true) from "client/client_buffs";
+import uint GetRadiationStage(int level) from "client_radiation";
+import int GetStatLossForRadiationLevel(int stat, int level) from "client_radiation";
+import uint GetRadiationLevelColor(int level) from "client_radiation";
+import uint PercentColor(uint percent, bool clamp = true) from "client_radiation";
 */
 
 #define STR_POISON_PROCESS      (12811)

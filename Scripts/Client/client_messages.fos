@@ -5,6 +5,7 @@
 // client_messages.fos
 //
 
+#include "MsgStr.h"
 #include "_defines.fos"
 #include "_macros.fos"
 #include "_globalvars.fos"
@@ -19,7 +20,7 @@
 #include "client/client_broadcast_h.fos"
 
 
-import bool IsGMTEnabled() from "client_main";
+import bool IsGMTEnabled() from "client_state";
 
 import uint GetPossessedCritterId() from "client_dev_menu";
 import bool IsPossessMode() from "client_dev_menu";
@@ -1550,3 +1551,48 @@ void mapMessage(int type, int hx, int hy, string@ text, array<int>@ data)
     MapMessage(formattedText, hexX, hexY, __TextDelay + formattedText.length() * delay, color, fade, Random(fromX, toX), Random(fromY, toY));
 }
 
+void FloatingMiscText(int value, int reason) {
+    string text;
+    uint color = 0;
+    if(value >= 0)
+        text = "+ " + value + " " + reason;
+    else
+        text = "- " + value + " " + reason;
+    switch (reason) {
+        case MISC_TEXT_REASON_XP:
+            color = COLOR_MISC_TEXT_EXPERIENCE;
+            break;
+    }
+
+    CritterCl@ chosen = GetChosen();
+    if(!valid(chosen))
+        return;
+
+    uint16 destX = chosen.HexX;
+    uint16 destY = chosen.HexY;
+    MoveHexByDir(destX, destY, 0, 3);
+    MoveHexByDir(destX, destY, 5, 3);
+
+    int delay = 0;
+    bool fade = true;
+    array<int> data = {0, 0, 0, 0, 0, 0, 0, 0};
+    data[0] = delay;
+    data[1] = color;
+    data[2] = fade ? 1 : 0;
+    data[3] = 25;
+    data[4] = 50;
+    data[5] = -50;
+    data[6] = -70;
+
+    mapMessage(FLOAT_ENFORCED, destX, destY, text, data);
+}
+
+void changedParam_Experience(CritterCl& cr, uint, int oldValue)   // client
+{
+    int curValue = cr.ParamBase[ST_EXPERIENCE];
+    if(curValue > oldValue) {
+        Message(ReplaceText(GetMsgStr(TEXTMSG_GAME, STR_GAIN_EXPERIENCE), "VALUE", curValue - oldValue), MSGBOX_GAME);
+    }
+    FloatingMiscText(curValue - oldValue, MISC_TEXT_REASON_XP);
+
+}

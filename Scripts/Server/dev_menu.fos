@@ -13,9 +13,9 @@
 #include "utils_h.fos"
 
 // imports
-import bool GetItemPid(const string& in, int& out) from "main";
-import bool GetVarId(const string& in, int& out) from "main";
-import bool GetBaseType(const string& in, int& out) from "main";
+import bool GetItemPid(const string& in, int& out) from "define_lookup";
+import bool GetVarId(const string& in, int& out) from "define_lookup";
+import bool GetBaseType(const string& in, int& out) from "define_lookup";
 import void ExplodeEx(Map& map, uint16 hexX, uint16 hexY, uint16 effectPid, uint effectRadius, uint damage, uint damageType, uint damageRadius, uint ownerId, uint16 explodePid) from "explode";
 import uint GetRandomDeathAnimation() from "cheats";
 import void SetWear(Item& item, int wearProcent) from "repair";

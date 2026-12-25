@@ -33,7 +33,51 @@
 import void AffectPoison(Critter& cr, int value) from "poison";
 import void AffectRadiation(Critter& cr, int value) from "radiation";
 import void PlaySound(Critter& cr, string& soundName) from "media";
-import void PostDamage(Critter& cr) from "main";
+import bool AddDoctorCritterPlane(Critter& npc, uint priority, Critter@ target, bool run) from "npc_planes";
+import bool AddHealCritterPlane(Critter& npc, uint priority, Critter@ target, bool run) from "npc_planes";
+#include "projectile_impacts.fos"
+
+void PostDamage(Critter& cr)
+{
+    if(valid(cr.GetMap()) && cr.GetMap().IsTurnBased())
+        return;
+    if(cr.IsPlayer() || !IsHumanoid(cr) || cr.Cond == CRITTER_CONDITION_DEAD)
+        return;
+    if(cr.IsInjured())
+    {
+        if(cr.Timeout[TO_SK_DOCTOR] <= 0)
+        {
+            if(cr.Stat[ST_INTELLECT] >= Random(1, 10))
+            {
+                array<NpcPlane@> planes;
+                cr.GetPlanes(PLANE_DOCTOR_CRITTER, planes);
+                if(planes.length() > 0)
+                    planes[0].IdentifierExt = cr.Id;
+                else
+                    AddDoctorCritterPlane(cr, valid(cr.GetCurPlane()) ? cr.GetCurPlane().Priority + 5 : 0, cr, false);     // self
+            }
+        }
+    }
+    if(cr.Stat[ST_CURRENT_HP] != cr.Stat[ST_MAX_LIFE])
+    {
+        if(cr.Timeout[TO_SK_FIRST_AID] <= 0 && cr.Timeout[TO_WEAKENED] <= 0)
+        {
+            if(cr.Stat[ST_INTELLECT] >= Random(1, 10))
+            {
+                if(cr.Stat[ST_CURRENT_HP] <= cr.Stat[ST_MAX_LIFE] / 2 || (cr.Stat[ST_MAX_LIFE] - cr.Stat[ST_CURRENT_HP] > cr.Skill[SK_FIRST_AID]))
+                {
+                    array<NpcPlane@> planes;
+                    cr.GetPlanes(PLANE_HEAL_CRITTER, planes);
+                    if(planes.length() > 0)
+                        planes[0].IdentifierExt = cr.Id;
+                    else
+                        AddHealCritterPlane(cr, valid(cr.GetCurPlane()) ? cr.GetCurPlane().Priority + 5 : 0, cr, false);     // self
+                }
+            }
+        }
+    }
+
+}
 import void QuakeScreen(Map& map) from "effects";
 import void WearItem(Critter& cr, Item& item, int wearCount) from "repair";
 import void WearHandsOnDeath(Critter& cr) from "repair";

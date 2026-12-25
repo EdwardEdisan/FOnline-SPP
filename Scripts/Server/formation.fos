@@ -1,0 +1,36 @@
+void RotatePosition(uint toDir, array<uint>& positionsDirs)
+{
+    for(uint i = 1, j = positionsDirs.length(); i < j; i++)     // Skip Steps
+    {
+        positionsDirs[i] += toDir;
+        if(positionsDirs[i] > 5)
+            positionsDirs[i] -= 6;
+    }
+}
+
+void MovePositionPoint(Map& map, uint16& pointX, uint16& pointY, array<uint>& positionDirs, uint pathIndex, uint count, uint spacing)
+{
+    uint steps = positionDirs[0];
+    uint pathLen = (positionDirs.length() - 1) / 2;
+    count *= steps;
+    count %= pathLen;
+    // uint16 hx=pointX,hy=pointY;
+
+    if(steps > 1)
+    {
+        for(uint i = 0; i < spacing; i++)
+        {
+            for(uint j = 0; j < steps; j++)
+            {
+                uint dir = positionDirs[1 + pathLen * pathIndex + count + j];
+                map.MoveHexByDir(pointX, pointY, dir, 1);
+            }
+        }
+    }
+    else
+    {
+        uint dir = positionDirs[1 + pathLen * pathIndex + count];
+        map.MoveHexByDir(pointX, pointY, dir, spacing);
+    }
+    // map.GetHexCoord(hx,hy,pointX,pointY,0.0f,0); // Check for barrier
+}

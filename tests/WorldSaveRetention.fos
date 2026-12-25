@@ -1,0 +1,26 @@
+#include "world_save_retention.fos"
+
+void Verify()
+{
+    for (uint index = 1; index <= 9999; index++)
+    {
+        uint[] pending = { 10001, 10002 };
+        SelectWorldSavesToDelete(index, pending);
+        if (index == 1)
+        {
+            if (pending.length() != 5)
+                return;
+            for (uint i = 0; i < 5; i++)
+                if (pending[i] != 9999 - i)
+                    return;
+        }
+        else if (index < 5 || index % 24 == 0)
+        {
+            if (pending.length() != 2 || pending[0] != 10001 || pending[1] != 10002)
+                return;
+        }
+        else if (pending.length() != 1 || pending[0] + 5 != index)
+            return;
+    }
+    Log("World save retention passed");
+}

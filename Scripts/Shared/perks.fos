@@ -153,7 +153,6 @@ class PerkData
 
 
 #ifndef __CLIENT
-import int NextLevelNeedExp(Critter& cr)  from "parameters";
 
 bool d_PerkCheck(Critter& player, Critter@ npc, int perk)
 {

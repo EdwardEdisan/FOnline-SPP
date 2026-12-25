@@ -1,0 +1,63 @@
+#include "_entires.fos"
+
+import bool TeleportCar(Item@ car, uint mapId) from "car";
+
+bool carTransferChecked = false;
+
+bool HasBuggy(Map& map, uint id)
+{
+    array<Item@> cars;
+    map.GetItems(PID_BUGGY, cars);
+    for(uint i = 0; i < cars.length(); i++)
+        if(cars[i].Id == id)
+            return true;
+    return false;
+}
+
+void CheckCarTransfer()
+{
+    if(carTransferChecked)
+        return;
+    carTransferChecked = true;
+
+    Map@ source;
+    Map@ target;
+    Map@ noParking;
+    Item@ buggy;
+    // Find suitable maps in the fresh test world without assuming fixed IDs.
+    for(uint id = 1; id < 3000; id++)
+    {
+        Map@ map = GetMap(id);
+        if(!valid(map))
+            continue;
+        if(map.CountEntire(ENTIRE_CAR) == 0)
+            @noParking = map;
+        else if(!valid(target))
+        {
+            uint16 x = 0, y = 0;
+            if(!map.GetEntireCoords(ENTIRE_CAR, 0, x, y) || !map.CheckPlaceForItem(x, y, PID_BUGGY))
+                continue;
+            if(!valid(buggy))
+            {
+                @buggy = map.AddItem(x, y, PID_BUGGY, 1);
+                @source = map;
+            }
+            else
+                @target = map;
+        }
+        if(valid(target) && valid(noParking))
+            break;
+    }
+    if(!valid(target) || !valid(noParking))
+    {
+        Log("Car transfer fixture unavailable");
+        return;
+    }
+    uint id = buggy.Id;
+    if(TeleportCar(buggy, 0) || !HasBuggy(source, id))
+        return;
+    if(TeleportCar(buggy, noParking.Id) || !HasBuggy(source, id))
+        return;
+    if(TeleportCar(buggy, target.Id) && !HasBuggy(source, id) && HasBuggy(target, id))
+        Log("Car transfer passed: " + id + " from " + source.Id + " to " + target.Id);
+}

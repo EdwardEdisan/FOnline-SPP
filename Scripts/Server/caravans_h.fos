@@ -6,6 +6,7 @@
 //
 
 #include "_macros.fos"
+#include "route_reader.fos"
 #include "_dialogs.fos"
 #include "utils_h.fos"
 #include "serializator.fos"
@@ -50,8 +51,6 @@ import ICaravan@ GetCaravan(Critter& cr) from "caravans";
 import void InitCaravans() from "caravans";
 #endif
 
-import bool TakeNextLine(file& f, string& line) from "trains";
-import array<int>@ TakeNextNumLine(file & f) from "trains";
 
 /**
  * Checks if given critter is leader of some caravan.

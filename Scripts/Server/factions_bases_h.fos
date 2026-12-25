@@ -7,8 +7,8 @@
 
 // this is the header exposing API for factions_bases module
 
+#include "faction_ranks_h.fos"
 #include "_macros.fos"
-#include "factions_h.fos"
 
 shared interface IFactionBase
 {

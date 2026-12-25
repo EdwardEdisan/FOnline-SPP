@@ -17,7 +17,6 @@
 #include "utils_h.fos"
 
 #ifndef __FOLLOWER__
-import void FollowerBaseInit(Critter& follower, bool firstTime) from "follower";
 #endif
 
 /**

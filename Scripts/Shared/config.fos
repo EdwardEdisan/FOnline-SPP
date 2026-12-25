@@ -274,10 +274,10 @@ void InitializeGame()                  // Export
     SetParameterChangeBehaviour(ST_CURRENT_HELMET_PERK, "parameters@changedParam_AnyJustRefreshTooltips");
 
     SetParameterChangeBehaviour(ST_LEVEL, "parameters@changedParam_Level");
-    SetParameterChangeBehaviour(ST_EXPERIENCE, "parameters@changedParam_Experience");
+    SetParameterChangeBehaviour(ST_EXPERIENCE, "client_messages@changedParam_Experience");
     SetParameterChangeBehaviour(ST_UNSPENT_PERKS, "parameters@changedParam_UnspentPerks");
 	SetParameterChangeBehaviour(ST_UNSPENT_TAG, "parameters@changedParam_UnspentTag");
-    SetParameterChangeBehaviour(MODE_HIDE, "parameters@changedParam_Hide");
+    SetParameterChangeBehaviour(MODE_HIDE, "client_interface@changedParam_Hide");
 	SetParameterChangeBehaviour(ST_ALPHA, fosName + "changedParam_Alpha" );
     for(uint i = REPUTATION_BEGIN; i <= REPUTATION_END; i++) {
         SetParameterChangeBehaviour(i, "parameters@changedParam_Reputation");

@@ -1,0 +1,16 @@
+#ifndef __DATE_TIME_H__
+#define __DATE_TIME_H__
+shared interface IDateTime
+{
+    uint16  get_Year();
+    uint16  get_Month();
+    uint16  get_DayOfWeek();
+    uint16  get_Day();
+    uint16  get_Hour();
+    uint16  get_Minute();
+    uint16  get_Second();
+    uint16  get_Milliseconds();
+    string@ ToString();
+};
+
+#endif

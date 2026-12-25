@@ -14,7 +14,7 @@
 # include "logging_h.fos"
 # include "mapdata_h.fos"
 # include "utils_h.fos"
-import bool GodOfTheRealm(uint) from "cheats";
+#include "access_policy.fos"
 import bool GuardNotLegit(Critter@ cr, Item@ item, bool deleteItem) from "cheats";
 import void GuardMultihexMove(Item& item, uint8 fromSlot, uint8 toSlot) from "multihex";
 #endif

@@ -27,8 +27,8 @@ import void AddScore(Critter@ cr, uint score, uint points) from "utils";
 import bool IsKeyAviable(Critter& cr, uint lockerId) from "lockers";
 import void InjureCritter(Critter& cr, uint dmg, uint dmgType, uint8 dir, uint attackerId) from "combat";
 import string GetLocationName(uint locId) from "utils";
-import void SendCarInfoToPlayer(Critter& player) from "unsafe_client";
-import void SendCarInfoToPlayersOnMap(Map& map) from "unsafe_client";
+import void SendCarInfoToPlayer(Critter& player) from "client_notifications";
+import void SendCarInfoToPlayersOnMap(Map& map) from "client_notifications";
 
 #define STR_CAR_INFO            (2100)
 
@@ -525,6 +525,28 @@ bool UseSkillOnCar(Critter& cr, Item& car, int skill)   // Export
     {
         cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_USE_NOTHING);
     }
+    return true;
+}
+
+/**
+ * Teleport a car to some other map.
+ * @return False if no free spot for the vehicle is found
+ */
+bool TeleportCar(Item@ Car, uint MapId)
+{
+    Map@ map = GetMap(MapId);
+    if(!valid(map))
+        return false;
+    uint16 x = 0;
+    uint16 y = 0;
+    if(!GetEntireFreeHex(map, ENTIRE_CAR, x, y))
+        return false;
+
+    // Workaround, because bag is not easily (or at all?) movable.
+    Critter@ dummy = map.AddNpc(1, 0, 0, 0, null, null, "");
+    DriveToGlobal(dummy, Car, false);
+    dummy.TransitToMap(map.Id, 0);
+    DeleteNpc(dummy);
     return true;
 }
 

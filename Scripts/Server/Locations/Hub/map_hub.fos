@@ -29,7 +29,7 @@ import void StartFirstTentQuest(Critter& player) from "quest_first_tent";
 import bool d_QuestTimeoutNotReady(Critter& player, Critter@ npc) from "dialog";
 import bool MovePlayerToFreeHexNearLocation(Map& map, Critter& player, uint16 x, uint16 y, uint8 dir) from "car";
 import bool MoveCarWithTrunk(Item@ car, Map& map, uint HexX, uint HexY) from "car";
-import void SendCarInfoToPlayersOnMap(Map& map) from "unsafe_client";
+import void SendCarInfoToPlayersOnMap(Map& map) from "client_notifications";
 
 void map_init(Map& map, bool firstTime)
 {

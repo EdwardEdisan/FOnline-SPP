@@ -100,6 +100,7 @@ int ExitUsage( string error = string() )
             "  --Server (compile server script(s))\n"
             "\n"
             "SINGLE MODE OPTIONS:\n"
+            "    --ListImports (print compiled imports as tab-separated records)\n"
             "    --Output [preprocessor_output.txt]\n"
             "\n"
             // "BATCH MODE OPTIONS:\n"
@@ -506,6 +507,13 @@ int main( int argc, char** argv )
         }
         build_tick = Timer::AccurateTick() - build_tick;
         build_time += build_tick;
+
+        if( CommandLine->IsOption( "ListImports" ) )
+        {
+            printf( "Imports\t%s\t%u\n", fos.c_str(), module->GetImportedFunctionCount() );
+            for( asUINT i = 0; i < module->GetImportedFunctionCount(); ++i )
+                printf( "Import\t%s\t%s\t%s\n", fos.c_str(), module->GetImportedFunctionSourceModule( i ), module->GetImportedFunctionDeclaration( i ) );
+        }
 
 
         // Check global not allowed types, only for server

@@ -20,6 +20,11 @@
 InjectCounterLabel@  insectCntVal;
 InjectFixAllButton@  insectFixAll;
 
+class FixboyShow : IGUIScreenCallbackShow
+{
+    void OnShow(int p0, int p1, int p2) { SetupFixboyAddons(); }
+}
+
 void InitFixboyAddons()
 {
     IGUIScreenOpt@ screen = GUI_GetScreen(CLIENT_SCREEN_FIXBOY);
@@ -61,6 +66,7 @@ void InitFixboyAddons()
     control.AddControl(@insectMisc);
 
     screen.Control(control);
+    screen.SetCallbackShow(FixboyShow());
     screen.Multiinstance(false);
 }
 

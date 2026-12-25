@@ -8,7 +8,6 @@
 // do not include
 #define __REPUTATIONS_MODULE__
 #include "reputations_h.fos"
-#include "factions_h.fos"
 #include "utils_h.fos"
 
 #define FACTION_NPC_MAX    (100)

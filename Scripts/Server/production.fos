@@ -9,7 +9,6 @@
 #include "production_h.fos"
 #include "utils_h.fos"
 
-import void InitMachines() from "prod_machine";
 import void GainSkillXp(Critter& cr, uint skillNum, int xp) from "skills";
 
 
@@ -24,7 +23,6 @@ dictionary RegenCounters;
 
 void InitProduction()
 {
-    InitMachines();
     RegenCounters.set("" + PID_MINERAL, 0);
     RegenCounters.set("" + PID_MINERALS2, 0);
     RegenCounters.set("" + PID_METAL_ORE, 0);

@@ -11,7 +11,7 @@
 
 
 import bool GMToolsAccess() from "client_gmtools";
-import bool IsGMTEnabled() from "client_main";
+import bool IsGMTEnabled() from "client_state";
 #define IsGM    IsGMTEnabled() && GMToolsAccess
 
 import int stringReplaceText(string& s, string@ f, string@ t) from "config_file";

@@ -164,15 +164,15 @@
 			UniqueIdentifier="{4FC737F1-C7A5-4376-A066-2A32D752A2FF}"
 			>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\all_brahmin.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\all_brahmin.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\all_brahmin_herdsman.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\all_brahmin_herdsman.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\all_farmer.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\all_farmer.fos"
 				>
 			</File>
 			<File
@@ -204,7 +204,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\bos_lh_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\LostHills\bos_lh_guard.fos"
 				>
 			</File>
 			<File
@@ -244,7 +244,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\cathedral_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Cathedral\cathedral_guard.fos"
 				>
 			</File>
 			<File
@@ -260,7 +260,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\combat.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\combat.fos"
 				>
 			</File>
 			<File
@@ -296,7 +296,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\den_metzger_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Den\den_metzger_guard.fos"
 				>
 			</File>
 			<File
@@ -320,7 +320,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\duel.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\duel.fos"
 				>
 			</File>
 			<File
@@ -344,7 +344,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\encounter_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\encounter_guard.fos"
 				>
 			</File>
 			<File
@@ -360,7 +360,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\explode.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\explode.fos"
 				>
 			</File>
 			<File
@@ -408,23 +408,23 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\follower.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\follower.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\follower_common.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\follower_common.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\followers_menu.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\followers_menu.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\frisco_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\frisco_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\frisco_trader.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\frisco_trader.fos"
 				>
 			</File>
 			<File
@@ -436,7 +436,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\generic_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\generic_guard.fos"
 				>
 			</File>
 			<File
@@ -456,19 +456,19 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Shared\hexShot.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\Combat\hexShot.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Shared\hexThrow.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\Combat\hexThrow.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\hub_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Hub\hub_guard.fos"
 				>
 			</File>
 			<File
@@ -548,11 +548,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\junktown_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\junktown_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\la_ady_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Boneyard\la_ady_guard.fos"
 				>
 			</File>
 			<File
@@ -560,7 +560,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\linetracer.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\linetracer.fos"
 				>
 			</File>
 			<File
@@ -588,15 +588,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_ares.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Ares\map_ares.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_barter_ground.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\BarterGround\map_barter_ground.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_boneyard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Boneyard\map_boneyard.fos"
 				>
 			</File>
 			<File
@@ -604,23 +604,23 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_bos_lh.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\LostHills\map_bos_lh.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_bosbunker.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Brotherhood\map_bosbunker.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_broken.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\BrokenHills\map_broken.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_cathdead.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Cathedral\map_cathdead.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_cathedral.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Cathedral\map_cathedral.fos"
 				>
 			</File>
 			<File
@@ -628,11 +628,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_denbus.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Den\map_denbus.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_encounter.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_encounter.fos"
 				>
 			</File>
 			<File
@@ -640,79 +640,79 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_frisco_mine.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\map_frisco_mine.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_gecko.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Gecko\map_gecko.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_ghostfarm.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Modoc\map_ghostfarm.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_glow.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Glow\map_glow.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_golgotha.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NewReno\map_golgotha.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_greet.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_greet.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_hub.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Hub\map_hub.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_junktown.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\map_junktown.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_klam_tox.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Klamath\map_klam_tox.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_klamath.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Klamath\map_klamath.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_mariposa.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Mariposa\map_mariposa.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_modoc.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Modoc\map_modoc.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_navarro.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Navarro\map_navarro.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_navarro_sub1.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Navarro\map_navarro_sub1.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_ncr_army.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\map_ncr_army.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_ncr_downtown.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\map_ncr_downtown.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_ncr_prison.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\map_ncr_prison.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_necropolis.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Necropolis\map_necropolis.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_newreno.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NewReno\map_newreno.fos"
 				>
 			</File>
 			<File
@@ -720,123 +720,123 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_npcmap.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_npcmap.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_player_mine.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_player_mine.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_playerfaction_hq.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_playerfaction_hq.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_prospect.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Prospect\map_prospect.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_public_mines.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_public_mines.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_raiders_cave.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\map_raiders_cave.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_raiders_cave_entrance.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\map_raiders_cave_entrance.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_raiders_farmhome.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\map_raiders_farmhome.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_raiders_south.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\map_raiders_south.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_random_cave.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_random_cave.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_redding.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Redding\map_redding.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_redding_lost.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Redding\map_redding_lost.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_redding_mine.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Redding\map_redding_mine.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_sad.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SAD\map_sad.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_se_howitzer.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SpecialEncounters\map_se_howitzer.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_se_secret_shelter.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SpecialEncounters\map_se_secret_shelter.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_se_truck.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SpecialEncounters\map_se_truck.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_sf_bos.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\map_sf_bos.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_sf_china.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\map_sf_china.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_sf_shi.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\map_sf_shi.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_sf_tanker.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\map_sf_tanker.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_slaverun.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\map_slaverun.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_starter.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_starter.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_talchem.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Talchem\map_talchem.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_tent.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_tent.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_trainyard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Trainyard\map_trainyard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_vault13.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Vault13\map_vault13.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_vault15.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Vault15\map_vault15.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_vcity.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\VaultCity\map_vcity.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_vcity_hq.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\VaultCity\map_vcity_hq.fos"
 				>
 			</File>
 			<File
@@ -848,11 +848,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\merc_dialog.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\merc_dialog.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mercs.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mercs.fos"
 				>
 			</File>
 			<File
@@ -864,15 +864,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mob.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mob.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mob_quest.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\mob_quest.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mob_wave.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mob_wave.fos"
 				>
 			</File>
 			<File
@@ -888,15 +888,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\navarro_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Navarro\navarro_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\ncr_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\ncr_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\ncr_guard_prison.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\ncr_guard_prison.fos"
 				>
 			</File>
 			<File
@@ -904,27 +904,27 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\noob_camp_dialog.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NoobCamp\noob_camp_dialog.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\noob_camp_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NoobCamp\noob_camp_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_barber.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_barber.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_common.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_common.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_names.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_names.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_planes.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\npc_planes.fos"
 				>
 			</File>
 			<File
@@ -972,11 +972,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_shouter.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_shouter.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_unlootable.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_unlootable.fos"
 				>
 			</File>
 			<File
@@ -1096,15 +1096,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\prospect_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Prospect\prospect_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\prospect_miner.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Prospect\prospect_miner.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\prospect_owner.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Prospect\prospect_owner.fos"
 				>
 			</File>
 			<File
@@ -1116,35 +1116,35 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_antlair.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_antlair.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_bos_initiate.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Brotherhood\quest_bos_initiate.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_brahmin_run.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_brahmin_run.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_caesar_train.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_caesar_train.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_caravan_box.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_caravan_box.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_cath_basement.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Cathedral\quest_cath_basement.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_corsican_brothers.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NewReno\quest_corsican_brothers.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_courier_boxes.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_courier_boxes.fos"
 				>
 			</File>
 			<File
@@ -1152,11 +1152,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_first_tent.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_first_tent.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_frisco_subway.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\SanFrancisco\quest_frisco_subway.fos"
 				>
 			</File>
 			<File
@@ -1176,31 +1176,31 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_jt_power.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\quest_jt_power.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_jt_scorpion.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\quest_jt_scorpion.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_la_dogs.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Boneyard\quest_la_dogs.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_la_gunr_caravan.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Boneyard\quest_la_gunr_caravan.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_la_warehouse.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Boneyard\quest_la_warehouse.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_mb.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_mb.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_ncr_brahmin.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\NCR\quest_ncr_brahmin.fos"
 				>
 			</File>
 			<File
@@ -1208,7 +1208,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_railgang.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_railgang.fos"
 				>
 			</File>
 			<File
@@ -1228,7 +1228,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_tanker.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_tanker.fos"
 				>
 			</File>
 			<File
@@ -1240,11 +1240,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\raiders_attack.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\raiders_attack.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\raiders_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Raiders\raiders_guard.fos"
 				>
 			</File>
 			<File
@@ -1252,7 +1252,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\reinforcements.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\reinforcements.fos"
 				>
 			</File>
 			<File
@@ -1276,11 +1276,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\rq_cave.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\rq_cave.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\rq_fetcher.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\rq_fetcher.fos"
 				>
 			</File>
 			<File
@@ -1304,23 +1304,23 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_dialog.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_dialog.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_slave_hostile.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_slave_hostile.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_slave_normal.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_slave_normal.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_slaver.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_slaver.fos"
 				>
 			</File>
 			<File
@@ -1388,7 +1388,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\talchem.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Talchem\talchem.fos"
 				>
 			</File>
 			<File
@@ -1396,7 +1396,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Shared\throwing.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\Combat\throwing.fos"
 				>
 			</File>
 			<File
@@ -1408,7 +1408,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\town_militia.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\town_militia.fos"
 				>
 			</File>
 			<File
@@ -1416,15 +1416,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\trader.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\trader.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\trader_container.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\trader_container.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\trader_mcgrew.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\trader_mcgrew.fos"
 				>
 			</File>
 			<File
@@ -1448,11 +1448,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\vaul_guard.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\VaultCity\vaul_guard.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\wandering_ghoul.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\wandering_ghoul.fos"
 				>
 			</File>
 			<File
@@ -1460,7 +1460,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\weap_anim_table.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\weap_anim_table.fos"
 				>
 			</File>
 			<File
@@ -1558,7 +1558,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mr_handy.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mr_handy.fos"
 				>
 			</File>
 			<File
@@ -1592,7 +1592,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\_ai.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\_ai.fos"
 				>
 			</File>
 			<File
@@ -1644,7 +1644,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\_npc_pids.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\_npc_pids.fos"
 				>
 			</File>
 			<File
@@ -1744,11 +1744,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Shared\combat_h.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\Combat\combat_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\combat_msg.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\combat_msg.fos"
 				>
 			</File>
 			<File
@@ -1764,11 +1764,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\critical_failures.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\critical_failures.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\critical_table.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\critical_table.fos"
 				>
 			</File>
 			<File
@@ -1864,15 +1864,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\follower_capturing.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\follower_capturing.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\follower_common_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\follower_common_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\follower_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\follower_h.fos"
 				>
 			</File>
 			<File
@@ -1892,7 +1892,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\guard_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\guard_h.fos"
 				>
 			</File>
 			<File
@@ -1916,7 +1916,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\junktown_skumpitt.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\junktown_skumpitt.fos"
 				>
 			</File>
 			<File
@@ -1924,7 +1924,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\linetracer_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\linetracer_h.fos"
 				>
 			</File>
 			<File
@@ -1936,7 +1936,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\map_tent_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Maps\map_tent_h.fos"
 				>
 			</File>
 			<File
@@ -1944,7 +1944,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mercs_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mercs_h.fos"
 				>
 			</File>
 			<File
@@ -1960,11 +1960,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mob_wave_data.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mob_wave_data.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\mob_wave_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\mob_wave_h.fos"
 				>
 			</File>
 			<File
@@ -1980,27 +1980,27 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_ai.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\npc_ai.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_common_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_common_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_junktown_tasks.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Junktown\npc_junktown_tasks.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_names_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_names_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_planes_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\npc_planes_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\npc_roles_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\npc_roles_h.fos"
 				>
 			</File>
 			<File
@@ -2072,11 +2072,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\quest_killmobs_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\Scenarios\quest_killmobs_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\questpool.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\questpool.fos"
 				>
 			</File>
 			<File
@@ -2084,7 +2084,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\reinforcements_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\AI\reinforcements_h.fos"
 				>
 			</File>
 			<File
@@ -2104,11 +2104,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\slaverun_init.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Locations\Slaverun\slaverun_init.fos"
 				>
 			</File>
 			<File
@@ -2132,7 +2132,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\tasks.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Quests\tasks.fos"
 				>
 			</File>
 			<File
@@ -2144,7 +2144,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\trader_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\NPC\trader_h.fos"
 				>
 			</File>
 			<File
@@ -2172,7 +2172,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\..\..\..\Scripts\Server\weap_anim_table_h.fos"
+				RelativePath="..\..\..\..\Scripts\Server\Combat\weap_anim_table_h.fos"
 				>
 			</File>
 			<File

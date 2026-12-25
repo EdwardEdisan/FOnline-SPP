@@ -9,7 +9,6 @@
 // which we can fetch by the key composed of faction id and base name assigned during creation
 
 #include "_macros.fos"
-#include "factions_h.fos"
 #define __FACTIONS_BASES_MODULE__
 #include "factions_bases_h.fos"
 #include "serializator.fos"

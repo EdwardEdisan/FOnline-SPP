@@ -15,13 +15,12 @@
 
 
 #ifndef __CLIENT_BUFFS__
-import uint GetRadiationStage(int level) from "client/client_buffs";
-import int GetStatLossForRadiationLevel(int stat, int level) from "client/client_buffs";
-import uint GetRadiationLevelColor(int level) from "client/client_buffs";
-import uint PercentColor(uint percent, bool clamp = true) from "client/client_buffs";
+import uint GetRadiationStage(int level) from "client_radiation";
+import int GetStatLossForRadiationLevel(int stat, int level) from "client_radiation";
+import uint GetRadiationLevelColor(int level) from "client_radiation";
+import uint PercentColor(uint percent, bool clamp = true) from "client_radiation";
 import uint GetClientBuffsTimeout(uint index) from "client/client_buffs";
-import void SetClientBuffsTimeout(uint index, uint value) from "client/client_buffs";
-import void SetClientBuffsTimeoutByName(string& name, uint value) from "client/client_buffs";
+import bool SetClientBuffsTimeout(uint index, uint value) from "client/client_buffs";
 #endif 	//	__CLIENT_BUFFS__
 
 #endif 	//	__CLIENT_BUFFS_H__

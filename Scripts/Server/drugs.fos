@@ -353,6 +353,19 @@ bool IsDrugEffect(Critter& cr, int drugIdentifier) {
     return false;
 }
 
+#define DRUG_FIX_VERSION    (1)
+void FixDrugs(Critter& cr)   // use only in global critter_init, at the beginning
+{
+    GameVar@ var = GetLocalVar(LVAR_drug_fix, cr.Id);
+    if(var.GetValue() == DRUG_FIX_VERSION)
+        return;
+    DropDrugEffects(cr);
+    DropRadiation(cr);
+    for(int i = ST_STRENGTH_EXT; i <= ST_POISON_RESISTANCE_EXT; i++)
+        cr.StatBase[i] = 0;
+    var = DRUG_FIX_VERSION;
+}
+
 void DropDrugEffects(Critter& cr)   // Export
 {
     DropDrugEffects(cr, true);

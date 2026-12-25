@@ -7,6 +7,7 @@
 
 #include "_bags.fos"
 #include "_macros.fos"
+#include "formation.fos"
 #include "groups_h.fos"
 
 #define __WORLDMAP_MODULE__
@@ -964,6 +965,14 @@ void InjectValue(uint x, uint y, uint amount, uint from)
 /**
  * Total value of encounter store.
  */
+#include "world_value_h.fos"
+import void RegisterWorldValue(IWorldValue& source) from "economy";
+
+class WorldValue : IWorldValue
+{
+    int GetTotalValue() { return WorldmapGetTotalValue(); }
+}
+
 int WorldmapGetTotalValue()
 {
     int sum = 0;
@@ -1351,42 +1360,7 @@ uint GetFreeDir(array<bool>& dirBusy, uint8& inout firstDirIdx)
     return dir;
 }
 
-void RotatePosition(uint toDir, array<uint>& positionsDirs)
-{
-    for(uint i = 1, j = positionsDirs.length(); i < j; i++)     // Skip Steps
-    {
-        positionsDirs[i] += toDir;
-        if(positionsDirs[i] > 5)
-            positionsDirs[i] -= 6;
-    }
-}
 
-void MovePositionPoint(Map& map, uint16& pointX, uint16& pointY, array<uint>& positionDirs, uint pathIndex, uint count, uint spacing)
-{
-    uint steps = positionDirs[0];
-    uint pathLen = (positionDirs.length() - 1) / 2;
-    count *= steps;
-    count %= pathLen;
-    // uint16 hx=pointX,hy=pointY;
-
-    if(steps > 1)
-    {
-        for(uint i = 0; i < spacing; i++)
-        {
-            for(uint j = 0; j < steps; j++)
-            {
-                uint dir = positionDirs[1 + pathLen * pathIndex + count + j];
-                map.MoveHexByDir(pointX, pointY, dir, 1);
-            }
-        }
-    }
-    else
-    {
-        uint dir = positionDirs[1 + pathLen * pathIndex + count];
-        map.MoveHexByDir(pointX, pointY, dir, spacing);
-    }
-    // map.GetHexCoord(hx,hy,pointX,pointY,0.0f,0); // Check for barrier
-}
 
 void ParseEncounterObject(CEncounterObject@ obj, Map@ map, uint16 posX, uint16 posY, uint8 reversDir, array<Critter@>& crittersGrouop, uint teamId, uint level)
 {
@@ -2884,6 +2858,9 @@ void WorldmapInit()
 
     for(uint i = 0, j = Worldmap.length(); i < j; i++)
         @Worldmap[i] = CZone(i % ZONE_COUNT_X, i / ZONE_COUNT_X);
+
+    WorldValue source;
+    RegisterWorldValue(source);
 
     // Groups be here
     LoadWorldmapGroups("maps/groups.fowm");

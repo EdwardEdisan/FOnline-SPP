@@ -7,7 +7,7 @@ description: Зміни ігрового інтерфейсу ClientGL у FOnlin
 
 ## Локалізувати поведінку
 
-Почни з екрана та конкретної дії. Зістав [клієнтські прив’язки](../../../PReloaded/Server/scripts/scripts.cfg) з [client_interface.fos](../../../PReloaded/Server/scripts/client_interface.fos), обробниками введення та [ClientInterface.cpp](../../../foclassic/Source/ClientInterface.cpp). Перевір, хто малює елемент, хто приймає клік і де зберігається стан. Для оформлення знайди фактичний шлях ресурсу в [Content/assets](../../../Content/assets/) та його завантажувач.
+Почни з екрана та конкретної дії. Зістав [клієнтські прив’язки](../../../Scripts/scripts.cfg) з [client_interface.fos](../../../Scripts/Client/client_interface.fos), обробниками введення та [ClientInterface.cpp](../../../foclassic/Source/ClientInterface.cpp). Перевір, хто малює елемент, хто приймає клік і де зберігається стан. Для оформлення знайди фактичний шлях ресурсу в [Content/assets](../../../Content/assets/) та його завантажувач.
 
 ## Змінити й перевірити
 

@@ -7,7 +7,11 @@
 | `foclassic/Source` | Engine, Client, Server, Mapper | Спільні файли та реалізації, які залежать від визначень конкретної цілі CMake |
 | `PReloaded/Client` | Client, Content | Конфігурацію клієнта й ресурси, які також відкривають Mapper та попередній перегляд NPC |
 | `PReloaded/Mapper` | Mapper | Власні дані й відносні посилання на два сусідні каталоги |
-| `PReloaded/Server/scripts` | Server, Client, Mapper, Shared | Належність встановлювати за [реєстраціями та включеннями](SCRIPT-MODULES.md). Тут також лежать компілятор і бібліотеки |
+| `Scripts/Mapper` | Mapper | Власні модулі й допоміжні файли Mapper. Під час розгортання потрапляють до Server/scripts |
+| `Scripts/Client` | Client | Клієнтські модулі та включення. Вкладені імена client/ збережено для імпортів |
+| `Scripts/Server` | Server | Серверні правила, NPC, квести й локації |
+| `Scripts/Shared` | Кілька ролей | Спільні модулі й заголовки. Реєстрації див. у [scripts.cfg](../Scripts/scripts.cfg) |
+| `PReloaded/Server/scripts` | Пакування | Компілятор, бібліотеки, файли проєктів і допоміжні команди |
 | `PReloaded/Server/extensions` | Компоненти за ціллю DLL | Загальні заголовки та файли, зібрані для кількох цілей, залишити в одному місці |
 | `Content/{dialogs,maps,proto,text}`, `PReloaded/Server/data` | Content і Server | Для кожного формату визначити власника запису та всіх читачів |
 | `Tools/` та пакети `PReloaded/Tools/` | Tools | Відокремити код редакторів, спільні бібліотеки, шаблони конфігурацій і відстежувані бінарники |

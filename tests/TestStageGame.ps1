@@ -12,6 +12,13 @@ function Check($path, $expected) {
 }
 [void][IO.Directory]::CreateDirectory("$work\cmake")
 Copy-Item "$root\cmake\StageGame.ps1","$root\cmake\DeployServerData.ps1" "$work\cmake"
+Copy-Item "$root\cmake\ScriptSources.ps1" "$work\cmake"
+Put "$work\Scripts\Mapper\mapper_main.fos" 'mapper'
+Put "$work\Scripts\Client\client_main.fos" 'client'
+Put "$work\Scripts\Client\client\client_buffs.fos" 'nested'
+Put "$work\Scripts\scripts.cfg" 'roles'
+Put "$work\Scripts\Shared\config.fos" 'shared'
+Put "$work\Scripts\Server\main.fos" 'server'
 foreach ($lib in 'Utils','client_utils','parameters','client_parameters','check_look','online_stats','MapperUtils','IntellisenseCreator') {
     Put "$work\libs\$($lib)64.dll" $lib
 }
@@ -39,7 +46,15 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
         $server = if ($profile -eq 'Server') { $dest } else { "$dest\Server" }
         Check "$server\Server.cfg" "Port=$expected"
         foreach ($dir in 'dialogs','maps','proto','text') { Check "$server\$dir\sample" $dir }
+        Check "$server\scripts\scripts.cfg" 'roles'
+        Check "$server\scripts\config.fos" 'shared'
+        Check "$server\scripts\main.fos" 'server'
         Check "$server\scripts\Utils64.dll" 'Utils'
+        Check "$server\scripts\mapper_main.fos" 'mapper'
+        Check "$server\scripts\client_main.fos" 'client'
+        Check "$server\scripts\client\client_buffs.fos" 'nested'
+        Put "$server\scripts\client\client_buffs.fos" 'local client'
+        Put "$server\scripts\mapper_main.fos" 'local mapper'
         if (Test-Path "$server\data\cache\ignored") { throw 'Server cache copied' }
         Put "$server\maps\sample" 'edited'
         Put "$server\save\world0001.fo" 'world'
@@ -67,6 +82,8 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
     if ($profile -ne 'Server') { Check "$client\FOnline.cfg" 'custom' }
     if ($profile -ne 'Client') {
         Check "$server\Server.cfg" 'custom'
+        Check "$server\scripts\mapper_main.fos" 'local mapper'
+        Check "$server\scripts\client\client_buffs.fos" 'local client'
         Check "$server\maps\sample" 'edited'
         Check "$server\save\world0001.fo" 'world'
         foreach ($snapshot in 'save','save-backups\current','save-backups\previous') {
@@ -75,4 +92,12 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
         }
     }
 }
+Put "$work\Scripts\Shared\MAPPER_MAIN.fos" 'conflict'
+try {
+    & $stage @argsForStage
+    throw 'Expected duplicate script path to fail'
+} catch {
+    if ($_.Exception.Message -notlike 'Duplicate script path *') { throw }
+}
+Check "$server\scripts\mapper_main.fos" 'local mapper'
 Write-Host "Staging tests passed in $work"

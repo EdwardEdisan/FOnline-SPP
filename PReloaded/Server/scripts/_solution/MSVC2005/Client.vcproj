@@ -168,95 +168,95 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_lazy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_lazy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\chosen_tabs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\chosen_tabs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_anti_cheat.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_anti_cheat.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_broadcast.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_broadcast.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_combat.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_combat.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_container_addons.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_container_addons.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_cutscene.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_cutscene.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_dev_menu.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_dev_menu.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_followers_menu.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_followers_menu.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_fov.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_fov.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gmtools.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gmtools.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gmtools_menu.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gmtools_menu.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gui.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gui.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_interface.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_interface.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_io.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_io.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_keybinds.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_keybinds.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_main.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_main.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_mapper_animation.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\client_mapper_animation.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_messages.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_messages.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_online_stats.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_online_stats.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_recording.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_recording.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_screens.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_screens.fos"
                                 >
                         </File>
                         <File
@@ -264,27 +264,27 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_timeouts.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_timeouts.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_utils.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_utils.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_file.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_file.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_description.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\critter_description.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_item_movement.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\critter_item_movement.fos"
                                 >
                         </File>
                         <File
@@ -292,47 +292,47 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\ini_parser.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\ini_parser.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\lexems.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\lexems.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\name_colorizing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\name_colorizing.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\parameters.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\parameters.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\perks.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\perks.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_ingredients.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prod_ingredients.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\radio.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\radio.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\strtoint.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\strtoint.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\throwing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\throwing.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\time.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\time.fos"
                                 >
                         </File>
                 </Filter>
@@ -346,55 +346,55 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_animation.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_animation.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_basetypes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_basetypes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_client_defines.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\_client_defines.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_client_maps.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\_client_maps.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_colors.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_colors.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_defines.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_defines.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_dialogs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_dialogs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_globalvars.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_globalvars.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_macros.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_macros.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_maps.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_maps.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_math.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_math.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_time.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_time.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_vars.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_vars.fos"
                                 >
                         </File>
                         <File
@@ -402,35 +402,35 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\broadcast_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\broadcast_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_lazy_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_lazy_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cfg_file.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cfg_file.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cheats_core_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\cheats_core_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\chosen_actions_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\chosen_actions_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_anti_cheat_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_anti_cheat_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gmtools_chat.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gmtools_chat.fos"
                                 >
                         </File>
                         <File
@@ -438,39 +438,39 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gmtools_macro.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gmtools_macro.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gui_barter.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gui_barter.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gui_elevator.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gui_elevator.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gui_ex.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gui_ex.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_gui_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_gui_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_interface_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_interface_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_keybinds_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_keybinds_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_screen_picture.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_screen_picture.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_screens_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_screens_h.fos"
                                 >
                         </File>
                         <File
@@ -478,23 +478,23 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_spawn_npc.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_spawn_npc.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\client_utils_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Client\client_utils_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\combat_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\combat_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_file_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_file_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_h.fos"
                                 >
                         </File>
                         <File
@@ -510,67 +510,67 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gmtools_csc.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\gmtools_csc.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gmtools_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\gmtools_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\groups_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\groups_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_dogtags_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\item_dogtags_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\itempid.h"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\ITEMPID.H"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\lexems_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\lexems_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\minigames_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\minigames_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\msgstr.h"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\MsgStr.h"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\online_stats_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\online_stats_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\perks_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\perks_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon_towns.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon_towns.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prices_server_client.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prices_server_client.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_ingredients_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prod_ingredients_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\sprite.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\sprite.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\strtoint_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\strtoint_h.fos"
                                 >
                         </File>
                 </Filter>

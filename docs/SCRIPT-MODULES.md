@@ -1,6 +1,46 @@
 # Залежності AngelScript
 
-[Індекс CSV](script-dependencies.csv) містить 3 212 записів для робочого дерева на базі `f32ffaf`. Шляхи `scripts/` відносні до `PReloaded/Server/`, а `dialogs/` і `maps/` — до `Content/`, рядки рахуються від одиниці. Для кожного запису перевірено наявність цілі або ключа прив’язки у вказаному рядку.
+## Етап 5. Межі модулів і структура джерел
+
+На базі `b75d5c0` команда `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestScriptRoles.ps1` звірила реєстрації з індексом, буквальні цілі включень та імпортів на вказаних рядках і приклади прив’язок з контенту. Параметр `-ListModules` виводить модулі з ролями. Перевірка не знаходить нових неіндексованих імпортів, не розгортає препроцесор і не перевіряє сигнатури функцій.
+
+| Ролі одного модуля | Кількість | Джерело |
+| --- | ---: | --- |
+| Тільки Server | 290 | `Scripts/Server/` |
+| Тільки Client | 39 | `Scripts/Client/` |
+| Тільки Mapper | 9 | `Scripts/Mapper/` |
+| Server і Client | 16 | `Scripts/Shared/` |
+| Client і Mapper | 1 | `Scripts/Shared/` |
+| Усі три | 3 | `Scripts/Shared/` |
+
+Разом 358 модулів. У `scripts.cfg:113,128` двічі зареєстровано `spawner_nc`. Контрольний запуск `Check-x64.bat Release` скомпілював 309 серверних, 59 клієнтських і 13 модулів Mapper. Усі 84 скриптові прив’язки посилаються на модулі своєї ролі. Дві прив’язки `check_look extension` належать нативному розширенню. Спільні для всіх ролей `config`, `buffer` і `strtoint`. Модуль `client_mapper_animation` використовують Client та Mapper. Для заголовків і файлів без `load` потрібно окремо простежити включення з кожної ролі.
+
+### Дерево джерел і пакет
+
+У [Scripts](../Scripts/) зберігаються 560 файлів .fos, два заголовки та єдиний [scripts.cfg](../Scripts/scripts.cfg). У Server 422 файли, у Client 67, у Mapper 16, у Shared 57. Це включає допоміжні файли та модулі без активного load. Роль зареєстрованого модуля визначають секції scripts.cfg. Для включень враховуємо споживачів і нативні залежності. Файли без підтверджених споживачів збережено за призначенням і назвою, їх не активовано.
+
+[ScriptSources.ps1](../cmake/ScriptSources.ps1) прибирає префікс ролі при складанні дерева компілятора та Server/scripts у пакеті. Наприклад, Scripts/Client/client/client_CarTracker.fos відповідає імені client/client_CarTracker.fos. Дублікати шляхів без урахування регістру блокують запис. У PReloaded/Server/scripts залишилися інструменти й метадані. Скомпільовані кеші до пакета не копіюються.
+
+- [TestScriptRoles.ps1](../tests/TestScriptRoles.ps1) звіряє розташування зареєстрованих модулів із ролями та перевіряє індекс за шляхами пакета.
+- [TestStageGame.ps1](../tests/TestStageGame.ps1) перевіряє чотири джерела, конфігурацію, вкладені імена, конфлікти та локальні зміни.
+- [MapperUtils.cpp](../PReloaded/Server/extensions/MapperUtils/MapperUtils.cpp) включає Scripts/Mapper/_mapper_defines.fos. [reloaded.h](../PReloaded/Server/extensions/reloaded.h) включає спільні FOClassic.fos і _defines.fos. Після зміни цих файлів перебудуй розширення.
+- Для компіляції з кореня виконай `Check-x64.bat Release`. Окремий приклад для вкладеного модуля — `PReloaded\Server\scripts\compile_client.bat client\client_CarTracker.fos`.
+
+### Посилання з контенту
+
+Зі 113 унікальних цілей індексу три не мають відповідного серверного `load` у перевіреній конфігурації.
+
+| Джерело в Content | Виклик |
+| --- | --- |
+| `dialogs/q_cooper.fodlg:9,32` | `quest_raiders@d_WrongPlayer`, `quest_raiders@r_MapDataFree` |
+| `maps/arena.fomap:7–8` | `map_arena@map_init` |
+| `maps/sierra_caves_lvl1_vault9.fomap:7–8` | `Mk2@MapWaste::WasteLvl1` |
+
+Назви цих файлів не знайдено в `dialogs.cfg` і `Locations.cfg`. Активність у грі не підтверджено. Перед вилученням або відновленням перевірити інші джерела завантаження. Тест виводить попередження для таких цілей.
+
+## Склад індексу
+
+[Індекс CSV](script-dependencies.csv) містить 3 212 записів для робочого дерева на базі `f32ffaf`. Шляхи `scripts/` відносні до Server у пакеті й зіставляються з джерелами через ScriptSources.ps1, а `dialogs/` і `maps/` — до `Content/`, рядки рахуються від одиниці. Для кожного запису перевірено наявність цілі або ключа прив’язки у вказаному рядку.
 
 | Роль у scripts.cfg | Точне значення load | Записи binds |
 | --- | ---: | ---: |

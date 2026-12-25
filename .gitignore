@@ -79,6 +79,8 @@ CrashDump*.txt
 /PReloaded/Server/server.lock
 /PReloaded/Server/scripts/**/*.fosb
 /PReloaded/Server/scripts/**/*.fosp
+/Scripts/**/*.fosb
+/Scripts/**/*.fosp
 /PReloaded/Server/cache_fail
 
 /PReloadedServer/extensions/Debug/

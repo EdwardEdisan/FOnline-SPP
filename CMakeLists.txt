@@ -119,7 +119,6 @@ add_custom_target(check-x64-tools
     COMMAND ${CMAKE_COMMAND} ${stage_options}
         "-DCOMPILER=$<TARGET_FILE:ASCompiler>"
         "-DLIB_DIR=$<TARGET_FILE_DIR:Utils>"
-        "-DSCRIPTS=${CMAKE_SOURCE_DIR}/PReloaded/Server/scripts"
         "-DOUTPUT=${CMAKE_BINARY_DIR}/script-check"
         -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptsX64.cmake"
     DEPENDS x64-tools check-x64-buffers check-graphics-resources ClientMediaX64 ServerPngX64 VERBATIM)

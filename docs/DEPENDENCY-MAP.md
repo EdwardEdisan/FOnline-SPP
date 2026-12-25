@@ -9,7 +9,8 @@
 | Content/proto | Server/proto | CritterProtoEditor, ObjectEditor, WorldEditor, сервер |
 | Content/text | Server/text | CritableEditor, ObjectEditor, WorldEditor, сервер |
 | Content/assets | Client/data | ClientGL, MapperGL, попередній перегляд портретів |
-| PReloaded/Server/{data,config,scripts} | Server/{data,config,scripts} | Сервер, компілятор, редактори |
+| PReloaded/Server/{data,config} | Server/{data,config} | Сервер і редактори |
+| Scripts/{Server,Client,Mapper,Shared} та Scripts/scripts.cfg | Server/scripts | ScriptSources.ps1 зберігає вкладені імена та додає допоміжні файли з PReloaded/Server/scripts |
 | PReloaded/Client/fallout.dat | Client/fallout.dat | Клієнт і Mapper |
 
 Для зміни у репозиторії відкрий файл у Content або перенеси туди перевірений результат із робочої копії. Автоматичного зворотного копіювання немає. Ключі маніфесту відносні до Server. Клієнтські ресурси копіюються окремо без захисту маніфестом.

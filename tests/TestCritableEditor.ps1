@@ -9,7 +9,7 @@ foreach ($dir in $editor,"$work\Server\scripts","$work\Server\text\engl") {
     [void][IO.Directory]::CreateDirectory($dir)
 }
 Copy-Item "$root\build\tools-x64\bin\CritableEditor.exe" $editor
-Copy-Item "$root\PReloaded\Server\scripts\critical_table.fos" $file
+Copy-Item "$root\Scripts\Server\critical_table.fos" $file
 Copy-Item "$root\Content\text\engl\FOCOMBAT.MSG" "$work\Server\text\engl"
 # Pin both file paths to the fixture even if the developer has a custom INI.
 [IO.File]::WriteAllLines("$editor\CritableEditor.ini", [string[]]@(

@@ -164,43 +164,43 @@
 			UniqueIdentifier="{4FC737F1-C7A5-4376-A066-2A32D752A2FF}"
 			>
 			<File
-				RelativePath="..\buffer.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\buffer.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\client_mapper_animation.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\client_mapper_animation.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\config.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\config.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_autowall.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_autowall.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_crtypes.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_crtypes.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_grid.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_grid.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_main.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_main.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_plugin.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_plugin.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_tilemap.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_tilemap.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_utils.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_utils.fos"
 				>
 			</File>
 			<File
@@ -208,7 +208,7 @@
 				>
 			</File>
 			<File
-				RelativePath="..\strtoint.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\strtoint.fos"
 				>
 			</File>
 		</Filter>
@@ -222,91 +222,91 @@
 				>
 			</File>
 			<File
-				RelativePath="..\_animation.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_animation.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_basetypes.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_basetypes.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_colors.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_colors.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_defines.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_defines.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_dialogs.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_dialogs.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_globalvars.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_globalvars.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_macros.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_macros.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_mapper_defines.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\_mapper_defines.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_mapper_macros.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\_mapper_macros.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_maps.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_maps.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_math.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_math.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_time.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_time.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\_vars.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\_vars.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\buffer_h.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\buffer_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\config_h.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\config_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\foclassic.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\FOClassic.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\groups_h.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\groups_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\itempid.h"
+				RelativePath="..\..\..\..\Scripts\Shared\ITEMPID.H"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_gui.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_gui.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_plugin_h.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_plugin_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_utils_h.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_utils_h.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\msgstr.h"
+				RelativePath="..\..\..\..\Scripts\Shared\MsgStr.h"
 				>
 			</File>
 			<File
@@ -314,15 +314,15 @@
 				>
 			</File>
 			<File
-				RelativePath="..\setentry.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\setentry.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\sprite.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\sprite.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\strtoint_h.fos"
+				RelativePath="..\..\..\..\Scripts\Shared\strtoint_h.fos"
 				>
 			</File>
 		</Filter>
@@ -336,11 +336,11 @@
 				>
 			</File>
 			<File
-				RelativePath="..\intellisense.fos"
+				RelativePath="..\..\..\..\Scripts\Server\intellisense.fos"
 				>
 			</File>
 			<File
-				RelativePath="..\mapper_generators.fos"
+				RelativePath="..\..\..\..\Scripts\Mapper\mapper_generators.fos"
 				>
 			</File>
 		</Filter>

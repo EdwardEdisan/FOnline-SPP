@@ -5,8 +5,9 @@ set(exe "${COMPILER}")
 set(diagnostic_dir "${work}")
 include("${CMAKE_CURRENT_LIST_DIR}/StageDiagnostics.cmake")
 file(MAKE_DIRECTORY "${work}/scripts/_solution")
-file(COPY "${SCRIPTS}/" DESTINATION "${work}"
-    FILES_MATCHING PATTERN "*.fos" PATTERN "*.cfg" PATTERN "*.header" PATTERN "*.h")
+execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+    -File "${CMAKE_CURRENT_LIST_DIR}/../cmake/ScriptSources.ps1" -CompilerDirectory "${work}"
+    COMMAND_ERROR_IS_FATAL ANY)
 file(COPY "${COMPILER}" DESTINATION "${work}")
 foreach(lib IN ITEMS Utils client_utils parameters client_parameters check_look
                      online_stats MapperUtils IntellisenseCreator)

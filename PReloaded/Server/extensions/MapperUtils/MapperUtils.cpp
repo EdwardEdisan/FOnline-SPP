@@ -2,7 +2,7 @@
 
 #include "../reloaded.h"
 #pragma warning(disable: 4005)
-#include "../../scripts/_mapper_defines.fos"
+#include "../../../../Scripts/Mapper/_mapper_defines.fos"
 
 CritterCl* GetCritterCl(MapObject& mobj)
 {

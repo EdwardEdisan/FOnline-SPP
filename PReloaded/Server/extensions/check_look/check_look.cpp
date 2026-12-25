@@ -3,7 +3,7 @@
 #include <cmath>
 #include "Move.h"
 #include "WallDist.h"
-#include "../../scripts/_animation.fos"
+#include "../../../../Scripts/Shared/_animation.fos"
 #include <sstream>
 #include <string>
 #include <vector>

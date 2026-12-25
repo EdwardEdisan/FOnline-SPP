@@ -1,5 +1,5 @@
 #include "../reloaded.h"
-#include "../../scripts/ITEMPID.H"
+#include "../../../../Scripts/Shared/ITEMPID.H"
 
 #define MAX_PROTO_MAPS		(30000)
 

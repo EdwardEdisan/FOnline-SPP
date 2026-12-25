@@ -33,11 +33,21 @@ if (Test-Path -LiteralPath $manifest) {
 $directories = [Collections.Generic.List[string]]::new()
 $copies = [Collections.Generic.List[object]]::new()
 $conflicts = [Collections.Generic.List[string]]::new()
+$scripts = & "$PSScriptRoot\ScriptSources.ps1"
 $next = @(foreach ($folder in $folders) {
     $source = if ($folder -in 'dialogs','maps','proto','text') { $content } else { $serverSource }
     $directories.Add((Join-Path $server $folder))
-    foreach ($entry in (Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -Force)) {
-        $path = $entry.FullName.Substring($source.Length + 1)
+    $entries = if ($folder -eq 'scripts') { $scripts.GetEnumerator() | Sort-Object Key }
+               else { Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -Force }
+    foreach ($item in $entries) {
+        if ($folder -eq 'scripts') {
+            $entry = $item.Value
+            $path = "scripts\$($item.Key)"
+            $directories.Add((Split-Path -Parent (Join-Path $server $path)))
+        } else {
+            $entry = $item
+            $path = $entry.FullName.Substring($source.Length + 1)
+        }
         if ($folder -eq 'data' -and $path -match '\\cache(\\|$)') { continue }
         $dest = Join-Path $server $path
         if ($entry.PSIsContainer) {

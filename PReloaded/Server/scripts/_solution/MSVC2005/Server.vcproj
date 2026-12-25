@@ -168,19 +168,19 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\all_brahmin.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\all_brahmin.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\all_brahmin_herdsman.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\all_brahmin_herdsman.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\all_farmer.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\all_farmer.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\antiblock.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\antiblock.fos"
                                 >
                         </File>
                         <File
@@ -196,55 +196,55 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\billboards.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\billboards.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\blueprints.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\blueprints.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\bos_lh_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\bos_lh_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\bounties.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\bounties.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\brahmin_pens.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\brahmin_pens.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\brahmin_trader.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\brahmin_trader.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\brahmin_traders.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\brahmin_traders.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\broadcast.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\broadcast.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_lazy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_lazy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\car.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\car.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\car_seller.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\car_seller.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\caravans.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\caravans.fos"
                                 >
                         </File>
                         <File
@@ -252,19 +252,19 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cathedral_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cathedral_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cavelog.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cavelog.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cheats.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cheats.fos"
                                 >
                         </File>
                         <File
@@ -272,7 +272,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\combat.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\combat.fos"
                                 >
                         </File>
                         <File
@@ -280,11 +280,11 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_file.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_file.fos"
                                 >
                         </File>
                         <File
@@ -292,15 +292,15 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_age.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\critter_age.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_description.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\critter_description.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_item_movement.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\critter_item_movement.fos"
                                 >
                         </File>
                         <File
@@ -308,111 +308,111 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\debug.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\debug.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\den_metzger_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\den_metzger_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\dev_menu.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\dev_menu.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\dialog.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\dialog.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\dialog_altruist.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\dialog_altruist.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\drugs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\drugs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\duel.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\duel.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy_banker.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy_banker.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\effects.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\effects.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\elevators.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\elevators.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\encounter_containers.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\encounter_containers.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\encounter_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\encounter_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\event_utils.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\event_utils.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\event_warzone.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\event_warzone.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\eventboss.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\eventboss.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\explode.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\explode.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_bases.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_bases.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_generic.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_generic.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_generic_bartender.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_generic_bartender.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_player.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_player.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_recognition.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_recognition.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_terminal.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_terminal.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_vc_q_scoutsf.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_vc_q_scoutsf.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\fix_boy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\fix_boy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\floyd.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\floyd.fos"
                                 >
                         </File>
                         <File
@@ -420,159 +420,159 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\follower.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\follower.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\follower_common.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\follower_common.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\followers_menu.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\followers_menu.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\frisco_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\frisco_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\frisco_trader.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\frisco_trader.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\geiger.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\geiger.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\generator.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\generator.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\generic_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\generic_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\globalmap_group.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\globalmap_group.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gmtools.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\gmtools.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\golden_globes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\golden_globes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\grave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\grave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\hub_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\hub_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_attributes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_attributes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_bag_container.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_bag_container.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_blueprint.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_blueprint.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_brahmin_dung.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_brahmin_dung.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_dogtags.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_dogtags.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_dynamic.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_dynamic.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_flare.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_flare.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_holodisk.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_holodisk.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_lock.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_lock.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_mapdoor.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_mapdoor.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_misc.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_misc.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_perks.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_perks.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_radio.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_radio.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_spawner_container.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_spawner_container.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_stealth.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_stealth.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_tent.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_tent.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\junktown_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\junktown_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\la_ady_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\la_ady_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\lexems.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\lexems.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\linetracer.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\linetracer.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\lockers.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\lockers.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\logging.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\logging.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\logging_critter.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\logging_critter.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\main.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\main.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\main_planes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\main_planes.fos"
                                 >
                         </File>
                         <File
@@ -580,295 +580,295 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_ares.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_ares.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_boneyard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_boneyard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_bos_lh.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_bos_lh.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_bosbunker.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_bosbunker.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_broken.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_broken.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_cathdead.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_cathdead.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_cathedral.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_cathedral.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_denbus.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_denbus.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_encounter.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_encounter.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_frisco_mine.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_frisco_mine.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_gecko.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_gecko.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_ghostfarm.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_ghostfarm.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_glow.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_glow.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_golgotha.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_golgotha.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_greet.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_greet.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_hub.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_hub.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_junktown.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_junktown.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_klam_tox.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_klam_tox.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_klamath.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_klamath.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_mariposa.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_mariposa.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_modoc.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_modoc.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_navarro.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_navarro.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_navarro_sub1.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_navarro_sub1.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_ncr_army.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_ncr_army.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_ncr_downtown.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_ncr_downtown.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_ncr_prison.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_ncr_prison.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_necropolis.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_necropolis.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_newreno.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_newreno.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_npcmap.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_npcmap.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_player_mine.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_player_mine.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_playerfaction_hq.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_playerfaction_hq.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_prospect.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_prospect.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_public_mines.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_public_mines.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_raiders_cave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_raiders_cave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_raiders_cave_entrance.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_raiders_cave_entrance.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_raiders_farmhome.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_raiders_farmhome.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_raiders_south.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_raiders_south.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_random_cave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_random_cave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_redding.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_redding.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_redding_lost.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_redding_lost.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_redding_mine.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_redding_mine.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_sad.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_sad.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_se_truck.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_se_truck.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_sf_bos.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_sf_bos.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_sf_china.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_sf_china.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_sf_shi.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_sf_shi.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_sf_tanker.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_sf_tanker.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_slaverun.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_slaverun.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_starter.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_starter.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_talchem.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_talchem.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_tent.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_tent.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_trainyard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_trainyard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_vault13.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_vault13.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_vcity.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_vcity.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_vcity_hq.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_vcity_hq.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\media.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\media.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\merc_dialog.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\merc_dialog.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mercs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mercs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mine.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mine.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\minigames.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\minigames.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mob.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mob.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mob_wave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mob_wave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\movable_container.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\movable_container.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mr_handy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mr_handy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\multihex.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\multihex.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\name_colorizing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\name_colorizing.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\navarro_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\navarro_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\ncr_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\ncr_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\ncr_guard_prison.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\ncr_guard_prison.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_barber.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_barber.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_common.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_common.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_names.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_names.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_planes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_planes.fos"
                                 >
                         </File>
                         <File
@@ -876,211 +876,211 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_shouter.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_shouter.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_unlootable.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_unlootable.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\online_stats.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\online_stats.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\parameters.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\parameters.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\patrolnodes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\patrolnodes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\patrolroutes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\patrolroutes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\perks.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\perks.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\poison.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\poison.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_barrel_junk.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_barrel_junk.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_broc_flower.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_broc_flower.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_chemicals.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_chemicals.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_computer.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_computer.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_flint.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_flint.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_generic.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_generic.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_ingredients.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prod_ingredients.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_machine.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_machine.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_nukacola.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_nukacola.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_plant_barley.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_plant_barley.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_plant_fiber.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_plant_fiber.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_plant_fruit.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_plant_fruit.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_plant_tobacco.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_plant_tobacco.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_rocks_minerals.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_rocks_minerals.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_rocks_ore.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_rocks_ore.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_rocks_uranium.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_rocks_uranium.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_still_rotgut.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_still_rotgut.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_table_brahmin.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_table_brahmin.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_tree_firewood.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_tree_firewood.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_veins.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_veins.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_xander_root.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_xander_root.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\production.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\production.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prospect_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prospect_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prospect_miner.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prospect_miner.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prospect_owner.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prospect_owner.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prospects.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prospects.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_antlair.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_antlair.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_bos_initiate.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_bos_initiate.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_brahmin_run.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_brahmin_run.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_caesar_train.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_caesar_train.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_caravan_box.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_caravan_box.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_cath_basement.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_cath_basement.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_corsican_brothers.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_corsican_brothers.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_courier_boxes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_courier_boxes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_first_tent.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_first_tent.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_frisco_subway.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_frisco_subway.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_jt_power.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_jt_power.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_jt_scorpion.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_jt_scorpion.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_la_dogs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_la_dogs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_la_gunr_caravan.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_la_gunr_caravan.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_la_warehouse.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_la_warehouse.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_mb.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_mb.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_ncr_brahmin.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_ncr_brahmin.fos"
                                 >
                         </File>
                         <File
@@ -1088,7 +1088,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_railgang.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_railgang.fos"
                                 >
                         </File>
                         <File
@@ -1100,103 +1100,103 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_tanker.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_tanker.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\radiation.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\radiation.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\radio.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\radio.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\raiders_attack.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\raiders_attack.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\raiders_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\raiders_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\recycler.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\recycler.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reinforcements.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reinforcements.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\repair.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\repair.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\replication.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\replication.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reputations.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reputations.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reputations_modifiers.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reputations_modifiers.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\roomkeeper.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\roomkeeper.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\rooms.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\rooms.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\rq_cave.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\rq_cave.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\rq_fetcher.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\rq_fetcher.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\scenery.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\scenery.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\se_door.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\se_door.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\show.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\show.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\shuffling_spawner.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\shuffling_spawner.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\skills.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\skills.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_dialog.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_dialog.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_slave_hostile.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_slave_hostile.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_slave_normal.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_slave_normal.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_slaver.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_slaver.fos"
                                 >
                         </File>
                         <File
@@ -1204,11 +1204,11 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\spawner_container.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\spawner_container.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\special_map_objects.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\special_map_objects.fos"
                                 >
                         </File>
                         <File
@@ -1216,71 +1216,71 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\strtoint.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\strtoint.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\talchem.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\talchem.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\throwing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\throwing.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\time.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\time.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\town.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\town.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\town_militia.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\town_militia.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\towns.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\towns.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\trader.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\trader.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\trader_container.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\trader_container.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\trader_mcgrew.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\trader_mcgrew.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\trains.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\trains.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\traps.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\traps.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\triggers.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\triggers.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\unsafe_client.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\unsafe_client.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\utils.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\utils.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\vaul_guard.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\vaul_guard.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\wandering_ghoul.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\wandering_ghoul.fos"
                                 >
                         </File>
                         <File
@@ -1288,11 +1288,11 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\watcher.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\watcher.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\weap_anim_table.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\weap_anim_table.fos"
                                 >
                         </File>
                         <File
@@ -1300,19 +1300,19 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\workbench.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\workbench.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\world_common.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\world_common.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\worldmap.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\worldmap.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\worldmap_players.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\worldmap_players.fos"
                                 >
                         </File>
                 </Filter>
@@ -1330,7 +1330,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_skills.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_skills.fos"
                                 >
                         </File>
                         <File
@@ -1346,7 +1346,7 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\zzz.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\zzz.fos"
                                 >
                         </File>
                 </Filter>
@@ -1360,75 +1360,75 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_ai.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_ai.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_animation.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_animation.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_bags.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_bags.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_basetypes.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_basetypes.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_colors.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_colors.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_defines.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_defines.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_dialogs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_dialogs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_entires.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_entires.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_globalvars.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_globalvars.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_macros.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_macros.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_maps.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_maps.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_math.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_math.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_npc_pids.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_npc_pids.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_scripts.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_scripts.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_time.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_time.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_town.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_town.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_vals.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\_vals.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\_vars.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\_vars.fos"
                                 >
                         </File>
                         <File
@@ -1440,59 +1440,59 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\bounties_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\bounties_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\brahmin_pen_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\brahmin_pen_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\brahmin_trader_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\brahmin_trader_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\broadcast_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\broadcast_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\buffer_lazy_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\buffer_lazy_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\caravans_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\caravans_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_critter_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_critter_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_critters.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_critters.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_groups.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_groups.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_item_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_item_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cave_items.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\cave_items.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\cheats_core_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\cheats_core_h.fos"
                                 >
                         </File>
                         <File
@@ -1500,11 +1500,11 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\combat_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\combat_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\combat_msg.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\combat_msg.fos"
                                 >
                         </File>
                         <File
@@ -1512,23 +1512,23 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_file_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_file_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\config_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\config_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critical_failures.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\critical_failures.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critical_table.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\critical_table.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\critter_age_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\critter_age_h.fos"
                                 >
                         </File>
                         <File
@@ -1536,79 +1536,79 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\debug_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\debug_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\dialog_factions.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\dialog_factions.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\dialog_reputations.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\dialog_reputations.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\drugs_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\drugs_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy_bank.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy_bank.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy_bankaccount.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy_bankaccount.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\economy_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\economy_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\elevators_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\elevators_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\entire.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\entire.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\eventboss_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\eventboss_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\faction_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\faction_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_bases_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_bases_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_generic.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_generic.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_names.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_names.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_news.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_news.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_player_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_player_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\factions_vc_q_scoutsf.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\factions_vc_q_scoutsf.fos"
                                 >
                         </File>
                         <File
@@ -1628,139 +1628,139 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\follower_capturing.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\follower_capturing.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\follower_common_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\follower_common_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\follower_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\follower_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gm.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\gm.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gmtools_csc.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\gmtools_csc.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\gmtools_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\gmtools_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\groups_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\groups_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\guard_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\guard_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_dogtags_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\item_dogtags_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_dynamic_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_dynamic_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_misc_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_misc_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\item_perks_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\item_perks_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\itempid.h"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\ITEMPID.H"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\junktown_skumpitt.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\junktown_skumpitt.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\lexems_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\lexems_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\linetracer_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\linetracer_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\logging_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\logging_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\map_tent_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\map_tent_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mapdata_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mapdata_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mercs_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mercs_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\messages_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\messages_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mine_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mine_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\minigames_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\minigames_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mob_wave_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mob_wave_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\mob_wave_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\mob_wave_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\msgstr.h"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\MsgStr.h"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\multihex_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\multihex_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\multihex_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\multihex_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_ai.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_ai.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_common_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_common_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_junktown_tasks.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_junktown_tasks.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_names_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_names_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_planes_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_planes_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\npc_roles_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\npc_roles_h.fos"
                                 >
                         </File>
                         <File
@@ -1780,151 +1780,151 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\online_stats_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\online_stats_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\patrolling.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\patrolling.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\patrolling_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\patrolling_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\patrolnodes_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\patrolnodes_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\perks_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\perks_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\pids_groups.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\pids_groups.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\polygon_towns.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\polygon_towns.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prices_server_client.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prices_server_client.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_ingredients_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\prod_ingredients_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\prod_plant_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\prod_plant_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\production_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\production_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\quest_killmobs_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\quest_killmobs_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\questpool.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\questpool.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\recycler_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\recycler_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reinforcements_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reinforcements_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reputations.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reputations.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reputations_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reputations_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\reputations_tables.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\reputations_tables.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\serializator.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\serializator.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\slaverun_init.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\slaverun_init.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\spawner_container_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\spawner_container_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\special_map_objects_floor.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\special_map_objects_floor.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\special_map_objects_forcefield.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\special_map_objects_forcefield.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\special_map_objects_steam.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\special_map_objects_steam.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\strtoint_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Shared\strtoint_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\tasks.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\tasks.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\town_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\town_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\tracking.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\tracking.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\trader_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\trader_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\traps_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\traps_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\triggers_funcs.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\triggers_funcs.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\triggers_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\triggers_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\utils_for_array.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\utils_for_array.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\utils_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\utils_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\weap_anim_table_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\weap_anim_table_h.fos"
                                 >
                         </File>
                         <File
@@ -1944,15 +1944,15 @@
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\world_common_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\world_common_h.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\worldmap_data.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\worldmap_data.fos"
                                 >
                         </File>
                         <File
-                                RelativePath="..\..\worldmap_h.fos"
+                                RelativePath="..\..\..\..\..\Scripts\Server\worldmap_h.fos"
                                 >
                         </File>
                         <File
@@ -1977,7 +1977,7 @@
                         </File>
                 </Filter>
                 <File
-                        RelativePath="..\..\scripts.cfg"
+                        RelativePath="..\..\..\..\..\Scripts\scripts.cfg"
                         >
                 </File>
         </Files>

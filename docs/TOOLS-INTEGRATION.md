@@ -4,6 +4,8 @@
 
 ## CritableEditor і таблиця критичних ударів
 
+Нижче описана поведінка до рефакторингу. Поточний Deploy [захищає локальні правки](REFACTORING.md). Зворотне копіювання до джерел залишається окремою дією.
+
 1. `Deploy.bat:32–33` копіює `PReloaded/Server/scripts/critical_table.fos` у `runtime/x64/Server/scripts/`. `Deploy-Tools.bat:6` вимагає наявності цієї копії перед розгортанням **усіх** інструментів.
 2. `Deploy-Tools.bat:14,23–24` переносить INI та HTML з пропуском наявних змінених файлів. Зміна шаблону може не дійти до встановленого редактора.
 3. У `PReloaded/Tools/CritableEditor/CritableEditor/Data.cs:116–129` редактор відкриває INI відносно робочої папки. Перші два рядки задають вхід і вихід, третій — FOCOMBAT.MSG. У шаблоні й локальному INI обидва шляхи таблиці ведуть до тієї самої копії в Server/scripts за запуску з Tools/CritableEditor.

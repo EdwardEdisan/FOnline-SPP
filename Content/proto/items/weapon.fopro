@@ -5812,8 +5812,6 @@ Weapon_SoundId_0=52
 [Proto]
 ProtoId=9915
 Type=3
-ScriptModule=item_stealth
-ScriptFunc=_MagicDebugTool
 PicMap=art\items\guns\alienblaster.fofrm
 PicInv=art\inven\ufogun.frm
 Flags=134217758

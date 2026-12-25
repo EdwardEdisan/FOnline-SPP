@@ -118,7 +118,6 @@ scripts/scripts.cfg,Server-scripts,movable_container,126
 scripts/scripts.cfg,Server-scripts,mr_handy,127
 scripts/scripts.cfg,Server-scripts,shuffling_spawner,128
 scripts/scripts.cfg,Server-scripts,spawner_pvp,129
-scripts/scripts.cfg,Server-scripts,spawner_nc,130
 scripts/scripts.cfg,Server-scripts,ttg,131
 scripts/scripts.cfg,Server-scripts,production,136
 scripts/scripts.cfg,Server-scripts,prod_plant_fruit,137

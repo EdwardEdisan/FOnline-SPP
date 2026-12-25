@@ -5739,8 +5739,6 @@ SoundId=48
 [Proto]
 ProtoId=25468
 Type=5
-ScriptModule=item_dungeon_map
-ScriptFunc=_MapInit_RaidersCave
 PicMap=art\items\smalbox2.frm
 PicInv=art\inven\ranger2.frm
 Flags=402653184
@@ -5755,8 +5753,6 @@ Material=1
 [Proto]
 ProtoId=25469
 Type=5
-ScriptModule=item_dungeon_map
-ScriptFunc=_MapInit_MutantsHideout
 PicMap=art\items\smalbox2.frm
 PicInv=art\inven\ranger2.frm
 Flags=402653184
@@ -5771,8 +5767,6 @@ Material=1
 [Proto]
 ProtoId=25470
 Type=5
-ScriptModule=item_dungeon_map
-ScriptFunc=_MapInit_RuinedMilitaryBase
 PicMap=art\items\smalbox2.frm
 PicInv=art\inven\ranger2.frm
 Flags=402653184
@@ -5787,8 +5781,6 @@ Material=1
 [Proto]
 ProtoId=25471
 Type=5
-ScriptModule=item_dungeon_map
-ScriptFunc=_MapInit_FakeVault
 PicMap=art\items\smalbox2.frm
 PicInv=art\inven\ranger2.frm
 Flags=402653184

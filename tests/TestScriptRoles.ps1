@@ -25,7 +25,7 @@ foreach ($raw in Get-Content -LiteralPath $scripts['scripts.cfg'].FullName) {
         if (!$scripts.ContainsKey("$name.fos".Replace('/','\'))) { throw "Missing $name.fos at scripts.cfg:$line" }
         if (!$modules.ContainsKey($name)) { $modules[$name] = @{} }
         if ($modules[$name].ContainsKey($role)) {
-            Write-Warning "Duplicate $role $name at scripts.cfg:$($modules[$name][$role]),$line"
+            throw "Duplicate $role $name at scripts.cfg:$($modules[$name][$role]),$line"
         } else { $modules[$name][$role] = $line }
         $target = $name
     } else {

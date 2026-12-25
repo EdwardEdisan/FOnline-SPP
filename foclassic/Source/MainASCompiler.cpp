@@ -100,6 +100,7 @@ int ExitUsage( string error = string() )
             "  --Server (compile server script(s))\n"
             "\n"
             "SINGLE MODE OPTIONS:\n"
+            "    --ListFunctions (print compiled function declarations)\n"
             "    --ListImports (print compiled imports as tab-separated records)\n"
             "    --Output [preprocessor_output.txt]\n"
             "\n"
@@ -507,6 +508,12 @@ int main( int argc, char** argv )
         }
         build_tick = Timer::AccurateTick() - build_tick;
         build_time += build_tick;
+
+        if( CommandLine->IsOption( "ListFunctions" ) )
+        {
+            for( asUINT i = 0; i < module->GetFunctionCount(); ++i )
+                printf( "Function\t%s\t%s\n", fos.c_str(), module->GetFunctionByIndex( i )->GetDeclaration( false, true ) );
+        }
 
         if( CommandLine->IsOption( "ListImports" ) )
         {

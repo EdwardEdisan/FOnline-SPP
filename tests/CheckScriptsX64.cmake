@@ -28,7 +28,7 @@ check_script(Server WorldSaveRetention "World save retention passed")
 check_script(Client CarTracker "CarTracker checks passed")
 foreach(role IN ITEMS Server Client Mapper)
     set(log "${OUTPUT}/${role}.log")
-    execute_process(COMMAND "${work}/ASCompiler.exe" --ScriptsCfg "--${role}" --ListImports
+    execute_process(COMMAND "${work}/ASCompiler.exe" --ScriptsCfg "--${role}" --ListImports --ListFunctions
         WORKING_DIRECTORY "${work}" OUTPUT_FILE "${log}" ERROR_FILE "${log}"
         RESULT_VARIABLE result)
     file(STRINGS "${log}" passed REGEX "^Success$")
@@ -46,4 +46,7 @@ foreach(role IN ITEMS Server Client Mapper)
 endforeach()
 execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
     -File "${CMAKE_CURRENT_LIST_DIR}/TestScriptCycles.ps1" -LogDirectory "${OUTPUT}"
+    COMMAND_ERROR_IS_FATAL ANY)
+execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
+    -File "${CMAKE_CURRENT_LIST_DIR}/TestScriptBindings.ps1" -LogDirectory "${OUTPUT}"
     COMMAND_ERROR_IS_FATAL ANY)

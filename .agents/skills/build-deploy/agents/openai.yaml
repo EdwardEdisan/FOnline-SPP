@@ -1,0 +1,3 @@
+interface:
+  display_name: "Збірка SPP"
+  short_description: "Збірка x64 та розгортання гри й редакторів"

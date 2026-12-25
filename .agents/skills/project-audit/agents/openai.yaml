@@ -1,0 +1,3 @@
+interface:
+  display_name: "Аудит SPP"
+  short_description: "Залежності гри, редакторів і розгортання"

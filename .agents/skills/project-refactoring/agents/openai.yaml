@@ -1,0 +1,3 @@
+interface:
+  display_name: "Рефакторинг SPP"
+  short_description: "Перенесення файлів і поділ модулів SPP"

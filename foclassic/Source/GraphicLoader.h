@@ -26,7 +26,8 @@ private:
     static PtrVec   loadedAnimations;   // Pointers of AnimSet
 
     static Frame* FillNode( aiScene* scene, aiNode* node );
-    static void   FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, aiNode* node );
+    static bool   UploadMesh( MeshSubset& mesh );
+    static bool   FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, aiNode* node );
 
     // Textures
 public:

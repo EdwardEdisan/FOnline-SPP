@@ -68,6 +68,7 @@ int main( int argc, char** argv )
     LogToFile(str.c_str());
 	//LogToFile("Client_1:2:3.log");
     WriteLog( "Starting Client (%s)...\n", FOCLASSIC_VERSION_LOGSTRING );
+    LogDiagnostic( DiagnosticPhase::Initialization, "engine-init" );
 
     // Command line
     CommandLine = new CmdLine( argc, argv );
@@ -182,6 +183,7 @@ int main( int argc, char** argv )
     FOEngine = new FOClient();
     if( !FOEngine || !FOEngine->Init() )
     {
+        LogDiagnostic( DiagnosticPhase::Initialization, "engine-init-failed" );
         WriteLog( "FOClassic engine initialization fail.\n" );
         GameOpt.Quit = true;
         return -1;
@@ -189,10 +191,22 @@ int main( int argc, char** argv )
 
     #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) )
+    {
         SprMngr.StartGraphicsSmoke();
+        #if defined(SPP_GRAPHICS_TESTS)
+        if( CommandLine->IsOption( "CheckSpr" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckSpriteReadback();
+            WriteLog( "SPR cache pixel check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        #endif
+    }
     #endif
 
     // Loop
+    LogDiagnostic( DiagnosticPhase::Running, "main-loop" );
     while( !GameOpt.Quit && Fl::check() )
     {
         if( !FOEngine->MainLoop() )
@@ -204,6 +218,7 @@ int main( int argc, char** argv )
         Script::RunPrepared();
 
     // Destroy engine
+    LogDiagnostic( DiagnosticPhase::Shutdown, "engine-finish" );
     FOEngine->Finish();
     SAFEDEL( FOEngine );
 
@@ -211,6 +226,7 @@ int main( int argc, char** argv )
     #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) && !SprMngr.GraphicsSmokePassed() )
     {
+        LogDiagnostic( DiagnosticPhase::Shutdown, "graphics-check-failed" );
         WriteLog( "Graphics smoke failed during rendering or cleanup.\n" );
         result = 1;
     }

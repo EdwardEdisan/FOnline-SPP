@@ -9,7 +9,7 @@
 #include "ConstantsManager.h"
 #include "Critter.h"
 #include "CritterType.h"
-#include "FileSystem.h"
+#include "FileHandle.h"
 #include "Ini.h"
 #include "ItemManager.h"
 #include "Jobs.h"
@@ -59,7 +59,6 @@ size_t                      FOServer::ClientsSaveDataCount = 0;
 PUInt8Vec                   FOServer::WorldSaveData;
 size_t                      FOServer::WorldSaveDataBufCount = 0;
 size_t                      FOServer::WorldSaveDataBufFreeSize = 0;
-void*                       FOServer::DumpFile = NULL;
 MutexEvent                  FOServer::DumpBeginEvent;
 MutexEvent                  FOServer::DumpEndEvent;
 uint                        FOServer::SaveWorldIndex = 0;
@@ -84,9 +83,9 @@ Mutex                       FOServer::AnyDataLocker;
 StrVec                      FOServer::ServerWrongGlobalObjects;
 FOServer::TextListenVec     FOServer::TextListeners;
 Mutex                       FOServer::TextListenersLocker;
-bool                        FOServer::Active = false;
-bool                        FOServer::ActiveInProcess = false;
-bool                        FOServer::ActiveOnce = false;
+std::atomic_bool FOServer::Active = false;
+std::atomic_bool FOServer::ActiveInProcess = false;
+std::atomic_bool FOServer::ActiveOnce = false;
 ClVec                       FOServer::SaveClients;
 Mutex                       FOServer::SaveClientsLocker;
 UIntMap                     FOServer::RegIp;
@@ -202,9 +201,6 @@ void FOServer::Finish()
         WorldSaveDataBufCount = 0;
         WorldSaveDataBufFreeSize = 0;
     }
-    if( DumpFile )
-        FileClose( DumpFile );
-    DumpFile = NULL;
     SaveWorldIndex = 0;
     SaveWorldTime = 0;
     SaveWorldNextTick = 0;
@@ -219,41 +215,7 @@ void FOServer::Finish()
         (*it)->Release();
     LogClients.clear();
 
-    // Clients
-    ConnectedClientsLocker.Lock();
-    for( auto it = ConnectedClients.begin(), end = ConnectedClients.end(); it != end; ++it )
-    {
-        Client* cl = *it;
-        cl->Disconnect();
-    }
-    ConnectedClientsLocker.Unlock();
-
-    // Listen
-    shutdown( ListenSock, SD_BOTH );
-    closesocket( ListenSock );
-    ListenSock = INVALID_SOCKET;
-    ListenThread.Wait();
-
-    #if defined (USE_LIBEVENT)
-    // Net IO events
-    event_base* eb = NetIOEventHandler;
-    NetIOEventHandler = NULL;
-    if( eb )
-        event_base_loopbreak( eb );
-    NetIOThread.Wait();
-    if( eb )
-        event_base_free( eb );
-    NetIOThreadsCount = 0;
-    #else // IOCP
-    for( uint i = 0; i < NetIOThreadsCount; i++ )
-        PostQueuedCompletionStatus( NetIOCompletionPort, 0, 1, NULL );
-    for( uint i = 0; i < NetIOThreadsCount; i++ )
-        NetIOThreads[i].Wait();
-    SAFEDELA( NetIOThreads );
-    NetIOThreadsCount = 0;
-    CloseHandle( NetIOCompletionPort );
-    NetIOCompletionPort = NULL;
-    #endif
+    StopNetwork();
 
     // Managers
     AIMngr.Finish();
@@ -988,6 +950,50 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
 
     sync_mngr->UnlockAll();
     Script::FinishThread();
+}
+
+void FOServer::StopNetwork()
+{
+    // Stop accepting before taking the final snapshot of connected clients.
+    if( ListenSock != INVALID_SOCKET )
+    {
+        shutdown( ListenSock, SD_BOTH );
+        closesocket( ListenSock );
+        ListenThread.Wait();
+        ListenSock = INVALID_SOCKET;
+    }
+
+    // Clients
+    ConnectedClientsLocker.Lock();
+    for( auto it = ConnectedClients.begin(), end = ConnectedClients.end(); it != end; ++it )
+    {
+        Client* cl = *it;
+        cl->Disconnect();
+    }
+    ConnectedClientsLocker.Unlock();
+
+    #if defined (USE_LIBEVENT)
+    // Net IO events
+    event_base* eb = NetIOEventHandler;
+    NetIOEventHandler = NULL;
+    if( eb )
+        event_base_loopbreak( eb );
+    NetIOThread.Wait();
+    if( eb )
+        event_base_free( eb );
+    NetIOThreadsCount = 0;
+    #else // IOCP
+    for( uint i = 0; NetIOThreads && i < NetIOThreadsCount; i++ )
+        PostQueuedCompletionStatus( NetIOCompletionPort, 0, 1, NULL );
+    for( uint i = 0; NetIOThreads && i < NetIOThreadsCount; i++ )
+        NetIOThreads[i].Wait();
+    SAFEDELA( NetIOThreads );
+    NetIOThreadsCount = 0;
+    if( NetIOCompletionPort )
+        CloseHandle( NetIOCompletionPort );
+    NetIOCompletionPort = NULL;
+    #endif
+    WriteLog( "Network shutdown complete.\n" );
 }
 
 void FOServer::Net_Listen( void* )
@@ -3562,6 +3568,14 @@ bool FOServer::Init()
     Active = true;
     ActiveInProcess = true;
     Active = InitReal();
+    if( !Active )
+    {
+        // The normal Finish path assumes a fully initialized game world.
+        if( ListenSock != INVALID_SOCKET )
+            StopNetwork();
+        if( Script::GetEngine() )
+            FinishScriptSystem();
+    }
     ActiveInProcess = false;
     return Active;
 }
@@ -3764,7 +3778,6 @@ bool FOServer::InitReal()
         if( getsockname( ListenSock, (sockaddr*)&sin, &namelen ) )
         {
             WriteLog( "Getsockname error.\n" );
-            closesocket( ListenSock );
             return false;
         }
         WriteLog( "Taked port<%u>.\n", sin.sin_port );
@@ -3773,7 +3786,6 @@ bool FOServer::InitReal()
     if( listen( ListenSock, SOMAXCONN ) == SOCKET_ERROR )
     {
         WriteLog( "Listen error!" );
-        closesocket( ListenSock );
         return false;
     }
 
@@ -3812,14 +3824,15 @@ bool FOServer::InitReal()
     if( !NetIOEventHandler )
     {
         WriteLog( "Can't create Net IO events handler.\n" );
-        closesocket( ListenSock );
         return false;
     }
-    NetIOThread.Start( NetIO_Loop, "NetLoop" );
+    if( !NetIOThread.Start( NetIO_Loop, "NetLoop" ) )
+        return false;
     WriteLog( "Network IO threads started, count<%u>.\n", NetIOThreadsCount );
 
     // Listen
-    ListenThread.Start( Net_Listen, "NetListen" );
+    if( !ListenThread.Start( Net_Listen, "NetListen" ) )
+        return false;
     WriteLog( "Network listen thread started.\n" );
 
     # if defined (LIBEVENT_TIMEOUTS_WORKAROUND)
@@ -3830,13 +3843,12 @@ bool FOServer::InitReal()
     if( !NetIOCompletionPort )
     {
         WriteLogF( NULL, "Can't create IO Completion Port, error<%u>.\n", GetLastError() );
-        shutdown( ListenSock, SD_BOTH );
-        closesocket( ListenSock );
         return false;
     }
 
     WriteLogF( NULL, "Starting net listen thread.\n" );
-    ListenThread.Start( Net_Listen, "NetListen" );
+    if( !ListenThread.Start( Net_Listen, "NetListen" ) )
+        return false;
 
     WriteLogF( NULL, "Starting net work threads, count<%u>.\n", NetIOThreadsCount );
     NetIOThreads = new Thread[NetIOThreadsCount];
@@ -3848,7 +3860,12 @@ bool FOServer::InitReal()
         else
             Str::Format( thread_name, "NetWork" );
 
-        NetIOThreads[i].Start( NetIO_Work, thread_name );
+        if( !NetIOThreads[i].Start( NetIO_Work, thread_name ) )
+        {
+            WriteLog( "Failed to start network worker %u.\n", i );
+            NetIOThreadsCount = i;
+            return false;
+        }
     }
 
     Client::SendData = &NetIO_Output;
@@ -3858,8 +3875,6 @@ bool FOServer::InitReal()
     if( !Script::PrepareContext( ServerFunctions.Start, _FUNC_, "Game" ) || !Script::RunPrepared() || !Script::GetReturnedBool() )
     {
         WriteLogF( _FUNC_, " - Start script fail.\n" );
-        shutdown( ListenSock, SD_BOTH );
-        closesocket( ListenSock );
         return false;
     }
 
@@ -3925,8 +3940,6 @@ bool FOServer::InitReal()
     {
         if( !SingleplayerData.Lock() )
         {
-            shutdown( ListenSock, SD_BOTH );
-            closesocket( ListenSock );
             return false;
         }
         SingleplayerData.NetPort = sin.sin_port;
@@ -4708,11 +4721,27 @@ bool FOServer::NewWorld()
     return true;
 }
 
+// The synchronous save callbacks have no context argument. Only borrow the
+// current thread's output while SaveWorld owns it, including nested calls.
+namespace
+{
+    thread_local void* directWorldOutput = nullptr;
+
+    struct DirectWorldSave
+    {
+        FileHandle file;
+        void* previous = directWorldOutput;
+
+        ~DirectWorldSave() { directWorldOutput = previous; }
+    };
+}
+
 void FOServer::SaveWorld( const char* fname )
 {
     if( !fname && Singleplayer )
         return;                           // Disable autosaving in singleplayer mode
 
+    DirectWorldSave output;
     double tick;
     if( WorldSaveManager )
     {
@@ -4730,8 +4759,9 @@ void FOServer::SaveWorld( const char* fname )
         tick = Timer::AccurateTick();
         char auto_fname[MAX_FOPATH];
         Str::Format( auto_fname, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), SaveWorldIndex + 1 );
-        DumpFile = FileOpen( fname ? fname : auto_fname, true );
-        if( !DumpFile )
+        output.file.reset( FileOpen( fname ? fname : auto_fname, true ) );
+        directWorldOutput = output.file.get();
+        if( !directWorldOutput )
         {
             WriteLog( "Can't create dump file<%s>.\n", fname ? fname : auto_fname );
             return;
@@ -4810,8 +4840,6 @@ void FOServer::SaveWorld( const char* fname )
     }
     else
     {
-        FileClose( DumpFile );
-        DumpFile = NULL;
         SaveWorldIndex++;
         if( SaveWorldIndex >= WORLD_SAVE_MAX_INDEX )
             SaveWorldIndex = 0;
@@ -4824,24 +4852,24 @@ bool FOServer::LoadWorld( const char* fname )
 {
     UnloadWorld();
 
-    void* f = NULL;
+    FileHandle file;
+    char auto_fname[MAX_FOPATH];
     if( !fname )
     {
         for( int i = WORLD_SAVE_MAX_INDEX; i >= 1; i-- )
         {
-            char auto_fname[MAX_FOPATH];
             Str::Format( auto_fname, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), i );
-            f = FileOpen( auto_fname, false );
-            if( f )
+            file.reset( FileOpen( auto_fname, false ) );
+            if( file )
             {
                 WriteLog( "Load world<%s>...\n", auto_fname );
-                fname = Str::Duplicate( auto_fname );
+                fname = auto_fname;
                 SaveWorldIndex = i;
                 break;
             }
         }
 
-        if( !f )
+        if( !file )
         {
             WriteLog( "Load world... worldsave not found.\n" );
             SaveWorldIndex = 0;
@@ -4850,8 +4878,8 @@ bool FOServer::LoadWorld( const char* fname )
     }
     else
     {
-        f = FileOpen( fname, false );
-        if( !f )
+        file.reset( FileOpen( fname, false ) );
+        if( !file )
         {
             WriteLog( "Load world<%s>... not found\n", fname );
             return false;
@@ -4860,13 +4888,13 @@ bool FOServer::LoadWorld( const char* fname )
         WriteLog( "Load world<%s>...\n", fname );
     }
 
+    void* const f = file.get();
     // File begin
     uint8  signature[sizeof(WorldSaveSignature)];
     uint16 version = 0;
     if( !FileRead( f, &signature, sizeof(signature) ) )
     {
         WriteLog( "Unable to read signature of world dump file.\n" );
-        FileClose( f );
         return false;
     }
 
@@ -4875,7 +4903,6 @@ bool FOServer::LoadWorld( const char* fname )
     if( signature[1] == 0x0F && signature[2] == 0xAB && signature[3] == 0x01 )
     {
         WriteLog( "World dump file ignored.\n" );
-        FileClose( f );
         return false;
     }
     #else
@@ -4887,7 +4914,6 @@ bool FOServer::LoadWorld( const char* fname )
         if( signature[0] != 0x13 )
         {
             WriteLog( "Legacy world dump file ignored (invalid version; expected 0x13, got 0x%X).\n", signature[0] );
-            FileClose( f );
             return false;
         }
 
@@ -4909,7 +4935,6 @@ bool FOServer::LoadWorld( const char* fname )
         if( !BINARY_SIGNATURE_VALID( WorldSaveSignature, signature ) )
         {
             WriteLog( "Invalid signature of world dump file.\n" );
-            FileClose( f );
             return false;
         }
         // handle version mismatch
@@ -4917,7 +4942,6 @@ bool FOServer::LoadWorld( const char* fname )
         if( sigversion < WORLD_SAVE_V1 || sigversion > WORLD_SAVE_LAST )
         {
             WriteLog( "Unknown version<%u> of world dump file.\n", version );
-            FileClose( f );
             return false;
         }
     }
@@ -4957,7 +4981,6 @@ bool FOServer::LoadWorld( const char* fname )
         if( !FileRead( f, &legacy_version, sizeof(legacy_version) ) )
         {
             WriteLog( "World dump file truncated" );
-            FileClose( f );
             return false;
         }
 
@@ -4966,7 +4989,6 @@ bool FOServer::LoadWorld( const char* fname )
         else
         {
             WriteLog( "World dump file truncated\n" );
-            FileClose( f );
             return false;
         }
     }
@@ -4975,10 +4997,9 @@ bool FOServer::LoadWorld( const char* fname )
     if( !FileRead( f, &version_, sizeof(version_) ) )
     {
         WriteLog( "World dump file truncated" );
-        FileClose( f );
         return false;
     }
-    FileClose( f );
+    file.reset();
 
     if( version != version_ )
     {
@@ -5064,7 +5085,7 @@ void FOServer::AddWorldSaveData( void* data, size_t size )
         if( !WorldSaveManager )
         {
             const size_t chunk = size < WORLD_SAVE_DATA_BUFFER_SIZE ? size : WORLD_SAVE_DATA_BUFFER_SIZE;
-            if( !FileWrite( DumpFile, src, static_cast<uint>( chunk ) ) )
+            if( !FileWrite( directWorldOutput, src, static_cast<uint>( chunk ) ) )
             {
                 WriteLog( "Failed to write world save data.\n" );
                 return;
@@ -5134,7 +5155,7 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
         FileManager::GetFullPath( NULL, PATH_SERVER_CLIENTS, clients_path );
 
         // Save world data
-        void* fworld = FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 ), true );
+        FileHandle fworld( FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 ), true ) );
         if( fworld )
         {
             for( size_t i = 0; i < WorldSaveDataBufCount; i++ )
@@ -5143,10 +5164,10 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
                 size_t flush = WORLD_SAVE_DATA_BUFFER_SIZE;
                 if( i == WorldSaveDataBufCount - 1 )
                     flush -= WorldSaveDataBufFreeSize;
-                FileWrite( fworld, ptr, static_cast<uint>( flush ) );
+                FileWrite( fworld.get(), ptr, static_cast<uint>( flush ) );
                 Thread::Sleep( 1 );
             }
-            FileClose( fworld );
+            fworld.reset();
             SaveWorldIndex++;
             if( SaveWorldIndex >= WORLD_SAVE_MAX_INDEX )
                 SaveWorldIndex = 0;
@@ -5163,32 +5184,31 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
 
             char            fileName[MAX_FOPATH];
             Str::Format( fileName, "%s%s.client", clients_path, csd.Name );
-            void*           fc = FileOpen( fileName, true );
+            FileHandle fc( FileOpen( fileName, true ) );
             if( !fc )
             {
                 WriteLogF( _FUNC_, " - Unable to open client save file<%s>.\n", fileName );
                 continue;
             }
 
-            FileWrite( fc, ClientSaveSignature, sizeof(ClientSaveSignature) );
-            FileWrite( fc, csd.PasswordHash, sizeof(csd.PasswordHash) );
-            FileWrite( fc, &csd.Data, sizeof(csd.Data) );
-            FileWrite( fc, &csd.DataExt, sizeof(csd.DataExt) );
+            FileWrite( fc.get(), ClientSaveSignature, sizeof(ClientSaveSignature) );
+            FileWrite( fc.get(), csd.PasswordHash, sizeof(csd.PasswordHash) );
+            FileWrite( fc.get(), &csd.Data, sizeof(csd.Data) );
+            FileWrite( fc.get(), &csd.DataExt, sizeof(csd.DataExt) );
             uint te_count = (uint)csd.TimeEvents.size();
-            FileWrite( fc, &te_count, sizeof(te_count) );
+            FileWrite( fc.get(), &te_count, sizeof(te_count) );
             if( te_count )
-                FileWrite( fc, &csd.TimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) );
-            FileClose( fc );
+                FileWrite( fc.get(), &csd.TimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) );
             Thread::Sleep( 1 );
         }
 
         // Clear old dump files
         for( auto it = SaveWorldDeleteIndexes.begin(), end = SaveWorldDeleteIndexes.end(); it != end; ++it )
         {
-            void* fold = FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, *it ), true );
+            FileHandle fold( FileOpen( Str::Format( fname, "%sworld%04d.fo", save_path, *it ), true ) );
             if( fold )
             {
-                FileClose( fold );
+                fold.reset();
                 FileDelete( fname );
             }
         }

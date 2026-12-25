@@ -12,45 +12,42 @@ using namespace std;
 
 bool DataFileDat::Init( const char* fname )
 {
-    datHandle = NULL;
-    memTree = NULL;
+    datHandle.reset();
+    filesTree.clear();
+    SAFEDELA( memTree );
     fileName = fname;
     readBuf.resize( 0x40000 );
 
-    datHandle = FileOpen( fname, false );
-    if( !datHandle )
+    FileHandle file( FileOpen( fname, false ) );
+    if( !file )
     {
         App.WriteLogF( _FUNC_, " - Cannot open file.\n" );
         return false;
     }
 
-    FileGetTime( datHandle, timeCreate, timeAccess, timeWrite );
+    FileGetTime( file.get(), timeCreate, timeAccess, timeWrite );
 
-    if( !ReadTree() )
+    if( !ReadTree( file.get() ) )
     {
         App.WriteLogF( _FUNC_, " - Read file tree fail.\n" );
         return false;
     }
 
+    datHandle = std::move( file );
     return true;
 }
 
 DataFileDat::~DataFileDat()
 {
-    if( datHandle )
-    {
-        FileClose( datHandle );
-        datHandle = NULL;
-    }
     SAFEDELA( memTree );
 }
 
-bool DataFileDat::ReadTree()
+bool DataFileDat::ReadTree( void* file )
 {
     uint version;
-    if( !FileSetPointer( datHandle, -12, SEEK_END ) )
+    if( !FileSetPointer( file, -12, SEEK_END ) )
         return false;
-    if( !FileRead( datHandle, &version, 4 ) )
+    if( !FileRead( file, &version, 4 ) )
         return false;
 
     // DAT 2.1 Arcanum
@@ -60,20 +57,20 @@ bool DataFileDat::ReadTree()
         uint files_total, tree_size;
 
         // Read info
-        if( !FileSetPointer( datHandle, -4, SEEK_END ) )
+        if( !FileSetPointer( file, -4, SEEK_END ) )
             return false;
-        if( !FileRead( datHandle, &tree_size, 4 ) )
+        if( !FileRead( file, &tree_size, 4 ) )
             return false;
 
         // Read tree
-        if( !FileSetPointer( datHandle, -(int)tree_size, SEEK_END ) )
+        if( !FileSetPointer( file, -(int)tree_size, SEEK_END ) )
             return false;
-        if( !FileRead( datHandle, &files_total, 4 ) )
+        if( !FileRead( file, &files_total, 4 ) )
             return false;
         tree_size -= 28 + 4;     // Subtract information block and files total
         memTree = new uint8[tree_size];
         memzero( memTree, tree_size );
-        if( !FileRead( datHandle, memTree, tree_size ) )
+        if( !FileRead( file, memTree, tree_size ) )
             return false;
 
         // Indexing tree
@@ -109,35 +106,35 @@ bool DataFileDat::ReadTree()
     uint dir_count, dat_size, files_total, tree_size;
 
     // Read info
-    if( !FileSetPointer( datHandle, -8, SEEK_END ) )
+    if( !FileSetPointer( file, -8, SEEK_END ) )
         return false;
-    if( !FileRead( datHandle, &tree_size, 4 ) )
+    if( !FileRead( file, &tree_size, 4 ) )
         return false;
-    if( !FileRead( datHandle, &dat_size, 4 ) )
+    if( !FileRead( file, &dat_size, 4 ) )
         return false;
 
     // Check for DAT1.0 Fallout1 dat file
-    if( !FileSetPointer( datHandle, 0, SEEK_SET ) )
+    if( !FileSetPointer( file, 0, SEEK_SET ) )
         return false;
-    if( !FileRead( datHandle, &dir_count, 4 ) )
+    if( !FileRead( file, &dir_count, 4 ) )
         return false;
     dir_count >>= 24;
     if( dir_count == 0x01 || dir_count == 0x33 )
         return false;
 
     // Check for truncated
-    if( FileGetSize( datHandle ) != dat_size )
+    if( FileGetSize( file ) != dat_size )
         return false;
 
     // Read tree
-    if( !FileSetPointer( datHandle, -( (int)tree_size + 8 ), SEEK_END ) )
+    if( !FileSetPointer( file, -( (int)tree_size + 8 ), SEEK_END ) )
         return false;
-    if( !FileRead( datHandle, &files_total, 4 ) )
+    if( !FileRead( file, &files_total, 4 ) )
         return false;
     tree_size -= 4;
     memTree = new uint8[tree_size];
     memzero( memTree, tree_size );
-    if( !FileRead( datHandle, memTree, tree_size ) )
+    if( !FileRead( file, memTree, tree_size ) )
         return false;
 
     // Indexing tree
@@ -183,7 +180,7 @@ uint8* DataFileDat::OpenFile( const char* fname, uint& len )
     memcpy( &packed_size, ptr + 5, sizeof(packed_size) );
     memcpy( &offset, ptr + 9, sizeof(offset) );
 
-    if( !FileSetPointer( datHandle, offset, SEEK_SET ) )
+    if( !FileSetPointer( datHandle.get(), offset, SEEK_SET ) )
         return NULL;
 
     len = real_size;
@@ -191,7 +188,7 @@ uint8* DataFileDat::OpenFile( const char* fname, uint& len )
 
     if( !type )
     {
-        if( !FileRead( datHandle, buf, len ) )
+        if( !FileRead( datHandle.get(), buf, len ) )
         {
             delete[] buf;
             return NULL;
@@ -221,7 +218,7 @@ uint8* DataFileDat::OpenFile( const char* fname, uint& len )
             {
                 stream.next_in = &readBuf[0];
                 uint rb;
-                if( !FileRead( datHandle, &readBuf[0], MIN( left, (uint)readBuf.size() ), &rb ) )
+                if( !FileRead( datHandle.get(), &readBuf[0], MIN( left, (uint)readBuf.size() ), &rb ) )
                 {
                     delete[] buf;
                     return NULL;

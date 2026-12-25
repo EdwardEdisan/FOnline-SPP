@@ -45,6 +45,7 @@ int main( int argc, char** argv )
     // Logging
     LogToFile( "Mapper.log" );
     WriteLog( "Starting Mapper (%s)...\n", FOCLASSIC_VERSION_LOGSTRING );
+    LogDiagnostic( DiagnosticPhase::Initialization, "engine-init" );
 
     // Command line
     CommandLine = new CmdLine( argc, argv );
@@ -70,6 +71,7 @@ int main( int argc, char** argv )
     Mapper = new FOMapper();
     if( !Mapper || !Mapper->Init() )
     {
+        LogDiagnostic( DiagnosticPhase::Initialization, "engine-init-failed" );
         WriteLog( "FOnline engine initialization fail.\n" );
         GameOpt.Quit = true;
         return -1;
@@ -77,10 +79,22 @@ int main( int argc, char** argv )
 
     #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) )
+    {
         SprMngr.StartGraphicsSmoke();
+        #if defined(SPP_GRAPHICS_TESTS)
+        if( CommandLine->IsOption( "CheckSpr" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckSpriteReadback();
+            WriteLog( "SPR cache pixel check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        #endif
+    }
     #endif
 
     // Loop
+    LogDiagnostic( DiagnosticPhase::Running, "main-loop" );
     while( !GameOpt.Quit && Fl::check() )
         Mapper->MainLoop();
     GameOpt.Quit = true;
@@ -89,6 +103,7 @@ int main( int argc, char** argv )
         Script::RunPrepared();
 
     // Destroy engine
+    LogDiagnostic( DiagnosticPhase::Shutdown, "engine-finish" );
     Mapper->Finish();
     SAFEDEL( Mapper );
 
@@ -96,6 +111,7 @@ int main( int argc, char** argv )
     #if defined(FO_WINDOWS)
     if( CommandLine->IsOption( "GraphicsSmoke" ) && !SprMngr.GraphicsSmokePassed() )
     {
+        LogDiagnostic( DiagnosticPhase::Shutdown, "graphics-check-failed" );
         WriteLog( "Graphics smoke failed during rendering or cleanup.\n" );
         result = 1;
     }

@@ -3,7 +3,7 @@
 
 #include <unzip.h>
 
-#include "FileSystem.h"
+#include "FileHandle.h"
 #include "Text.h"
 #include "Zip.h"
 
@@ -22,16 +22,16 @@ bool DataFileZip::Init( const char* fname )
         return false;
     }
 
-    void* file = FileOpen( fname, false );
+    FileHandle file( FileOpen( fname, false ) );
     if( !file )
     {
         App.WriteLogF( _FUNC_, " - Cannot open file.\n" );
         return false;
     }
 
-    FileGetTime( file, timeCreate, timeAccess, timeWrite );
+    FileGetTime( file.get(), timeCreate, timeAccess, timeWrite );
 
-    FileClose( file );
+    file.reset();
 
     #ifdef FO_WINDOWS
     wchar_t path_wc[MAX_FOPATH];

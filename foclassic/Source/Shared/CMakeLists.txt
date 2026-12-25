@@ -5,6 +5,8 @@
 find_package( Threads )
 
 add_library( Shared "" )
+set_property( SOURCE Exception.cpp APPEND PROPERTY COMPILE_DEFINITIONS
+    SPP_CONFIGURATION="$<CONFIG>" "$<$<BOOL:${SPP_ASAN}>:SPP_DIAGNOSTIC_ASAN>" )
 target_sources( Shared
 	PUBLIC
 		${ENGINE_GLOBAL_HEADER_FILE}

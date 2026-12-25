@@ -1,4 +1,9 @@
 #include "Core.h"
+#include <atomic>
+#include <cstdio>
+#ifndef FO_WINDOWS
+# include <unistd.h>
+#endif
 
 #include "App.h"
 
@@ -21,6 +26,35 @@ char DumpMess[] =
 
 char AppName[128] = { 0 };
 char ManualDumpAppendix[128] = { 0 };
+
+// The dump writer must not acquire the logging mutex or allocate a string.
+static std::atomic<DiagnosticPhase> CurrentPhase{ DiagnosticPhase::Startup };
+
+void SetDiagnosticPhase( DiagnosticPhase phase )
+{
+    CurrentPhase.store( phase, std::memory_order_relaxed );
+}
+
+void FormatDiagnostic( char (&line)[512], const char* event )
+{
+    static constexpr const char* phases[] = { "startup", "initialization", "running", "shutdown" };
+    const auto phase = CurrentPhase.load( std::memory_order_relaxed );
+    #ifdef FO_WINDOWS
+    const auto pid = GetCurrentProcessId();
+    #else
+    const auto pid = getpid();
+    #endif
+    std::snprintf( line, sizeof(line),
+                   "Diagnostic component=%s version=%d.%d config=%s arch=%s asan=%d pid=%lu tid=%u phase=%s event=%s",
+                   AppName[0] ? AppName : "unknown", FOCLASSIC_VERSION, FOCLASSIC_VERSION_CUSTOM,
+                   SPP_CONFIGURATION, sizeof(void*) == 8 ? "x64" : "x86",
+                   #ifdef SPP_DIAGNOSTIC_ASAN
+                   1,
+                   #else
+                   0,
+                   #endif
+                   static_cast<unsigned long>( pid ), Thread::GetCurrentId(), phases[static_cast<unsigned>( phase )], event );
+}
 
 #ifdef FO_WINDOWS
 
@@ -85,6 +119,10 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
     if( f )
     {
         // Generic info
+        char diagnostic[512];
+        FormatDiagnostic( diagnostic, except ? "crash" : "manual-dump" );
+        fprintf( f, "%s\n", diagnostic );
+        fflush( f );
         fprintf( f, "Application\n" );
         fprintf( f, "\tName        %s\n", AppName );
         fprintf( f, "\tVersion     %u",  FOCLASSIC_VERSION );
@@ -107,6 +145,7 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
         if( except )
         {
             fprintf( f, "Exception\n" );
+            fprintf( f, "\tNativeCode  0x%08lX\n", except->ExceptionRecord->ExceptionCode );
             fprintf( f, "\tCode      " );
             switch( except->ExceptionRecord->ExceptionCode )
             {
@@ -291,7 +330,12 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
                             if( entry.moduleName[0] == 0 )
                                 strcpy_s( entry.moduleName, "???" );
 
-                            fprintf( f, "\t%s, %s + %lld", entry.moduleName, entry.name, entry.offsetFromSmybol );
+                            // Keep a usable module offset even without the matching PDB.
+                            if( entry.baseOfImage && entry.offset >= entry.baseOfImage )
+                                fprintf( f, "\t%s+0x%llX", entry.moduleName, entry.offset - entry.baseOfImage );
+                            else
+                                fprintf( f, "\t%s PC=0x%llX", entry.moduleName, entry.offset );
+                            fprintf( f, ", %s + %llu", entry.name, entry.offsetFromSmybol );
                             if( entry.lineFileName[0] != 0 )
                                 fprintf( f, ", %s (%d)\n", entry.lineFileName, entry.lineNumber );
                             else
@@ -396,7 +440,7 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
         fprintf( f, "Loaded modules\n" );
         if( EnumProcessModules( process, modules, sizeof(modules), &needed ) )
         {
-            for( int i = 0; i < (int)(needed / sizeof(HMODULE) ); i++ )
+            for( size_t i = 0; i < sizeof(modules) / sizeof(modules[0]) && i < needed / sizeof(HMODULE); i++ )
             {
                 char module_name[MAX_PATH] = { 0 };
                 if( GetModuleFileNameEx( process, modules[i], module_name, sizeof(module_name) ) )
@@ -407,7 +451,6 @@ LONG WINAPI TopLevelFilterReadableDump( EXCEPTION_POINTERS* except )
         }
 
         SymCleanup( process );
-        CloseHandle( process );
         fclose( f );
 
         Str::Format( mess, DumpMess, dump_path );
@@ -570,6 +613,10 @@ void TerminationHandler( int signum, siginfo_t* siginfo, void* context )
     if( f )
     {
         // Generic info
+        char diagnostic[512];
+        FormatDiagnostic( diagnostic, signum ? "crash" : "manual-dump" );
+        fprintf( f, "%s\n", diagnostic );
+        fflush( f );
         fprintf( f, "Application\n" );
         fprintf( f, "\tName        %s\n", AppName );
         fprintf( f, "\tVersion     %u\n",  FOCLASSIC_VERSION );

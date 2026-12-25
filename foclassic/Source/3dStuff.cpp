@@ -9,6 +9,7 @@
 #include "FileManager.h"
 #include "GameOptions.h"
 #include "GraphicLoader.h"
+#include "ScopedGlObject.h"
 #include "Log.h"
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
@@ -1294,12 +1295,18 @@ bool Animation3d::StartUp()
     GL( glHint( GL_PERSPECTIVE_CORRECTION_HINT, GL_NICEST ) );
 
     // Depth FBO
-    GL( glGenFramebuffers( 1, &FBODepth ) );
-    GL( glBindFramebuffer( GL_FRAMEBUFFER, FBODepth ) );
+    ScopedGlObject<[]( GLuint id ) { glDeleteFramebuffers( 1, &id ); }> depthFbo;
+    ScopedGlObject<[]( GLuint id ) { glDeleteTextures( 1, &id ); }> depthTexture;
+    GL( glGenFramebuffers( 1, &depthFbo.id ) );
+    if( !depthFbo.id )
+        return false;
+    GL( glBindFramebuffer( GL_FRAMEBUFFER, depthFbo.id ) );
     GL( glDrawBuffer( GL_NONE ) );
     GL( glReadBuffer( GL_NONE ) );
-    GL( glGenTextures( 1, &DepthTexId ) );
-    GL( glBindTexture( GL_TEXTURE_2D, DepthTexId ) );
+    GL( glGenTextures( 1, &depthTexture.id ) );
+    if( !depthTexture.id )
+        return false;
+    GL( glBindTexture( GL_TEXTURE_2D, depthTexture.id ) );
     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_MODE, GL_COMPARE_R_TO_TEXTURE);
     // glTexParameteri(GL_TEXTURE_2D, GL_TEXTURE_COMPARE_FUNC, GL_LEQUAL);
     GL( glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MIN_FILTER, GL_NEAREST ) );
@@ -1307,7 +1314,7 @@ bool Animation3d::StartUp()
     GL( glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_CLAMP ) );
     GL( glTexParameterf( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_CLAMP ) );
     GL( glTexImage2D( GL_TEXTURE_2D, 0, GL_DEPTH_COMPONENT, ModeWidth, ModeHeight, 0, GL_DEPTH_COMPONENT, GL_UNSIGNED_SHORT, NULL ) );
-    GL( glFramebufferTexture2D( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, DepthTexId, 0 ) );
+    GL( glFramebufferTexture2D( GL_FRAMEBUFFER, GL_DEPTH_ATTACHMENT, GL_TEXTURE_2D, depthTexture.id, 0 ) );
     GLenum status;
     GL( status = glCheckFramebufferStatus( GL_FRAMEBUFFER ) );
     if( status != GL_FRAMEBUFFER_COMPLETE )
@@ -1316,6 +1323,8 @@ bool Animation3d::StartUp()
         return false;
     }
     GL( glBindFramebuffer( GL_FRAMEBUFFER, 0 ) );
+    FBODepth = depthFbo.release();
+    DepthTexId = depthTexture.release();
     # endif
 
     // Identity matrix
@@ -1369,6 +1378,13 @@ bool Animation3d::SetScreenSize( int width, int height )
 
 void Animation3d::Finish()
 {
+    # ifdef SHADOW_MAP
+    if( FBODepth )
+        GL( glDeleteFramebuffers( 1, &FBODepth ) );
+    if( DepthTexId )
+        GL( glDeleteTextures( 1, &DepthTexId ) );
+    FBODepth = DepthTexId = 0;
+    # endif
     for( auto it = Animation3dEntity::allEntities.begin(), end = Animation3dEntity::allEntities.end(); it != end; ++it )
         delete *it;
     Animation3dEntity::allEntities.clear();

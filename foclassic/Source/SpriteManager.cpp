@@ -1,5 +1,7 @@
 #include "Core.h"
 
+#include <array>
+#include <memory>
 #include <time.h>
 
 # include <GL/glew.h>
@@ -18,6 +20,8 @@
 #include "Log.h"
 #include "Random.h"
 #include "SpriteManager.h"
+#include "SpriteFileCache.h"
+#include "ScopedGlObject.h"
 #include "Timer.h"
 #include "Window.h"
 
@@ -30,6 +34,7 @@
 using namespace std;
 
 SpriteManager SprMngr;
+SpriteFileCache SpriteManager::spriteFiles;
 AnyFrames*    SpriteManager::DummyAnimation = NULL;
 
 #define SPR_BUFFER_COUNT           (10000)
@@ -177,14 +182,11 @@ bool SpriteManager::Init( SpriteMngrParams& params )
     // 3d stuff
     if( !Animation3d::StartUp() )
         return false;
-    if( !Animation3d::SetScreenSize( modeWidth, modeHeight ) )
+    if( !Animation3d::SetScreenSize( modeWidth, modeHeight ) || !InitRenderStates() || !InitBuffers() )
+    {
+        Animation3d::Finish();
         return false;
-
-    // Render stuff
-    if( !InitRenderStates() )
-        return false;
-    if( !InitBuffers() )
-        return false;
+    }
 
     // Sprites buffer
     sprData.resize( SPR_BUFFER_COUNT );
@@ -215,7 +217,10 @@ bool SpriteManager::Init( SpriteMngrParams& params )
 
     // Default effects
     if( !GraphicLoader::LoadDefaultEffects() )
+    {
+        Finish();
         return false;
+    }
 
     // Render targets
     if( !CreateRenderTarget( rtMain, true, false, 0, 0, true ) ||
@@ -224,6 +229,7 @@ bool SpriteManager::Init( SpriteMngrParams& params )
         !CreateRenderTarget( rt3D, true ) )
     {
         WriteLog( "Can't create render targets.\n" );
+        Finish();
         return false;
     }
     CreateRenderTarget( rt3DMS, true, true );
@@ -244,6 +250,7 @@ bool SpriteManager::Init( SpriteMngrParams& params )
         if( !DummyAnimation )
         {
             WriteLog( "Can't create dummy animation.\n" );
+            Finish();
             return false;
         }
     }
@@ -267,16 +274,23 @@ void SpriteManager::FreeBuffers()
 
 bool SpriteManager::InitBuffers()
 {
-    FreeBuffers();
+    ScopedBuffer vertices, indices;
+    ScopedVertexArray layout;
 
     // Vertex buffer
-    vBuffer.resize( flushSprCnt * 4 );
-    GL( glGenBuffers( 1, &vbMain ) );
-    GL( glBindBuffer( GL_ARRAY_BUFFER, vbMain ) );
+    VertexVec pendingVertices( flushSprCnt * 4 );
+    GL( glGenBuffers( 1, &vertices.id ) );
+    if( !vertices.id )
+        return false;
+    GL( glBindBuffer( GL_ARRAY_BUFFER, vertices.id ) );
     GL( glBufferData( GL_ARRAY_BUFFER, flushSprCnt * 4 * sizeof(Vertex), NULL, GL_DYNAMIC_DRAW ) );
+    GLint bytes = 0;
+    GL( glGetBufferParameteriv( GL_ARRAY_BUFFER, GL_BUFFER_SIZE, &bytes ) );
+    if( bytes <= 0 || static_cast<size_t>( bytes ) != pendingVertices.size() * sizeof(Vertex) )
+        return false;
 
     // Index buffers
-    uint16* ind = new uint16[6 * flushSprCnt];
+    std::vector<uint16> ind( 6 * flushSprCnt );
     for( int i = 0; i < flushSprCnt; i++ )
     {
         ind[6 * i + 0] = static_cast<uint16>( 4 * i + 0 );
@@ -286,18 +300,24 @@ bool SpriteManager::InitBuffers()
         ind[6 * i + 4] = static_cast<uint16>( 4 * i + 2 );
         ind[6 * i + 5] = static_cast<uint16>( 4 * i + 3 );
     }
-    GL( glGenBuffers( 1, &ibMain ) );
-    GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibMain ) );
-    GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, flushSprCnt * 6 * sizeof(uint16), ind, GL_STATIC_DRAW ) );
-    delete[] ind;
+    GL( glGenBuffers( 1, &indices.id ) );
+    if( !indices.id )
+        return false;
+    GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, indices.id ) );
+    GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, flushSprCnt * 6 * sizeof(uint16), ind.data(), GL_STATIC_DRAW ) );
+    GL( glGetBufferParameteriv( GL_ELEMENT_ARRAY_BUFFER, GL_BUFFER_SIZE, &bytes ) );
+    if( bytes <= 0 || static_cast<size_t>( bytes ) != ind.size() * sizeof(uint16) )
+        return false;
 
     // Vertex array
     if( GLEW_ARB_vertex_array_object && (GLEW_ARB_framebuffer_object || GLEW_EXT_framebuffer_object) )
     {
-        GL( glGenVertexArrays( 1, &vaMain ) );
-        GL( glBindVertexArray( vaMain ) );
-        GL( glBindBuffer( GL_ARRAY_BUFFER, vbMain ) );
-        GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, ibMain ) );
+        GL( glGenVertexArrays( 1, &layout.id ) );
+        if( !layout.id )
+            return false;
+        GL( glBindVertexArray( layout.id ) );
+        GL( glBindBuffer( GL_ARRAY_BUFFER, vertices.id ) );
+        GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, indices.id ) );
         GL( glVertexAttribPointer( 0, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)OFFSETOF( Vertex, x ) ) );
         GL( glVertexAttribPointer( 1, 4, GL_UNSIGNED_BYTE, GL_TRUE, sizeof(Vertex), (void*)OFFSETOF( Vertex, diffuse ) ) );
         GL( glVertexAttribPointer( 2, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex), (void*)OFFSETOF( Vertex, tu ) ) );
@@ -310,6 +330,11 @@ bool SpriteManager::InitBuffers()
     }
 
 
+    FreeBuffers();
+    vBuffer.swap( pendingVertices );
+    vbMain = vertices.release();
+    ibMain = indices.release();
+    vaMain = layout.release();
     return true;
 }
 
@@ -346,6 +371,7 @@ bool SpriteManager::InitRenderStates()
 
 void SpriteManager::Finish()
 {
+    spriteFiles.Clear();
     if( !isInit )
         return;
     WriteLog( "Sprite manager finish...\n" );
@@ -475,10 +501,44 @@ bool SpriteManager::Restore()
     return true;
 }
 
-bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bool multisampling /* = false */, uint width /* = 0 */, uint height /* = 0 */, bool tex_linear /* = false */ )
+namespace
 {
-    // Zero data
-    memzero( &rt, sizeof(rt) );
+    // Own the complete target, including partially initialized attachments.
+    struct PendingRenderTarget
+    {
+        SpriteManager& manager;
+        RenderTarget value{};
+        GLuint previousFbo;
+
+        explicit PendingRenderTarget( SpriteManager& owner, GLuint previous = 0 ) :
+            manager( owner ), previousFbo( previous ) {}
+        PendingRenderTarget( const PendingRenderTarget& ) = delete;
+        PendingRenderTarget& operator=( const PendingRenderTarget& ) = delete;
+        ~PendingRenderTarget()
+        {
+            const bool restore = value.FBO && previousFbo;
+            manager.DeleteRenderTarget( value );
+            if( restore )
+            {
+                if( GLEW_ARB_framebuffer_object )
+                {
+                    GL( glBindFramebuffer( GL_FRAMEBUFFER, previousFbo ) );
+                }
+                else if( GLEW_EXT_framebuffer_object )
+                {
+                    GL( glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, previousFbo ) );
+                }
+            }
+        }
+        RenderTarget release() { return std::exchange( value, RenderTarget{} ); }
+    };
+}
+
+bool SpriteManager::CreateRenderTarget( RenderTarget& result, bool depth_stencil, bool multisampling /* = false */, uint width /* = 0 */, uint height /* = 0 */, bool tex_linear /* = false */ )
+{
+    result = {};
+    PendingRenderTarget pending( *this, rtStack.empty() ? 0 : rtStack.back()->FBO );
+    auto& rt = pending.value;
     width = (width ? width : modeWidth);
     height = (height ? height : modeHeight);
 
@@ -514,11 +574,27 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
     if( GLEW_ARB_framebuffer_object )
     {
         GL( glGenFramebuffers( 1, &rt.FBO ) );
+        if( !rt.FBO )
+            return false;
+        if( depth_stencil )
+        {
+            GL( glGenRenderbuffers( 1, &rt.DepthStencilBuffer ) );
+            if( !rt.DepthStencilBuffer )
+                return false;
+        }
         GL( glBindFramebuffer( GL_FRAMEBUFFER, rt.FBO ) );
     }
     else if( GLEW_EXT_framebuffer_object )
     {
         GL( glGenFramebuffersEXT( 1, &rt.FBO ) );
+        if( !rt.FBO )
+            return false;
+        if( depth_stencil )
+        {
+            GL( glGenRenderbuffersEXT( 1, &rt.DepthStencilBuffer ) );
+            if( !rt.DepthStencilBuffer )
+                return false;
+        }
         GL( glBindFramebufferEXT( GL_FRAMEBUFFER_EXT, rt.FBO ) );
     }
 
@@ -591,7 +667,11 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
             return false;
         }
         rt.PBufferDC = wglGetPbufferDCARB( rt.PBuffer );
+        if( !rt.PBufferDC )
+            return false;
         rt.PBufferGLC = wglCreateContext( rt.PBufferDC );
+        if( !rt.PBufferGLC )
+            return false;
 
         // Check created sizes
         int width_, height_;
@@ -600,7 +680,6 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( width_ < 0 || height_ < 0 || width != static_cast<uint>( width_ ) || height != static_cast<uint>( height_ ) )
         {
             WriteLogF( _FUNC_, " - PBuffer wrong sizes.\n" );
-            DeleteRenderTarget( rt );
             return false;
         }
 
@@ -615,7 +694,8 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
     }
 
     // Texture
-    Texture* tex = new Texture();
+    rt.TargetTexture = new Texture();
+    Texture* tex = rt.TargetTexture;
     tex->Data = NULL;
     tex->Size = width * height * 4;
     tex->Width = width;
@@ -629,6 +709,8 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         tex->PBuffer = rt.PBuffer;
     # endif
     GL( glGenTextures( 1, &tex->Id ) );
+    if( !tex->Id )
+        return false;
     if( !multisampling )
     {
         GL( glBindTexture( GL_TEXTURE_2D, tex->Id ) );
@@ -660,14 +742,12 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
             GL( glFramebufferTexture2DEXT( GL_FRAMEBUFFER_EXT, GL_COLOR_ATTACHMENT0_EXT, GL_TEXTURE_2D_MULTISAMPLE, tex->Id, 0 ) );
         }
     }
-    rt.TargetTexture = tex;
 
     // Depth / stencil
     if( depth_stencil )
     {
         if( GLEW_ARB_framebuffer_object )
         {
-            GL( glGenRenderbuffers( 1, &rt.DepthStencilBuffer ) );
             GL( glBindRenderbuffer( GL_RENDERBUFFER, rt.DepthStencilBuffer ) );
             if( !multisampling )
             {
@@ -682,7 +762,6 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         }
         else if( GLEW_EXT_framebuffer_object )
         {
-            GL( glGenRenderbuffersEXT( 1, &rt.DepthStencilBuffer ) );
             GL( glBindRenderbufferEXT( GL_RENDERBUFFER_EXT, rt.DepthStencilBuffer ) );
             if( !multisampling )
             {
@@ -720,7 +799,6 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( status != GL_FRAMEBUFFER_COMPLETE )
         {
             WriteLogF( _FUNC_, " - Framebuffer not created, status<%08X>.\n", status );
-            DeleteRenderTarget( rt );
             return false;
         }
     }
@@ -731,7 +809,6 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
         if( status != GL_FRAMEBUFFER_COMPLETE_EXT )
         {
             WriteLogF( _FUNC_, " - FramebufferExt not created, status<%08X>.\n", status );
-            DeleteRenderTarget( rt );
             return false;
         }
     }
@@ -760,6 +837,7 @@ bool SpriteManager::CreateRenderTarget( RenderTarget& rt, bool depth_stencil, bo
     if( depth_stencil )
         ClearCurrentRenderTargetDS( true, true );
     PopRenderTarget();
+    result = pending.release();
     return true;
 }
 
@@ -786,8 +864,10 @@ void SpriteManager::DeleteRenderTarget( RenderTarget& rt )
     else
     {
         # ifdef FO_WINDOWS
-        WGL( wglDeleteContext( rt.PBufferGLC ) );
-        wglReleasePbufferDCARB( rt.PBuffer, rt.PBufferDC );
+        if( rt.PBufferGLC )
+            WGL( wglDeleteContext( rt.PBufferGLC ) );
+        if( rt.PBufferDC )
+            wglReleasePbufferDCARB( rt.PBuffer, rt.PBufferDC );
         WGL( wglDestroyPbufferARB( rt.PBuffer ) );
         # endif
     }
@@ -1400,26 +1480,13 @@ AnyFrames* SpriteManager::CreateAnimation( uint frames, uint ticks )
     if( !frames || frames > 10000 )
         return NULL;
 
-    AnyFrames* anim = new AnyFrames();
-    if( !anim )
-        return NULL;
-
-    anim->Ind = new uint[frames];
-    if( !anim->Ind )
-        return NULL;
-    memzero( anim->Ind, sizeof(uint) * frames );
-    anim->NextX = new short[frames];
-    if( !anim->NextX )
-        return NULL;
-    memzero( anim->NextX, sizeof(short) * frames );
-    anim->NextY = new short[frames];
-    if( !anim->NextY )
-        return NULL;
-    memzero( anim->NextY, sizeof(short) * frames );
-
+    auto anim = make_unique<AnyFrames>();
+    anim->Ind = new uint[frames]();
+    anim->NextX = new short[frames]();
+    anim->NextY = new short[frames]();
     anim->CntFrm = frames;
     anim->Ticks = (ticks ? ticks : frames * 100);
-    return anim;
+    return anim.release();
 }
 
 AnyFrames* SpriteManager::LoadAnimationFrm( const char* fname, int path_type, int dir, bool anim_pix )
@@ -2241,7 +2308,6 @@ AnyFrames* SpriteManager::LoadAnimationArt( const char* fname, int path_type, in
     return anim;
 }
 
-#define SPR_CACHED_COUNT    (10)
 AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, int dir )
 {
     if( GameOpt.MapHexagonal )
@@ -2345,79 +2411,10 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
     if( !file_name[0] )
         return NULL;
 
-    // Cache last 10 big SPR files (for critters)
-    struct SprCache
-    {
-        char        fileName[MAX_FOPATH];
-        int         pathType;
-        FileManager fm;
-    } static* cached[SPR_CACHED_COUNT + 1] = { 0 };   // Last index for last loaded
-
-    // Find already opened
-    int index = -1;
-    for( int i = 0; i <= SPR_CACHED_COUNT; i++ )
-    {
-        if( !cached[i] )
-            break;
-        if( Str::CompareCase( file_name, cached[i]->fileName ) && path_type == cached[i]->pathType )
-        {
-            index = i;
-            break;
-        }
-    }
-
-    // Open new
-    if( index == -1 )
-    {
-        FileManager fm;
-        if( !fm.LoadFile( file_name, path_type ) )
-            return NULL;
-
-        if( fm.GetFsize() > 1000000 )     // 1mb
-        {
-            // Find place in cache
-            for( int i = 0; i < SPR_CACHED_COUNT; i++ )
-            {
-                if( !cached[i] )
-                {
-                    index = i;
-                    break;
-                }
-            }
-
-            // Delete old element
-            if( index == -1 )
-            {
-                delete cached[0];
-                index = SPR_CACHED_COUNT - 1;
-                for( int i = 0; i < SPR_CACHED_COUNT - 1; i++ )
-                    cached[i] = cached[i + 1];
-            }
-
-            cached[index] = new SprCache();
-            if( !cached[index] )
-                return NULL;
-            Str::Copy( cached[index]->fileName, file_name );
-            cached[index]->pathType = path_type;
-            cached[index]->fm = fm;
-            fm.ReleaseBuffer();
-        }
-        else
-        {
-            index = SPR_CACHED_COUNT;
-            if( !cached[index] )
-                cached[index] = new SprCache();
-            else
-                cached[index]->fm.UnloadFile();
-            Str::Copy( cached[index]->fileName, file_name );
-            cached[index]->pathType = path_type;
-            cached[index]->fm = fm;
-            fm.ReleaseBuffer();
-        }
-    }
-
-    FileManager& fm = cached[index]->fm;
-    fm.SetCurPos( 0 );
+    auto* cached = spriteFiles.Open( file_name, path_type );
+    if( !cached )
+        return nullptr;
+    FileManager& fm = *cached;
 
     // Read header
     char head[11];
@@ -2442,7 +2439,6 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
 
     // Find sequence
     bool seq_founded = false;
-    char name[MAX_FOTEXT];
     uint seq_cnt = fm.GetLEUInt();
     for( uint seq = 0; seq < seq_cnt; seq++ )
     {
@@ -2452,12 +2448,14 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         fm.GoForward( sizeof(uint) * item_cnt );     // uint  unknown3[item_cnt]
 
         uint len = fm.GetLEUInt();
-        fm.CopyMem( name, len );
-        name[len] = 0;
+        if( fm.GetCurPos() > fm.GetFsize() || len > fm.GetFsize() - fm.GetCurPos() )
+            return nullptr;
+        const string name( reinterpret_cast<const char*>( fm.GetCurBuf() ), len );
+        fm.GoForward( len );
 
         uint16 frameIndex = fm.GetLEUShort();
 
-        if( !seq_name[0] || Str::CompareCase( name, seq_name ) )
+        if( !seq_name[0] || Str::CompareCase( name.c_str(), seq_name ) )
         {
             anim_index = frameIndex;
 
@@ -2498,9 +2496,12 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
     fm.GoForward( fm.GetLEUInt() );   // Collection name
     uint    frame_cnt = fm.GetLEUInt();
     uint    dir_cnt = fm.GetLEUInt();
-    UIntVec bboxes;
-    bboxes.resize( frame_cnt * dir_cnt * 4 );
-    fm.CopyMem( &bboxes[0], sizeof(uint) * frame_cnt * dir_cnt * 4 );
+    if( !frame_cnt || !dir_cnt || fm.GetCurPos() > fm.GetFsize() ||
+        frame_cnt > (fm.GetFsize() - fm.GetCurPos()) / sizeof(uint) / 4 / dir_cnt )
+        return nullptr;
+    UIntVec bboxes( frame_cnt * dir_cnt * 4 );
+    if( !fm.CopyMem( bboxes.data(), static_cast<uint>( bboxes.size() * sizeof(uint) ) ) )
+        return nullptr;
 
     // Fix dir
     if( dir_cnt != 8 )
@@ -2508,14 +2509,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
     if( (uint)dir >= dir_cnt )
         dir = 0;
 
-    // Check wrong frames
-    for( uint i = 0; i < frames.size();)
-    {
-        if( frames[i] >= frame_cnt )
-            frames.erase( frames.begin() + i );
-        else
-            i++;
-    }
+    std::erase_if( frames, [frame_cnt]( uint frame ) { return frame >= frame_cnt; } );
 
     // Get images file
     fm.SetCurPos( file_offset );
@@ -2531,36 +2525,35 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         data_len = fm.GetFsize() - cur_pos;
     fm.SetCurPos( cur_pos );
 
-    bool   packed = (type == 0x32);
-    uint8* data = fm.GetCurBuf();
-    if( packed )
-    {
-        // Unpack with zlib
-        uint unpacked_len = fm.GetLEUInt();
-        data = Crypt.Uncompress( fm.GetCurBuf(), data_len, unpacked_len / data_len + 1 );
-        if( !data )
-            return NULL;
-        data_len = unpacked_len;
-    }
     FileManager fm_images;
-    fm_images.LoadStream( data, data_len );
-    if( packed )
-        delete[] data;
+    if( !data_len )
+        return nullptr;
+    if( type == 0x32 )
+    {
+        // The unpacked length precedes the compressed bytes in the image block.
+        if( data_len <= sizeof(uint) )
+            return nullptr;
+        data_len -= sizeof(uint);
+        uint unpacked_len = fm.GetLEUInt();
+        unique_ptr<uint8[]> data( Crypt.Uncompress( fm.GetCurBuf(), data_len, unpacked_len / data_len + 1 ) );
+        if( !data || !fm_images.LoadStream( data.get(), unpacked_len ) )
+            return nullptr;
+    }
+    else if( !fm_images.LoadStream( fm.GetCurBuf(), data_len ) )
+        return nullptr;
 
     // Read palette
-    typedef uint Palette[256];
-    Palette palette[4];
+    array<array<uint, 256>, 4> palette{};
     for( int i = 0; i < 4; i++ )
     {
         uint palette_count = fm_images.GetLEUInt();
         if( palette_count <= 256 )
-            fm_images.CopyMem( &palette[i], palette_count * 4 );
+            fm_images.CopyMem( palette[i].data(), palette_count * sizeof(uint) );
     }
 
     // Index data offsets
-    UIntVec image_indices;
-    image_indices.resize( frame_cnt * dir_cnt * 4 );
-    for( uint cur = 0; !fm_images.IsEOF();)
+    UIntVec image_indices( bboxes.size() );
+    for( size_t cur = 0; cur < image_indices.size() && !fm_images.IsEOF();)
     {
         uint8 tag = fm_images.GetUChar();
         if( tag == 1 )
@@ -2584,7 +2577,7 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
     if( frames.empty() )
         frames.push_back( 0 );
 
-    AnyFrames* anim = CreateAnimation( (uint)frames.size(), 1000 / 10 * (uint)frames.size() );
+    unique_ptr<AnyFrames> anim( CreateAnimation( (uint)frames.size(), 1000 / 10 * (uint)frames.size() ) );
     if( !anim )
         return NULL;
 
@@ -2634,10 +2627,8 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
 
         // Data for FillSurfaceFromMemory
         uint   img_size = 12 + whole_h * whole_w * 4;
-        uint8* img_data = new uint8[img_size];
-        if( !img_data )
-            return NULL;
-        memzero( img_data, img_size );
+        auto pixels = make_unique<uint8[]>( img_size );
+        uint8* img_data = pixels.get();
         *( (uint*)img_data + 1 ) = whole_w;
         *( (uint*)img_data + 2 ) = whole_h;
 
@@ -2665,7 +2656,6 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
 
             if( zar[5] || strcmp( zar, "<zar>" ) || (subtype != 0x34 && subtype != 0x35) || palette_present == 1 )
             {
-                delete anim;
                 return NULL;
             }
 
@@ -2740,16 +2730,15 @@ AnyFrames* SpriteManager::LoadAnimationSpr( const char* fname, int path_type, in
         SpriteInfo* si = new SpriteInfo();
         si->OffsX = PrepPoint::Pixel( static_cast<int64>( bboxes[frm * dir_cnt * 4 + dir * 4 + 0] ) - center_x + center_x_ex + whole_w / 2 );
         si->OffsY = PrepPoint::Pixel( static_cast<int64>( bboxes[frm * dir_cnt * 4 + dir * 4 + 1] ) - center_y + center_y_ex + whole_h );
-        uint result = FillSurfaceFromMemory( si, img_data, img_size );
+        uint result = FillSurfaceFromMemory( si, pixels.release(), img_size );
         if( !result )
         {
-            delete anim;
             return NULL;
         }
         anim->Ind[f] = result;
     }
 
-    return anim;
+    return anim.release();
 }
 
 AnyFrames* SpriteManager::LoadAnimationZar( const char* fname, int path_type )
@@ -3395,19 +3384,17 @@ uint SpriteManager::Render3dSprite( Animation3d* anim3d, int dir, int time_proc 
             rt_height *= 2;
 
         // Recreate
-        RenderTarget replacement{}, replacement_ms{};
-        if( !CreateRenderTarget( replacement, true, false, rt_width, rt_height ) ||
-            (rt3DMSSprite.FBO && !CreateRenderTarget( replacement_ms, true, true, rt_width, rt_height )) )
+        PendingRenderTarget replacement( *this ), replacement_ms( *this );
+        if( !CreateRenderTarget( replacement.value, true, false, rt_width, rt_height ) ||
+            (rt3DMSSprite.FBO && !CreateRenderTarget( replacement_ms.value, true, true, rt_width, rt_height )) )
         {
-            DeleteRenderTarget( replacement );
-            DeleteRenderTarget( replacement_ms );
             WriteLogF( _FUNC_, " - Size of model is too big.\n" );
             return 0;
         }
         DeleteRenderTarget( rt3DSprite );
         DeleteRenderTarget( rt3DMSSprite );
-        rt3DSprite = replacement;
-        rt3DMSSprite = replacement_ms;
+        rt3DSprite = replacement.release();
+        rt3DMSSprite = replacement_ms.release();
 
         // Try load again
         return Render3dSprite( anim3d, dir, time_proc );

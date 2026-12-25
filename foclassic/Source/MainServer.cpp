@@ -54,14 +54,16 @@ void UpdateInfo();
 void UpdateLog();
 void CheckTextBoxSize( bool force );
 void GameLoopThread( void* );
-void GUIUpdate( void* );
+void StartGameLoop();
 Rect       MainInitRect, LogInitRect, InfoInitRect;
 int        SplitProcent = 90;
 Thread     LoopThread;
 MutexEvent GameInitEvent;
 FOServer   Server;
 string     UpdateLogName;
-Thread     GUIUpdateThread;
+std::atomic_bool LoopInitialized{ false };
+std::atomic_bool LoopFinished{ false };
+bool LoopSucceeded = false; // Read only after joining the game thread.
 
 // GUI
 Fl_Window* GuiWindow;
@@ -195,6 +197,12 @@ int main( int argc, char** argv )
     }
 
     WriteLog( "FOClassic server (%s)\n", FOCLASSIC_VERSION_LOGSTRING );
+    LogDiagnostic( DiagnosticPhase::Startup, "server-ready" );
+    char dumpDir[MAX_FOPATH];
+    FileManager::GetFullPath( NULL, PATH_SERVER_DUMPS, dumpDir );
+    FileManager::CreateDirectoryTree( dumpDir );
+    if( CommandLine->IsOption( "CheckDiagnostics" ) )
+        CreateDump( "ManualDump" );
 
     # if 0
     WriteLog( "STATIC_ASSERT\n" );
@@ -246,8 +254,7 @@ int main( int argc, char** argv )
         }
         else
         {
-            FOQuit = false;
-            LoopThread.Start( GameLoopThread, "Main" );
+            StartGameLoop();
         }
     }
 
@@ -258,32 +265,40 @@ int main( int argc, char** argv )
     SyncManager::GetForCurThread()->UnlockAll();
     if( GuiWindow )
     {
-        GUIUpdateThread.Start( GUIUpdate, "GUIUpdate" );
-        while( Fl::wait() )
+        const bool exitOnFinish = Singleplayer || CommandLine->IsOption( "SmokeTest" );
+        while( GuiWindow->shown() && !(exitOnFinish && LoopFinished) )
         {
-            void* pmsg = Fl::thread_message();
-            if( pmsg )
+            Fl::wait( 0.05 );
+            if( LoopInitialized.exchange( false ) && !FOQuit )
             {
-                UpdateLog();
-                UpdateInfo();
-                CheckTextBoxSize( false );
-            }
-        }
-        Fl::unlock();
-        GUIUpdateThread.Finish();
-    }
-    else
-    {
-        while( !FOQuit )
-            Thread::Sleep( 100 );
-    }
+                if( GuiCBtnLogging->value() == 0 )
+                    LogToTextBox( NULL );
 
+                // Enable buttons
+                GuiBtnRlClScript->activate();
+                GuiBtnSaveWorld->activate();
+                GuiBtnPlayers->activate();
+                GuiBtnLocsMaps->activate();
+                GuiBtnTimeEvents->activate();
+                GuiBtnAnyData->activate();
+                GuiBtnItemsCount->activate();
+                GuiBtnStartStop->activate();
+                GuiBtnProfiler->activate();
+            }
+            UpdateLog();
+            UpdateInfo();
+            CheckTextBoxSize( false );
+        }
+        FOQuit = true;
+        Fl::unlock();
+    }
+    LoopThread.Wait();
     // Finish
     Timer::Finish();
     delete CommandLine;
     UnloadConfigFile();
 
-    return 0;
+    return LoopFinished && !LoopSucceeded ? 1 : 0;
 }
 
 void GUIInit()
@@ -431,7 +446,8 @@ void GUICallback( Fl_Widget* widget, void* data [[maybe_unused]] )
 {
     if( widget == GuiWindow )
     {
-        ExitProcess( 0 );
+        FOQuit = true;
+        GuiWindow->hide();
     }
     else if( widget == GuiBtnRlClScript )
     {
@@ -517,8 +533,7 @@ void GUICallback( Fl_Widget* widget, void* data [[maybe_unused]] )
             GuiBtnStartStop->copy_label( "Stop server" );
             GuiBtnStartStop->deactivate();
 
-            FOQuit = false;
-            LoopThread.Start( GameLoopThread, "Main" );
+            StartGameLoop();
         }
     }
     else if( widget == GuiBtnSplitUp )
@@ -563,13 +578,14 @@ void GUICallback( Fl_Widget* widget, void* data [[maybe_unused]] )
     }
 }
 
-void GUIUpdate( void* )
+void StartGameLoop()
 {
-    while( true )
+    FOQuit = false;
+    if( !LoopThread.Start( GameLoopThread, "Main" ) )
     {
-        static int dummy = 0;
-        Fl::awake( &dummy );
-        Thread::Sleep( 50 );
+        WriteLog( "Unable to start game thread.\n" );
+        FOQuit = true;
+        LoopFinished = true;
     }
 }
 
@@ -733,44 +749,27 @@ void CheckTextBoxSize( bool force )
 
 void GameLoopThread( void* )
 {
+    LogDiagnostic( DiagnosticPhase::Initialization, "server-init" );
     const bool initialized = Server.Init();
     if( initialized )
     {
-        if( GuiWindow )
-        {
-            if( GuiCBtnLogging->value() == 0 )
-                LogToTextBox( NULL );
-
-            // Enable buttons
-            GuiBtnRlClScript->activate();
-            GuiBtnSaveWorld->activate();
-            GuiBtnPlayers->activate();
-            GuiBtnLocsMaps->activate();
-            GuiBtnTimeEvents->activate();
-            GuiBtnAnyData->activate();
-            GuiBtnItemsCount->activate();
-            GuiBtnStartStop->activate();
-            GuiBtnProfiler->activate();
-        }
-
+        LoopInitialized = true;
         GameInitEvent.Allow();
+        LogDiagnostic( DiagnosticPhase::Running, "main-loop" );
         Server.MainLoop();
+        LogDiagnostic( DiagnosticPhase::Shutdown, "server-finish" );
         Server.Finish();
-        UpdateInfo();
     }
     else
     {
+        LogDiagnostic( DiagnosticPhase::Initialization, "server-init-failed" );
         WriteLog( "Initialization fail!\n" );
         GameInitEvent.Allow();
     }
 
-    if( GuiWindow )
-        UpdateLog();
     LogFinish();
-    if( CommandLine->IsOption( "SmokeTest" ) )
-        ExitProcess( initialized ? 0 : 1 );
-    if( Singleplayer )
-        ExitProcess( 0 );
+    LoopSucceeded = initialized;
+    LoopFinished = true;
 }
 
 #endif // !SERVER_DAEMON
@@ -883,8 +882,9 @@ VOID WINAPI FOServiceStart( DWORD argc [[maybe_unused]], LPTSTR* argv [[maybe_un
     SetFOServiceStatus( SERVICE_START_PENDING );
 
     FOQuit = false;
-    LoopThread.Start( GameLoopThread, "Main" );
-    GameInitEvent.Wait();
+    StartGameLoop();
+    if( !LoopFinished )
+        GameInitEvent.Wait();
 
     if( Server.Started() )
         SetFOServiceStatus( SERVICE_RUNNING );
@@ -1048,11 +1048,14 @@ void GameLoopThread( void* )
     if( Server.Init() )
     {
         FOQuit = false;
+        LogDiagnostic( DiagnosticPhase::Running, "main-loop" );
         Server.MainLoop();
+        LogDiagnostic( DiagnosticPhase::Shutdown, "server-finish" );
         Server.Finish();
     }
     else
     {
+        LogDiagnostic( DiagnosticPhase::Initialization, "server-init-failed" );
         WriteLog( "Initialization fail!\n" );
     }
 }

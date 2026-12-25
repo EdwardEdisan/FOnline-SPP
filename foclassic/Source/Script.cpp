@@ -1,7 +1,13 @@
 #include "Core.h"
 
 #include <angelscript.h>
+#include <atomic>
+#include <chrono>
+#include <condition_variable>
+#include <mutex>
+#include <thread>
 #include "ScriptABI64.h"
+#include "ScriptContextPool.h"
 #include <scriptany.h>
 #include <scriptarray.h>
 #include <scriptdictionary.h>
@@ -97,7 +103,7 @@ Mutex           ConcurrentExecutionLocker;
 #endif
 
 #ifdef FOCLASSIC_SERVER
-Mutex ProfilerLocker;
+std::mutex ProfilerLocker;
 Mutex ProfilerCallStacksLocker;
 void* ProfilerFileHandle = NULL;
 
@@ -112,7 +118,7 @@ enum EProfilerStage
 
 EProfilerStage ProfilerStage = ProfilerUninitialized;
 
-uint           ProfilerSampleInterval = 0;
+std::atomic_uint ProfilerSampleInterval{ 0 };
 uint           ScriptTimeoutTime = 0;
 uint           ProfilerTimeoutTime = 0;
 uint           ProfilerSaveInterval = 0;
@@ -123,8 +129,8 @@ void CheckProfiler()
 {
     if( ProfilerSampleInterval )
     {
-        ProfilerLocker.Unlock();
-        ProfilerLocker.Lock();
+        ProfilerLocker.unlock();
+        ProfilerLocker.lock();
     }
 }
 
@@ -147,6 +153,11 @@ struct CallPath
     uint                Incl;
     uint                Excl;
     CallPath( int id ) : Id( id ), Incl( 1 ), Excl( 0 ) {}
+    ~CallPath()
+    {
+        for( auto& child : Children )
+            delete child.second;
+    }
     CallPath*           AddChild( int id )
     {
         auto it = Children.find( id );
@@ -204,25 +215,29 @@ BINARY_SIGNATURE( ScriptSaveSignature,   BINARY_TYPE_SCRIPTSAVE, FOCLASSIC_VERSI
 bool LoadLibraryCompiler = false;
 
 // Contexts
-THREAD asIScriptContext* GlobalCtx[GLOBAL_CONTEXT_STACK_SIZE] = { 0 };
+thread_local Script::ContextPool GlobalCtx;
+constexpr int GLOBAL_CONTEXT_STACK_SIZE = static_cast<int>( std::tuple_size_v<Script::ContextPool> );
+THREAD bool              ScriptCall = false;
+THREAD asIScriptContext* CurrentCtx = NULL;
 THREAD uint              GlobalCtxIndex = 0;
 class ActiveContext
 {
 public:
-    asIScriptContext** Contexts;
+    Script::ContextOwner* Contexts;
     uint               StartTick;
-    ActiveContext( asIScriptContext** ctx, uint tick ) : Contexts( ctx ), StartTick( tick ) {}
-    bool operator==( asIScriptContext** ctx ) { return ctx == Contexts; }
+    ActiveContext( Script::ContextOwner* ctx, uint tick ) : Contexts( ctx ), StartTick( tick ) {}
+    bool operator==( Script::ContextOwner* ctx ) { return ctx == Contexts; }
 };
 typedef vector<ActiveContext> ActiveContextVec;
 ActiveContextVec ActiveContexts;
 Mutex            ActiveGlobalCtxLocker;
 
 // Timeouts
-uint   RunTimeoutSuspend = 600000;     // 10 minutes
-uint   RunTimeoutMessage = 300000;     // 5 minutes
-Thread RunTimeoutThread;
-void RunTimeout( void* );
+// Timeout settings survive client script reloads. Only the stop token ends the worker.
+std::atomic_uint RunTimeoutSuspend{ 600000 };
+std::atomic_uint RunTimeoutMessage{ 300000 };
+std::jthread RunTimeoutThread;
+void RunTimeout( std::stop_token stop );
 
 Preprocessor* ScriptPreprocessor;
 
@@ -235,12 +250,11 @@ bool Script::Init( bool with_log, uint8 app )
     }
 
     // Create default engine
-    ScriptPragmaCallback* pragma_callback = new ScriptPragmaCallback( app );
-    Engine = CreateEngine( pragma_callback, App.TypeToName( app ) );
+    Engine = CreateEngine( make_unique<ScriptPragmaCallback>( app ), App.TypeToName( app ) );
     if( !Engine )
     {
         WriteLogF( _FUNC_, " - Can't create AS engine.\n" );
-        delete pragma_callback;
+        EndLog();
         return false;
     }
 
@@ -250,7 +264,11 @@ bool Script::Init( bool with_log, uint8 app )
     BindedFunctions.push_back( BindFunction( 0, 0, "", "", "" ) );     // Temp
 
     if( !InitThread() )
+    {
+        FinishEngine( Engine );
+        EndLog();
         return false;
+    }
 
     ScriptPreprocessor = new Preprocessor();
 
@@ -409,7 +427,19 @@ bool Script::Init( bool with_log, uint8 app )
     GameOpt.ScriptGetReturnedObject = &GameOptScript::ScriptGetReturnedObject;
     GameOpt.ScriptGetReturnedAddress = &GameOptScript::ScriptGetReturnedAddress;
 
-    RunTimeoutThread.Start( RunTimeout, "ScriptTimeout" );
+    #ifdef FOCLASSIC_SERVER
+    Profiler::Init();
+    #endif
+    try
+    {
+        RunTimeoutThread = std::jthread( RunTimeout );
+    }
+    catch( const std::system_error& error )
+    {
+        WriteLogF( _FUNC_, " - Cannot start script timeout thread: %s.\n", error.what() );
+        Finish();
+        return false;
+    }
     return true;
 }
 
@@ -418,13 +448,19 @@ void Script::Finish()
     if( !Engine )
         return;
 
-    EndLog();
+    RunTimeoutThread.request_stop();
+    #ifdef FOCLASSIC_SERVER
+    // Init holds this lock between sampling points. Let the worker observe stop
+    // before closing the profiler file or releasing any script contexts.
+    if( ProfilerStage >= ProfilerInitialized )
+        ProfilerLocker.unlock();
+    #endif
+    if( RunTimeoutThread.joinable() )
+        RunTimeoutThread.join();
     #ifdef FOCLASSIC_SERVER
     Profiler::Finish();
     #endif
-    RunTimeoutSuspend = 0;
-    RunTimeoutMessage = 0;
-    RunTimeoutThread.Wait();
+    EndLog();
 
     BindedFunctions.clear();
     ScriptPreprocessor->SetPragmaCallback( NULL );
@@ -433,6 +469,7 @@ void Script::Finish()
     FinishThread();
     UnloadScripts();
     delete ScriptPreprocessor;
+    ScriptPreprocessor = nullptr;
 
     FinishEngine( Engine );     // Finish default engine
 
@@ -440,31 +477,45 @@ void Script::Finish()
 
 bool Script::InitThread()
 {
-    for( int i = 0; i < GLOBAL_CONTEXT_STACK_SIZE; i++ )
-    {
-        GlobalCtx[i] = CreateContext();
-        if( !GlobalCtx[i] )
-        {
-            WriteLogF( _FUNC_, " - Create global contexts fail.\n" );
-            Engine->ShutDownAndRelease();
-            Engine = NULL;
-            return false;
-        }
-    }
+    if( !Engine )
+        return false;
+    if( GlobalCtx.front() )
+        return true;
 
-    return true;
+    const bool ready = InitContextPool( GlobalCtx, []() -> ContextOwner
+    {
+        ContextOwner ctx( Engine->CreateContext() );
+        if( !ctx || ctx->SetExceptionCallback( asFUNCTION( CallbackException ), nullptr, asCALL_CDECL ) < 0 )
+            return {};
+
+        auto buf = unique_ptr<char[]>( new( std::nothrow ) char[CONTEXT_BUFFER_SIZE] );
+        if( !buf )
+            return {};
+        Str::Copy( buf.get(), CONTEXT_BUFFER_SIZE, "<error>" );
+        ctx->SetUserData( buf.get() );
+        buf.release();
+        return ctx;
+    } );
+    if( !ready )
+    {
+        WriteLogF( _FUNC_, " - Create global contexts fail.\n" );
+        asThreadCleanup();
+    }
+    return ready;
 }
 
 void Script::FinishThread()
 {
     ActiveGlobalCtxLocker.Lock();
-    auto it = std::find( ActiveContexts.begin(), ActiveContexts.end(), (asIScriptContext**)GlobalCtx );
+    auto it = std::find( ActiveContexts.begin(), ActiveContexts.end(), GlobalCtx.data() );
     if( it != ActiveContexts.end() )
         ActiveContexts.erase( it );
     ActiveGlobalCtxLocker.Unlock();
 
-    for( int i = 0; i < GLOBAL_CONTEXT_STACK_SIZE; i++ )
-        FinishContext( GlobalCtx[i] );
+    CurrentCtx = nullptr;
+    ScriptCall = false;
+    GlobalCtxIndex = 0;
+    GlobalCtx = {};
 
     asThreadCleanup();
 }
@@ -837,7 +888,7 @@ void Script::Profiler::Init()
     }
     ProfilerStage = ProfilerInitialized;
 
-    ProfilerLocker.Lock();
+    ProfilerLocker.lock();
     if( !ProfilerSaveInterval )
         return;
 
@@ -865,7 +916,8 @@ void Script::Profiler::Init()
         }
     }
 
-    FileWrite( ProfilerFileHandle, ProfilerSaveSignature, sizeof(ProfilerSaveSignature) );
+    if( ProfilerFileHandle )
+        FileWrite( ProfilerFileHandle, ProfilerSaveSignature, sizeof(ProfilerSaveSignature) );
 }
 
 void Script::Profiler::AddModule( const char* module_name )
@@ -947,16 +999,21 @@ void Script::Profiler::SaveFunctionsData()
 
 void Script::Profiler::Finish()
 {
-    if( !ProfilerSampleInterval )
-        return;
-    if( ProfilerStage != ProfilerWorking )
-    {
-        WriteLogF( _FUNC_, " - Internal profiler error.\n" );
-        return;
-    }
-    ProfilerLocker.Unlock();
-    if( ProfilerSaveInterval )
-        FileClose( ProfilerFileHandle );
+    // The sampler has joined, including when initialization stopped mid-stage.
+    if( ProfilerFileHandle )
+        FileClose( std::exchange( ProfilerFileHandle, nullptr ) );
+    for( auto* stack : Stacks )
+        delete stack;
+    Stacks.clear();
+    SCOPE_LOCK( ProfilerCallStacksLocker );
+    for( auto& path : CallPaths )
+        delete path.second;
+    CallPaths.clear();
+    TotalCallPaths = 0;
+    ProfilerTimeoutTime = ScriptTimeoutTime = 0;
+    ProfilerSampleInterval = ProfilerSaveInterval = 0;
+    ProfilerDynamicDisplay = false;
+    ProfilerStage = ProfilerUninitialized;
 }
 
 // Helper
@@ -995,9 +1052,9 @@ void TraverseCallPaths( asIScriptEngine* engine, CallPath* path, vector<OutputLi
 
 string Script::Profiler::GetStatistics()
 {
+    SCOPE_LOCK( ProfilerCallStacksLocker );
     if( !ProfilerDynamicDisplay )
         return "Dynamic display is disabled.";
-    SCOPE_LOCK( ProfilerCallStacksLocker );
     if( !TotalCallPaths )
         return "No calls recorded.";
     string             result;
@@ -1048,16 +1105,19 @@ void Script::SetEngine( asIScriptEngine* engine )
     Engine = engine;
 }
 
-asIScriptEngine* Script::CreateEngine( Preprocessor::Pragma::Callback* pragma_callback, string dll_target )
+asIScriptEngine* Script::CreateEngine( std::unique_ptr<Preprocessor::Pragma::Callback> pragma_callback, string dll_target )
 {
-    asIScriptEngine* engine = asCreateScriptEngine( ANGELSCRIPT_VERSION );
+    auto shutdown = []( asIScriptEngine* ptr ) { ptr->ShutDownAndRelease(); };
+    unique_ptr<asIScriptEngine, decltype(shutdown)> pending( asCreateScriptEngine( ANGELSCRIPT_VERSION ) );
+    auto* engine = pending.get();
     if( !engine )
     {
         WriteLogF( _FUNC_, " - asCreateScriptEngine fail.\n" );
         return NULL;
     }
 
-    engine->SetMessageCallback( asFUNCTION( CallbackMessage ), NULL, asCALL_CDECL );
+    if( engine->SetMessageCallback( asFUNCTION( CallbackMessage ), nullptr, asCALL_CDECL ) < 0 )
+        return nullptr;
     RegisterScriptArray( engine, true );
     RegisterScriptString( engine );
     RegisterScriptAny( engine );
@@ -1065,12 +1125,13 @@ asIScriptEngine* Script::CreateEngine( Preprocessor::Pragma::Callback* pragma_ca
     RegisterScriptFile( engine );
     RegisterScriptMath( engine );
 
-    EngineData* edata = new EngineData();
-    edata->PragmaCallback = pragma_callback;
-    edata->DllTarget = dll_target;
-    engine->SetUserData( edata );
-
-    return engine;
+    auto edata = make_unique<EngineData>();
+    edata->DllTarget = std::move( dll_target );
+    edata->PragmaCallback = pragma_callback.get();
+    engine->SetUserData( edata.get() );
+    pragma_callback.release();
+    edata.release();
+    return pending.release();
 }
 
 void Script::FinishEngine( asIScriptEngine*& engine )
@@ -1087,47 +1148,6 @@ void Script::FinishEngine( asIScriptEngine*& engine )
     }
 }
 
-asIScriptContext* Script::CreateContext()
-{
-    asIScriptContext* ctx = Engine->CreateContext();
-    if( !ctx )
-    {
-        WriteLogF( _FUNC_, " - CreateContext fail.\n" );
-        return NULL;
-    }
-
-    if( ctx->SetExceptionCallback( asFUNCTION( CallbackException ), NULL, asCALL_CDECL ) < 0 )
-    {
-        WriteLogF( _FUNC_, " - SetExceptionCallback to fail.\n" );
-        ctx->Release();
-        return NULL;
-    }
-
-    char* buf = new char[CONTEXT_BUFFER_SIZE];
-    if( !buf )
-    {
-        WriteLogF( _FUNC_, " - Allocate memory for buffer fail.\n" );
-        ctx->Release();
-        return NULL;
-    }
-
-    Str::Copy( buf, CONTEXT_BUFFER_SIZE, "<error>" );
-    ctx->SetUserData( buf );
-    return ctx;
-}
-
-void Script::FinishContext( asIScriptContext*& ctx )
-{
-    if( ctx )
-    {
-        char* buf = (char*)ctx->GetUserData();
-        if( buf )
-            delete[] buf;
-        ctx->Release();
-        ctx = NULL;
-    }
-}
-
 asIScriptContext* Script::GetGlobalContext()
 {
     if( GlobalCtxIndex >= GLOBAL_CONTEXT_STACK_SIZE )
@@ -1138,7 +1158,7 @@ asIScriptContext* Script::GetGlobalContext()
         return NULL;
     }
     GlobalCtxIndex++;
-    return GlobalCtx[GlobalCtxIndex - 1];
+    return GlobalCtx[GlobalCtxIndex - 1].get();
 }
 
 void Script::PrintContextCallstack( asIScriptContext* ctx )
@@ -1360,19 +1380,37 @@ void CollectGarbage( asDWORD flags )
     #endif
 }
 
-void RunTimeout( void* data [[maybe_unused]] )
+void RunTimeout( std::stop_token stop )
 {
-    while( RunTimeoutSuspend )
+    Thread::SetCurrentName( "ScriptTimeout" );
+    std::mutex waitMutex;
+    std::condition_variable_any wake;
+    #ifdef FOCLASSIC_SERVER
+    uint lastSample = Timer::FastTick();
+    #endif
+    while( !stop.stop_requested() )
     {
-        #ifndef FOCLASSIC_SERVER
-        Thread::Sleep( 100 );
-        #else
-        if( ProfilerSampleInterval )
+        uint delay = 100;
+        #ifdef FOCLASSIC_SERVER
+        const uint interval = ProfilerSampleInterval.load();
+        if( interval && interval < delay )
+            delay = interval;
+        #endif
         {
-            Thread::Sleep( ProfilerSampleInterval );
-            CallStack*                                     stack = NULL;
-
-            volatile MutexLocker<decltype(ProfilerLocker)> scope_lock__2( ProfilerLocker );
+            std::unique_lock lock( waitMutex );
+            wake.wait_for( lock, stop, std::chrono::milliseconds( delay ), [] { return false; } );
+        }
+        if( stop.stop_requested() )
+            break;
+        #ifdef FOCLASSIC_SERVER
+        // Sampling is optional. A busy profiler must not stall the watchdog.
+        std::unique_lock sampleLock( ProfilerLocker, std::defer_lock );
+        if( interval && Timer::FastTick() - lastSample >= interval && sampleLock.try_lock() )
+        {
+            lastSample = Timer::FastTick();
+            CallStack* stack = NULL;
+            if( stop.stop_requested() )
+                break;
             SCOPE_LOCK( ActiveGlobalCtxLocker );
 
             for( auto it = ActiveContexts.begin(), end = ActiveContexts.end(); it != end; ++it )
@@ -1382,7 +1420,7 @@ void RunTimeout( void* data [[maybe_unused]] )
                 // Fetch the call stacks
                 for( int i = GLOBAL_CONTEXT_STACK_SIZE - 1; i >= 0; i-- )
                 {
-                    asIScriptContext* ctx = actx.Contexts[i];
+                    asIScriptContext* ctx = actx.Contexts[i].get();
                     if( ctx->GetState() == asEXECUTION_ACTIVE )
                     {
                         asIScriptFunction* func;
@@ -1441,20 +1479,22 @@ void RunTimeout( void* data [[maybe_unused]] )
                 ProfilerTimeoutTime = cur_tick;
             }
 
-            if( cur_tick < ScriptTimeoutTime + 100 )
-                continue;
-            ScriptTimeoutTime = cur_tick;
         }
-        else
-            Thread::Sleep( 100 );
+        const uint now = Timer::FastTick();
+        if( now - ScriptTimeoutTime < 100 )
+            continue;
+        ScriptTimeoutTime = now;
         #endif
+        const uint suspendTimeout = RunTimeoutSuspend.load();
+        if( !suspendTimeout )
+            continue;
         SCOPE_LOCK( ActiveGlobalCtxLocker );
         uint cur_tick = Timer::FastTick();
 
         for( auto it = ActiveContexts.begin(), end = ActiveContexts.end(); it != end; ++it )
         {
             ActiveContext& actx = *it;
-            if( cur_tick >= actx.StartTick + RunTimeoutSuspend )
+            if( cur_tick - actx.StartTick >= suspendTimeout )
             {
                 // Suspend all contexts
                 for( int i = GLOBAL_CONTEXT_STACK_SIZE - 1; i >= 0; i-- )
@@ -2298,8 +2338,6 @@ string Script::GetScriptFuncName( uint func_num )
 /* Contexts                                                             */
 /************************************************************************/
 
-THREAD bool              ScriptCall = false;
-THREAD asIScriptContext* CurrentCtx = NULL;
 THREAD size_t            NativeFuncAddr = 0;
 THREAD size_t            NativeArgs[256] = { 0 };
 THREAD size_t            NativeRetValue[2] = { 0 };   // RAX and XMM0
@@ -2585,7 +2623,7 @@ bool Script::RunPrepared()
         if( GlobalCtxIndex == 1 )     // First context from stack, add timing
         {
             SCOPE_LOCK( ActiveGlobalCtxLocker );
-            ActiveContexts.push_back( ActiveContext( GlobalCtx, tick ) );
+            ActiveContexts.push_back( ActiveContext( GlobalCtx.data(), tick ) );
         }
 
         int result = ctx->Execute();
@@ -2594,7 +2632,7 @@ bool Script::RunPrepared()
         if( GlobalCtxIndex == 0 )     // All scripts execution complete, erase timing
         {
             SCOPE_LOCK( ActiveGlobalCtxLocker );
-            auto it = std::find( ActiveContexts.begin(), ActiveContexts.end(), (asIScriptContext**)GlobalCtx );
+            auto it = std::find( ActiveContexts.begin(), ActiveContexts.end(), GlobalCtx.data() );
             if( it != ActiveContexts.end() )
                 ActiveContexts.erase( it );
         }
@@ -2607,15 +2645,16 @@ bool Script::RunPrepared()
             if( state == asEXECUTION_EXCEPTION )
                 WriteLog( "Execution of script stopped due to exception.\n" );
             else if( state == asEXECUTION_SUSPENDED )
-                WriteLog( "Execution of script stopped due to timeout<%u>.\n", RunTimeoutSuspend );
+                WriteLog( "Execution of script stopped due to timeout<%u>.\n", RunTimeoutSuspend.load() );
             else
                 WriteLog( "Execution of script stopped due to %s.\n", ContextStatesStr[(int)state] );
             PrintContextCallstack( ctx );           // Name and state of context will be printed in this function
             ctx->Abort();
+            ctx->Unprepare();
             EndExecution();
             return false;
         }
-        else if( RunTimeoutMessage && delta >= RunTimeoutMessage )
+        else if( const uint timeout = RunTimeoutMessage.load(); timeout && delta >= timeout )
         {
             WriteLog( "Script work time<%u> in context<%s>.\n", delta, ctx->GetUserData() );
         }

@@ -8,6 +8,7 @@
 
 #include "FileSystem.h"
 #include "Log.h"
+#include "Exception.h"
 #include "Mutex.h"
 #include "Text.h"
 #include "Thread.h"
@@ -27,6 +28,14 @@ bool               LoggingWithThread = false;
 uint               StartLogTime = 0;
 
 void WriteLogInternal( bool prefixes, const char* func, const char* frmt, va_list& list );
+
+void LogDiagnostic( DiagnosticPhase phase, const char* event )
+{
+    SetDiagnosticPhase( phase );
+    char line[512];
+    FormatDiagnostic( line, event );
+    WriteLog( "%s\n", line );
+}
 
 void LogToFile( const char* fname )
 {

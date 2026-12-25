@@ -2,6 +2,7 @@
 #define __SCRIPT__
 
 #include <angelscript.h>
+#include <memory>
 #include <scriptarray.h>
 #include <scriptstring.h>
 #include <preprocessor.h>
@@ -9,7 +10,6 @@
 #include "ScriptReservedFunctions.h"
 #include "Types.h"
 
-#define GLOBAL_CONTEXT_STACK_SIZE    (10)
 #define CONTEXT_BUFFER_SIZE          (512)
 
 typedef void ( * EndExecutionCallback )();
@@ -59,11 +59,9 @@ namespace Script
 
     asIScriptEngine* GetEngine();
     void             SetEngine( asIScriptEngine* engine );
-    asIScriptEngine* CreateEngine( Preprocessor::Pragma::Callback* pragma_callback, std::string dll_target );
+    asIScriptEngine* CreateEngine( std::unique_ptr<Preprocessor::Pragma::Callback> pragma_callback, std::string dll_target );
     void             FinishEngine( asIScriptEngine*& engine );
 
-    asIScriptContext* CreateContext();
-    void              FinishContext( asIScriptContext*& ctx );
     asIScriptContext* GetGlobalContext();
     void              PrintContextCallstack( asIScriptContext* ctx );
 

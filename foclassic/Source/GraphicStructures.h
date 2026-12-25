@@ -193,7 +193,7 @@ struct MeshSubset
     MatrixVec      BoneOffsets;
     MatrixPtrVec   FrameCombinedMatrixPointer;
     EffectInstance DrawEffect;
-    GLuint         VAO, VBO, IBO;
+    GLuint         VAO = 0, VBO = 0, IBO = 0;
 };
 typedef std::vector<MeshSubset> MeshSubsetVec;
 

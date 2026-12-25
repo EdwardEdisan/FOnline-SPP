@@ -1,6 +1,7 @@
 #ifndef __CONFIG_FILE__
 #define __CONFIG_FILE__
 
+#include <atomic>
 #include "Defines.h"
 #include "Types.h"
 
@@ -42,7 +43,7 @@ extern void GetMapperOptions();
 #endif
 
 #if defined (FOCLASSIC_SERVER)
-extern bool FOQuit;
+extern std::atomic_bool FOQuit;
 extern int  ServerGameSleep;
 extern uint VarsGarbageTime;
 extern bool WorldSaveManager;

@@ -145,7 +145,6 @@ bool FOServer::InitScriptSystem()
         return false;
     }
     Script::SetScriptsPath( PATH_SERVER_SCRIPTS );
-    Script::Profiler::Init();
 
     // Wrong global objects
     ServerWrongGlobalObjects.push_back( "Critter@" );
@@ -337,8 +336,7 @@ bool FOServer::ReloadExternalScripts( const uint8& app )
 
     // Create engine
     asIScriptEngine*      server_engine = Script::GetEngine();
-    ScriptPragmaCallback* pragma_callback = new ScriptPragmaCallback( app );
-    asIScriptEngine*      target_engine = Script::CreateEngine( pragma_callback, App.TypeToName( app ) );
+    auto* target_engine = Script::CreateEngine( std::make_unique<ScriptPragmaCallback>( app ), App.TypeToName( app ) );
     if( !target_engine )
     {
         WriteLogF( _FUNC_, " - Script::CreateEngine fail\n" );

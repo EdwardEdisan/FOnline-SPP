@@ -103,7 +103,6 @@ struct AnyFrames
     uint  GetCurSprId();
     uint  GetCurSprIndex();
 };
-typedef std::map<uint, AnyFrames*, std::less<uint>> AnimMap;
 typedef std::vector<AnyFrames*>                     AnimVec;
 
 struct PrepPoint
@@ -147,10 +146,13 @@ struct RenderTarget
 };
 typedef std::vector<RenderTarget*> RenderTargetVec;
 
+class SpriteFileCache;
+
 class SpriteManager
 {
     friend struct GraphicsResourcesX64;
 private:
+    static SpriteFileCache spriteFiles;
     bool             isInit;
     SpriteMngrParams mngrParams;
     float            projectionMatrix[16];

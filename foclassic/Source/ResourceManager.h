@@ -1,7 +1,10 @@
 #ifndef __RESOURCE_MANAGER__
 #define __RESOURCE_MANAGER__
 
+#include <compare>
+#include <map>
 #include <memory>
+#include <vector>
 #include "Defines.h"
 #include "SpriteManager.h"
 #include "FileManager.h"
@@ -19,29 +22,43 @@ class SpriteManager;
 struct SpriteInfo;
 struct AnyFrames;
 
-struct LoadedAnim
-{
-    int        ResType;
-    std::unique_ptr<AnyFrames> Anim;
-    LoadedAnim( int res_type, AnyFrames* anim ) : ResType( res_type ), Anim( anim ) {}
-};
-typedef std::map<uint, LoadedAnim, std::less<uint>> LoadedAnimMap;
-
 class ResourceManager
 {
     friend struct GraphicsResourcesX64;
-private:
-    PtrVec         processedDats;
-    UIntStrMap     namesHash;
-    LoadedAnimMap  loadedAnims;
-    AnimMap        critterFrames;
-    Animation3dVec critter3d;
-    AnyFrames*     splash = nullptr;
+
+    struct AnimationKey
+    {
+        uint name;
+        int direction;
+        int resource;
+        auto operator<=>( const AnimationKey& ) const = default;
+    };
+    struct CritterKey
+    {
+        uint type, anim1, anim2;
+        int direction;
+        bool falloutSource;
+        auto operator<=>( const CritterKey& ) const = default;
+    };
+    struct Release3d
+    {
+        void operator()( Animation3d* anim ) const { SprMngr.FreePure3dAnimation( anim ); }
+    };
+    using Frames = std::unique_ptr<AnyFrames>;
+    using Critter3d = std::unique_ptr<Animation3d, Release3d>;
+
+    PtrVec processedDats;
+    UIntStrMap namesHash;
+    std::map<AnimationKey, Frames> loadedAnims;
+    std::map<CritterKey, Frames> critterFrames;
+    std::vector<Critter3d> critter3d;
+    Frames splash;
     StrVec         splashNames;
     StrMap         soundNames;
 
     void       AddNamesHash( StrVec& names );
-    AnyFrames* LoadFalloutAnim( uint crtype, uint anim1, uint anim2, int dir );
+    static Frames BuildFrames( const AnyFrames& source, const AnyFrames* extra, uint flags );
+    Frames LoadFalloutAnim( uint crtype, uint anim1, uint anim2, int dir );
     AnyFrames* LoadFalloutAnimSpr( uint crtype, uint anim1, uint anim2, int dir );
 
 public:

@@ -2,6 +2,7 @@
 #define __DATA_FILE__DAT__
 
 #include "DataFile.h"
+#include "FileHandle.h"
 #include "Types.h"
 
 class DataFileDat : public DataFile
@@ -11,13 +12,13 @@ private:
 
     IndexMap    filesTree;
     std::string fileName;
-    uint8*      memTree;
-    void*       datHandle;
+    uint8*      memTree = nullptr;
+    FileHandle  datHandle;
     UInt8Vec    readBuf;
 
     uint64      timeCreate, timeAccess, timeWrite;
 
-    bool ReadTree();
+    bool ReadTree( void* file );
 
 public:
     bool Init( const char* fname );

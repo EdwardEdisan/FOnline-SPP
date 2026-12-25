@@ -1,6 +1,7 @@
 #ifndef __FILE_MANAGER__
 #define __FILE_MANAGER__
 
+#include <memory>
 #include "DataFile.h"
 #include "Defines.h"
 #include "Types.h"
@@ -46,7 +47,7 @@ public:
     bool   ResizeOutBuf();
     void   SetPosOutBuf( uint pos );
     bool   SaveOutBufToFile( const char* fname, int path_type );
-    uint8* GetOutBuf()    { return dataOutBuf; }
+    uint8* GetOutBuf()    { return dataOutBuf.get(); }
     uint   GetOutBufLen() { return endOutBuf; }
 
     void SetData( void* data, uint len );
@@ -69,9 +70,9 @@ public:
     static const char* GetExtension( const char* fname ); // EXT without dot
     static char*       EraseExtension( char* fname );     // Erase EXT with dot
 
-    bool   IsLoaded()  { return fileBuf != NULL; }
-    uint8* GetBuf()    { return fileBuf; }
-    uint8* GetCurBuf() { return fileBuf + curPos; }
+    bool   IsLoaded()  { return fileBuf != nullptr; }
+    uint8* GetBuf()    { return fileBuf.get(); }
+    uint8* GetCurBuf() { return fileBuf ? fileBuf.get() + curPos : nullptr; }
     uint   GetCurPos() { return curPos; }
     uint   GetFsize()  { return fileSize; }
     bool   IsEOF()     { return curPos >= fileSize; }
@@ -82,28 +83,28 @@ public:
     static void         GetFolderFileNames( const char* path, bool include_subdirs, const char* ext, StrVec& result );
     static void         GetDatsFileNames( const char* path, bool include_subdirs, const char* ext, StrVec& result );
 
-    FileManager() : dataOutBuf( NULL ), posOutBuf( 0 ), endOutBuf( 0 ), lenOutBuf( 0 ), fileSize( 0 ), curPos( 0 ), fileBuf( NULL ) {};
-    ~FileManager()
-    {
-        UnloadFile();
-        ClearOutBuf();
-    }
+    FileManager() = default;
+    FileManager( FileManager&& other ) noexcept;
+    FileManager& operator=( FileManager&& other ) noexcept;
+    FileManager( const FileManager& ) = delete;
+    FileManager& operator=( const FileManager& ) = delete;
 
 private:
     static char        dataPath[MAX_FOPATH];
     static DataFileVec dataFiles;
 
-    uint               fileSize;
-    uint8*             fileBuf;
-    uint               curPos;
+    uint               fileSize = 0;
+    std::unique_ptr<uint8[]> fileBuf;
+    static_assert( sizeof(fileBuf) == sizeof(uint8*) );
+    uint               curPos = 0;
 
     bool EnsureWriteSpace( uint count );
-    uint8*             dataOutBuf;
-    uint               posOutBuf;
-    uint               endOutBuf;
-    uint               lenOutBuf;
+    std::unique_ptr<uint8[]> dataOutBuf;
+    uint               posOutBuf = 0;
+    uint               endOutBuf = 0;
+    uint               lenOutBuf = 0;
 
-    uint64             timeCreate, timeAccess, timeWrite;
+    uint64             timeCreate = 0, timeAccess = 0, timeWrite = 0;
 
     static void RecursiveDirLook( const char* init_dir, bool include_subdirs, const char* ext, StrVec& result );
 };

@@ -1,6 +1,7 @@
 #ifndef __BUFFER_MANAGER__
 #define __BUFFER_MANAGER__
 
+#include <memory>
 #include "Mutex.h"
 #include "Types.h"
 
@@ -11,7 +12,8 @@ class BufferManager
 private:
     bool  isError;
     Mutex bufLocker;
-    char* bufData;
+    std::unique_ptr<char[]> bufData;
+    static_assert( sizeof(bufData) == sizeof(char*) );
     uint  bufLen;
     uint  bufEndPos;
     uint  bufReadPos;
@@ -41,8 +43,8 @@ public:
     void Cut( uint len );
     [[nodiscard]] bool GrowBuf( uint len );
 
-    char* GetData()             { return bufData; }
-    char* GetCurData()          { return bufData + bufReadPos; }
+    char* GetData()             { return bufData.get(); }
+    char* GetCurData()          { return bufData.get() + bufReadPos; }
     uint  GetLen()              { return bufLen; }
     uint  GetCurPos()           { return bufReadPos; }
     void  SetEndPos( uint pos ) { bufEndPos = pos; }

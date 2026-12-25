@@ -1,6 +1,7 @@
 #ifndef __SERVER__
 #define __SERVER__
 
+#include <atomic>
 #include <scriptarray.h>
 #include <scriptstring.h>
 
@@ -244,7 +245,7 @@ public:
     static uint    CpuCount;
     static int     UpdateIndex, UpdateLastIndex;
     static uint    UpdateLastTick;
-    static bool    Active, ActiveInProcess, ActiveOnce;
+    static std::atomic_bool Active, ActiveInProcess, ActiveOnce;
     static ClVec   SaveClients;
     static Mutex   SaveClientsLocker;
     static UIntMap RegIp;
@@ -301,6 +302,7 @@ public:
     static SOCKET ListenSock;
     static Thread ListenThread;
 
+    static void StopNetwork();
     static void Net_Listen( void* );
 
     #if defined (USE_LIBEVENT)
@@ -355,7 +357,6 @@ public:
 
     static uint       SaveWorldIndex, SaveWorldTime, SaveWorldNextTick;
     static UIntVec    SaveWorldDeleteIndexes;
-    static void*      DumpFile;
     static MutexEvent DumpBeginEvent, DumpEndEvent;
     static Thread     DumpThread;
 

@@ -33,6 +33,9 @@ target_link_libraries(ServerPngX64 PRIVATE png_static)
 target_compile_options(ServerPngX64 PRIVATE /W4)
 add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
 target_link_libraries(ClientMediaX64 PRIVATE assimp spp_test_encoder vorbisfile)
+add_executable(FileHandleX64 EXCLUDE_FROM_ALL tests/FileHandleX64.cpp)
+target_include_directories(FileHandleX64 PRIVATE "${CMAKE_BINARY_DIR}/foclassic/CMake/include")
+target_link_libraries(FileHandleX64 PRIVATE Shared)
 add_executable(AngelScriptX64 tests/AngelScriptX64.cpp)
 target_link_libraries(AngelScriptX64 PRIVATE angelscript)
 add_executable(PreprocessorX64 tests/PreprocessorX64.cpp)
@@ -54,7 +57,7 @@ if(SPP_ASAN)
     get_property(extensions DIRECTORY PReloaded/Server/extensions PROPERTY BUILDSYSTEM_TARGETS)
     list(REMOVE_ITEM extensions PReloadedDLLs)
     foreach(target Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
-                   AngelScriptX64 PreprocessorX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
+                   FileHandleX64 AngelScriptX64 PreprocessorX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
         target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/fsanitize=address;/Zi>")
         get_target_property(kind ${target} TYPE)
         if(NOT kind STREQUAL "STATIC_LIBRARY")
@@ -106,6 +109,7 @@ add_custom_target(check-x64-buffers
     COMMAND Server --CheckBuffers
     DEPENDS Server VERBATIM)
 add_custom_target(check-x64-tools
+    COMMAND FileHandleX64
     COMMAND ServerPngX64
     COMMAND AngelScriptX64
     COMMAND PreprocessorX64

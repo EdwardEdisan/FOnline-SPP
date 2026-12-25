@@ -1,3 +1,8 @@
+#include <utility>
+#include <string_view>
+#include <cstdarg>
+#include <cstdio>
+#include <string>
 #include <memory>
 #include <climits>
 #include "Core.h"
@@ -5,7 +10,7 @@
 #include "App.h"
 
 #include "FileManager.h"
-#include "FileSystem.h"
+#include "FileHandle.h"
 #include "Text.h"
 
 using namespace std;
@@ -265,17 +270,39 @@ void FileManager::EndOfWork()
     dataFiles.clear();
 }
 
+FileManager::FileManager( FileManager&& other ) noexcept
+{
+    *this = std::move( other );
+}
+
+FileManager& FileManager::operator=( FileManager&& other ) noexcept
+{
+    if( this != &other )
+    {
+        fileBuf = std::move( other.fileBuf );
+        fileSize = std::exchange( other.fileSize, 0u );
+        curPos = std::exchange( other.curPos, 0u );
+        dataOutBuf = std::move( other.dataOutBuf );
+        lenOutBuf = std::exchange( other.lenOutBuf, 0u );
+        endOutBuf = std::exchange( other.endOutBuf, 0u );
+        posOutBuf = std::exchange( other.posOutBuf, 0u );
+        timeCreate = std::exchange( other.timeCreate, 0 );
+        timeAccess = std::exchange( other.timeAccess, 0 );
+        timeWrite = std::exchange( other.timeWrite, 0 );
+    }
+    return *this;
+}
+
 void FileManager::UnloadFile()
 {
-    SAFEDELA( fileBuf );
+    fileBuf.reset();
     fileSize = 0;
     curPos = 0;
 }
 
 uint8* FileManager::ReleaseBuffer()
 {
-    uint8* tmp = fileBuf;
-    fileBuf = NULL;
+    uint8* tmp = fileBuf.release();
     fileSize = 0;
     curPos = 0;
     return tmp;
@@ -335,19 +362,18 @@ bool FileManager::LoadFile( const char* fname, int path_type )
         return false;
     }
 
-    void* file = FileOpen( folder_path, false );
+    FileHandle file( FileOpen( folder_path, false ) );
     if( file )
     {
-        FileGetTime( file, timeCreate, timeAccess, timeWrite );
+        FileGetTime( file.get(), timeCreate, timeAccess, timeWrite );
 
-        unique_ptr<void, decltype(&FileClose)> handle( file, FileClose );
-        const uint size = FileGetSize( file );
+        const uint size = FileGetSize( file.get() );
         unique_ptr<uint8[]> buf( new uint8[static_cast<size_t>( size ) + 1] );
-        if( !FileRead( file, buf.get(), size ) )
+        if( !FileRead( file.get(), buf.get(), size ) )
             return false;
 
         fileSize = size;
-        fileBuf = buf.release();
+        fileBuf = std::move( buf );
         fileBuf[fileSize] = 0;
         curPos = 0;
         return true;
@@ -371,7 +397,7 @@ bool FileManager::LoadFile( const char* fname, int path_type )
     for( auto it = dataFiles.begin(), end = dataFiles.end(); it != end; ++it )
     {
         DataFile* dat = *it;
-        fileBuf = dat->OpenFile( dat_path, fileSize );
+        fileBuf.reset( dat->OpenFile( dat_path, fileSize ) );
         if( fileBuf )
         {
             curPos = 0;
@@ -385,15 +411,16 @@ bool FileManager::LoadFile( const char* fname, int path_type )
 
 bool FileManager::LoadStream( const uint8* stream, uint length )
 {
-    UnloadFile();
-    if( !length )
+    if( !stream || !length )
+    {
+        UnloadFile();
         return false;
+    }
+    auto copy = make_unique_for_overwrite<uint8[]>( static_cast<size_t>( length ) + 1 );
+    memcpy( copy.get(), stream, length );
+    copy[length] = 0;
+    fileBuf = std::move( copy );
     fileSize = length;
-    fileBuf = new uint8[static_cast<size_t>( fileSize ) + 1];
-    if( !fileBuf )
-        return false;
-    memcpy( fileBuf, stream, fileSize );
-    fileBuf[fileSize] = 0;
     curPos = 0;
     return true;
 }
@@ -444,50 +471,49 @@ bool FileManager::FindFragment( const uint8* fragment, uint fragment_len, uint b
 
 bool FileManager::GetLine( char* str, uint len )
 {
-    if( curPos >= fileSize )
+    if( !str || len < 2 )
         return false;
-
-    uint wpos = 0;
-    for( ; wpos < len && curPos < fileSize; curPos++, wpos++ )
+    while( curPos < fileSize )
     {
-        if( fileBuf[curPos] == '\r' || fileBuf[curPos] == '\n' || fileBuf[curPos] == '#' || fileBuf[curPos] == ';' )
+        const string_view remaining( reinterpret_cast<const char*>( fileBuf.get() + curPos ), fileSize - curPos );
+        const auto chunk = remaining.substr( 0, len - 1 );
+        const auto end = chunk.find_first_of( "\r\n#;" );
+        const auto line = chunk.substr( 0, end );
+        if( end != string_view::npos )
         {
-            for( ; curPos < fileSize; curPos++ )
-                if( fileBuf[curPos] == '\n' )
-                    break;
-            curPos++;
-            break;
+            const auto newline = remaining.find( '\n', end );
+            curPos += static_cast<uint>( newline == string_view::npos ? remaining.size() : newline + 1 );
         }
-
-        str[wpos] = fileBuf[curPos];
+        else
+            curPos += static_cast<uint>( line.size() );
+        if( !line.empty() && line.front() )
+        {
+            memcpy( str, line.data(), line.size() );
+            str[line.size()] = 0;
+            return true;
+        }
     }
-
-    str[wpos] = 0;
-    if( !str[0] )
-        return GetLine( str, len );          // Skip empty line
-    return true;
+    return false;
 }
 
 bool FileManager::CopyMem( void* ptr, uint size )
 {
-    if( !size )
+    if( !ptr || !size || curPos > fileSize || size > fileSize - curPos )
         return false;
-    if( curPos + size > fileSize )
-        return false;
-    memcpy( ptr, fileBuf + curPos, size );
+    memcpy( ptr, fileBuf.get() + curPos, size );
     curPos += size;
     return true;
 }
 
 void FileManager::GetStr( char* str )
 {
-    if( !str || curPos + 1 > fileSize )
+    if( !str || curPos >= fileSize )
         return;
-    uint len = 1;   // Zero terminated
-    while( *(fileBuf + curPos + len - 1) )
-        len++;
-    memcpy( str, fileBuf + curPos, len );
-    curPos += len;
+    const string_view remaining( reinterpret_cast<const char*>( fileBuf.get() + curPos ), fileSize - curPos );
+    const auto text = remaining.substr( 0, remaining.find( '\0' ) );
+    memcpy( str, text.data(), text.size() );
+    str[text.size()] = 0;
+    curPos += static_cast<uint>( text.size() + (text.size() < remaining.size()) );
 }
 
 uint8 FileManager::GetUChar()
@@ -579,8 +605,7 @@ float FileManager::GetLEFloat()
 void FileManager::SwitchToRead()
 {
     UnloadFile();
-    fileBuf = dataOutBuf;
-    dataOutBuf = NULL;
+    fileBuf = std::move( dataOutBuf );
     fileSize = endOutBuf;
     curPos = 0;
     lenOutBuf = 0;
@@ -591,8 +616,7 @@ void FileManager::SwitchToRead()
 void FileManager::SwitchToWrite()
 {
     ClearOutBuf();
-    dataOutBuf = fileBuf;
-    fileBuf = NULL;
+    dataOutBuf = std::move( fileBuf );
     lenOutBuf = fileSize;
     endOutBuf = fileSize;
     posOutBuf = fileSize;
@@ -602,7 +626,7 @@ void FileManager::SwitchToWrite()
 
 void FileManager::ClearOutBuf()
 {
-    SAFEDELA( dataOutBuf );
+    dataOutBuf.reset();
     posOutBuf = 0;
     lenOutBuf = 0;
     endOutBuf = 0;
@@ -614,11 +638,10 @@ bool FileManager::ResizeOutBuf()
         return false;
     const uint capacity = !lenOutBuf ? OUT_BUF_START_SIZE :
                           lenOutBuf > UINT_MAX / 2 ? UINT_MAX : lenOutBuf * 2;
-    uint8* next = new uint8[capacity]();
+    auto next = make_unique<uint8[]>( capacity );
     if( lenOutBuf )
-        memcpy( next, dataOutBuf, lenOutBuf );
-    SAFEDELA( dataOutBuf );
-    dataOutBuf = next;
+        memcpy( next.get(), dataOutBuf.get(), lenOutBuf );
+    dataOutBuf = std::move( next );
     lenOutBuf = capacity;
     return true;
 }
@@ -667,18 +690,8 @@ bool FileManager::SaveOutBufToFile( const char* fname, int path_type )
     }
     FormatPath( fpath );
 
-    void* file = FileOpen( fpath, true );
-    if( !file )
-        return false;
-
-    if( dataOutBuf && !FileWrite( file, dataOutBuf, endOutBuf ) )
-    {
-        FileClose( file );
-        return false;
-    }
-
-    FileClose( file );
-    return true;
+    FileHandle file( FileOpen( fpath, true ) );
+    return file && ( !dataOutBuf || FileWrite( file.get(), dataOutBuf.get(), endOutBuf ) );
 }
 
 void FileManager::SetData( void* data, uint len )
@@ -694,14 +707,19 @@ void FileManager::SetData( void* data, uint len )
 
 void FileManager::SetStr( const char* fmt, ... )
 {
-    char    str[2048];
+    va_list args;
+    va_start( args, fmt );
+    const int length = std::vsnprintf( nullptr, 0, fmt, args );
+    va_end( args );
+    if( length <= 0 )
+        return;
 
-    va_list list;
-    va_start( list, fmt );
-    vsprintf( str, fmt, list );
-    va_end( list );
-
-    SetData( str, Str::Length( str ) );
+    std::string text( static_cast<size_t>( length ), '\0' );
+    va_start( args, fmt );
+    const int written = std::vsnprintf( text.data(), text.size() + 1, fmt, args );
+    va_end( args );
+    if( written == length )
+        SetData( text.data(), static_cast<uint>( written ) );
 }
 
 void FileManager::SetUChar( uint8 data )

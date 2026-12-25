@@ -31,26 +31,13 @@ namespace
 
 #define NET_BUFFER_SIZE    (2048)
 
-BufferManager::BufferManager()
-{
-    MEMORY_PROCESS( MEMORY_NET_BUFFER, NET_BUFFER_SIZE + sizeof(BufferManager) );
-    bufLen = NET_BUFFER_SIZE;
-    bufEndPos = 0;
-    bufReadPos = 0;
-    bufData = new char[bufLen];
-    encryptActive = false;
-    isError = false;
-}
+BufferManager::BufferManager() : BufferManager( NET_BUFFER_SIZE ) {}
 
-BufferManager::BufferManager( uint alen )
+BufferManager::BufferManager( uint alen ) :
+    isError( false ), bufData( std::make_unique_for_overwrite<char[]>( alen ) ),
+    bufLen( alen ), bufEndPos( 0 ), bufReadPos( 0 ), encryptActive( false )
 {
     MEMORY_PROCESS( MEMORY_NET_BUFFER, alen + sizeof(BufferManager) );
-    bufLen = alen;
-    bufEndPos = 0;
-    bufReadPos = 0;
-    bufData = new char[bufLen];
-    encryptActive = false;
-    isError = false;
 }
 
 BufferManager::BufferManager( const BufferManager& r ) : BufferManager( r.bufLen )
@@ -64,9 +51,7 @@ BufferManager& BufferManager::operator=( const BufferManager& r )
         return *this;
     if( bufLen != r.bufLen )
     {
-        char* replacement = new char[r.bufLen];
-        SAFEDELA( bufData );
-        bufData = replacement;
+        bufData = std::make_unique_for_overwrite<char[]>( r.bufLen );
     }
     MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)bufLen );
     MEMORY_PROCESS( MEMORY_NET_BUFFER, r.bufLen );
@@ -74,7 +59,7 @@ BufferManager& BufferManager::operator=( const BufferManager& r )
     bufLen = r.bufLen;
     bufEndPos = r.bufEndPos;
     bufReadPos = r.bufReadPos;
-    memcpy( bufData, r.bufData, bufLen );
+    memcpy( bufData.get(), r.bufData.get(), bufLen );
     encryptActive = r.encryptActive;
     encryptKeyPos = r.encryptKeyPos;
     memcpy( encryptKeys, r.encryptKeys, sizeof(encryptKeys) );
@@ -84,7 +69,6 @@ BufferManager& BufferManager::operator=( const BufferManager& r )
 BufferManager::~BufferManager()
 {
     MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)(bufLen + sizeof(BufferManager) ) );
-    SAFEDELA( bufData );
 }
 
 void BufferManager::SetEncryptKey( uint seed )
@@ -137,12 +121,11 @@ void BufferManager::Reset()
     bufReadPos = 0;
     if( bufLen > NET_BUFFER_SIZE )
     {
-        char* replacement = new char[NET_BUFFER_SIZE];
+        auto replacement = std::make_unique_for_overwrite<char[]>( NET_BUFFER_SIZE );
         MEMORY_PROCESS( MEMORY_NET_BUFFER, -(int)bufLen );
         MEMORY_PROCESS( MEMORY_NET_BUFFER, NET_BUFFER_SIZE );
         bufLen = NET_BUFFER_SIZE;
-        SAFEDELA( bufData );
-        bufData = replacement;
+        bufData = std::move( replacement );
     }
 }
 
@@ -171,12 +154,11 @@ bool BufferManager::GrowBuf( uint len )
     while( capacity < required )
         capacity *= 2;
     const uint new_len = static_cast<uint>( MIN( capacity, UINT_MAX ) );
-    char* new_buf = new char[new_len];
-    memcpy( new_buf, bufData, bufEndPos );
-    SAFEDELA( bufData );
+    auto new_buf = std::make_unique_for_overwrite<char[]>( new_len );
+    memcpy( new_buf.get(), bufData.get(), bufEndPos );
     MEMORY_PROCESS( MEMORY_NET_BUFFER, new_len - bufLen );
     bufLen = new_len;
-    bufData = new_buf;
+    bufData = std::move( new_buf );
     return true;
 }
 
@@ -184,7 +166,7 @@ void BufferManager::Push( const char* buf, uint len, bool no_crypt /* = false */
 {
     if( !len || !GrowBuf( len ) )
         return;
-    CopyBuf( buf, bufData + bufEndPos, NULL, no_crypt ? 0 : EncryptKey( len ), len );
+    CopyBuf( buf, bufData.get() + bufEndPos, NULL, no_crypt ? 0 : EncryptKey( len ), len );
     bufEndPos += len;
 }
 
@@ -192,7 +174,7 @@ void BufferManager::Push( const char* buf, const char* mask, uint len )
 {
     if( !len || !mask || !GrowBuf( len ) )
         return;
-    CopyBuf( buf, bufData + bufEndPos, mask, EncryptKey( len ), len );
+    CopyBuf( buf, bufData.get() + bufEndPos, mask, EncryptKey( len ), len );
     bufEndPos += len;
 }
 
@@ -206,7 +188,7 @@ void BufferManager::Pop( char* buf, uint len )
         WriteLogF( _FUNC_, " - Error!\n" );
         return;
     }
-    CopyBuf( bufData + bufReadPos, buf, NULL, EncryptKey( len ), len );
+    CopyBuf( bufData.get() + bufReadPos, buf, NULL, EncryptKey( len ), len );
     bufReadPos += len;
 }
 
@@ -220,7 +202,7 @@ void BufferManager::Cut( uint len )
         WriteLogF( _FUNC_, " - Error!\n" );
         return;
     }
-    char* buf = bufData + bufReadPos;
+    char* buf = bufData.get() + bufReadPos;
     std::memmove( buf, buf + len, bufEndPos - bufReadPos - len );
     bufEndPos -= len;
 }
@@ -251,7 +233,7 @@ BufferManager& BufferManager::operator<<( uint i )
 {
     if( !GrowBuf( 4 ) )
         return *this;
-    StoreField<uint>( bufData + bufEndPos, i ^ EncryptKey( 4 ) );
+    StoreField<uint>( bufData.get() + bufEndPos, i ^ EncryptKey( 4 ) );
     bufEndPos += 4;
     return *this;
 }
@@ -266,7 +248,7 @@ BufferManager& BufferManager::operator>>( uint& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 4 );
+    i = LoadField<uint>( bufData.get() + bufReadPos ) ^ EncryptKey( 4 );
     bufReadPos += 4;
     return *this;
 }
@@ -275,7 +257,7 @@ BufferManager& BufferManager::operator<<( int i )
 {
     if( !GrowBuf( 4 ) )
         return *this;
-    StoreField<int>( bufData + bufEndPos, i ^ EncryptKey( 4 ) );
+    StoreField<int>( bufData.get() + bufEndPos, i ^ EncryptKey( 4 ) );
     bufEndPos += 4;
     return *this;
 }
@@ -290,7 +272,7 @@ BufferManager& BufferManager::operator>>( int& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = LoadField<int>( bufData + bufReadPos ) ^ EncryptKey( 4 );
+    i = LoadField<int>( bufData.get() + bufReadPos ) ^ EncryptKey( 4 );
     bufReadPos += 4;
     return *this;
 }
@@ -299,7 +281,7 @@ BufferManager& BufferManager::operator<<( uint16 i )
 {
     if( !GrowBuf( 2 ) )
         return *this;
-    StoreField<uint16>( bufData + bufEndPos, static_cast<uint16>( i ^ EncryptKey( 2 ) ) );
+    StoreField<uint16>( bufData.get() + bufEndPos, static_cast<uint16>( i ^ EncryptKey( 2 ) ) );
     bufEndPos += 2;
     return *this;
 }
@@ -314,7 +296,7 @@ BufferManager& BufferManager::operator>>( uint16& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<uint16>( LoadField<uint16>( bufData + bufReadPos ) ^ EncryptKey( 2 ) );
+    i = static_cast<uint16>( LoadField<uint16>( bufData.get() + bufReadPos ) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
@@ -323,7 +305,7 @@ BufferManager& BufferManager::operator<<( short i )
 {
     if( !GrowBuf( 2 ) )
         return *this;
-    StoreField<short>( bufData + bufEndPos, static_cast<short>( i ^ EncryptKey( 2 ) ) );
+    StoreField<short>( bufData.get() + bufEndPos, static_cast<short>( i ^ EncryptKey( 2 ) ) );
     bufEndPos += 2;
     return *this;
 }
@@ -338,7 +320,7 @@ BufferManager& BufferManager::operator>>( short& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<short>( LoadField<short>( bufData + bufReadPos ) ^ EncryptKey( 2 ) );
+    i = static_cast<short>( LoadField<short>( bufData.get() + bufReadPos ) ^ EncryptKey( 2 ) );
     bufReadPos += 2;
     return *this;
 }
@@ -347,7 +329,7 @@ BufferManager& BufferManager::operator<<( uint8 i )
 {
     if( !GrowBuf( 1 ) )
         return *this;
-    StoreField<uint8>( bufData + bufEndPos, static_cast<uint8>( i ^ EncryptKey( 1 ) ) );
+    StoreField<uint8>( bufData.get() + bufEndPos, static_cast<uint8>( i ^ EncryptKey( 1 ) ) );
     bufEndPos += 1;
     return *this;
 }
@@ -362,7 +344,7 @@ BufferManager& BufferManager::operator>>( uint8& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<uint8>( LoadField<uint8>( bufData + bufReadPos ) ^ EncryptKey( 1 ) );
+    i = static_cast<uint8>( LoadField<uint8>( bufData.get() + bufReadPos ) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
@@ -371,7 +353,7 @@ BufferManager& BufferManager::operator<<( char i )
 {
     if( !GrowBuf( 1 ) )
         return *this;
-    StoreField<char>( bufData + bufEndPos, static_cast<char>( i ^ EncryptKey( 1 ) ) );
+    StoreField<char>( bufData.get() + bufEndPos, static_cast<char>( i ^ EncryptKey( 1 ) ) );
     bufEndPos += 1;
     return *this;
 }
@@ -386,7 +368,7 @@ BufferManager& BufferManager::operator>>( char& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = static_cast<char>( LoadField<char>( bufData + bufReadPos ) ^ EncryptKey( 1 ) );
+    i = static_cast<char>( LoadField<char>( bufData.get() + bufReadPos ) ^ EncryptKey( 1 ) );
     bufReadPos += 1;
     return *this;
 }
@@ -395,7 +377,7 @@ BufferManager& BufferManager::operator<<( bool i )
 {
     if( !GrowBuf( 1 ) )
         return *this;
-    StoreField<uint8>( bufData + bufEndPos, (i ? 1 : 0) ^ (EncryptKey( 1 ) & 0xFF) );
+    StoreField<uint8>( bufData.get() + bufEndPos, (i ? 1 : 0) ^ (EncryptKey( 1 ) & 0xFF) );
     bufEndPos += 1;
     return *this;
 }
@@ -410,7 +392,7 @@ BufferManager& BufferManager::operator>>( bool& i )
         WriteLogF( _FUNC_, " - Error!\n" );
         return *this;
     }
-    i = ( (LoadField<uint8>( bufData + bufReadPos ) ^ (EncryptKey( 1 ) & 0xFF) ) ? true : false );
+    i = ( (LoadField<uint8>( bufData.get() + bufReadPos ) ^ (EncryptKey( 1 ) & 0xFF) ) ? true : false );
     bufReadPos += 1;
     return *this;
 }
@@ -421,7 +403,7 @@ bool BufferManager::NeedProcessRaw()
 {
     if( !IsHaveSize( sizeof(uint) ) )
         return false;
-    uint msg = LoadField<uint>( bufData + bufReadPos );
+    uint msg = LoadField<uint>( bufData.get() + bufReadPos );
 
     return msg == NETRAW_HEADER;
 }
@@ -432,7 +414,7 @@ bool BufferManager::NeedProcess()
 {
     if( !IsHaveSize( sizeof(uint) ) )
         return false;
-    uint msg = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 0 );
+    uint msg = LoadField<uint>( bufData.get() + bufReadPos ) ^ EncryptKey( 0 );
 
     // Known size
     switch( msg )
@@ -580,7 +562,7 @@ bool BufferManager::NeedProcess()
         return false;
 
     EncryptKey( sizeof(uint) );
-    uint msg_len = LoadField<uint>( bufData + bufReadPos + sizeof(uint) ) ^ EncryptKey( -(int)sizeof(uint) );
+    uint msg_len = LoadField<uint>( bufData.get() + bufReadPos + sizeof(uint) ) ^ EncryptKey( -(int)sizeof(uint) );
 
     switch( msg )
     {
@@ -897,7 +879,7 @@ void BufferManager::SkipMsg( uint msg )
                 return;
             }
             EncryptKey( sizeof(msg) );
-            uint msg_len = LoadField<uint>( bufData + bufReadPos + sizeof(msg) ) ^ EncryptKey( -(int)sizeof(msg) );
+            uint msg_len = LoadField<uint>( bufData.get() + bufReadPos + sizeof(msg) ) ^ EncryptKey( -(int)sizeof(msg) );
             size = msg_len;
             break;
         }
@@ -925,7 +907,7 @@ void BufferManager::SeekValidMsg()
             return;
         }
 
-        uint msg = LoadField<uint>( bufData + bufReadPos ) ^ EncryptKey( 0 );
+        uint msg = LoadField<uint>( bufData.get() + bufReadPos ) ^ EncryptKey( 0 );
         if( IsValidMsg( msg ) )
             return;
 

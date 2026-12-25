@@ -1,9 +1,68 @@
 #pragma once
 #include "BufferManager.h"
 #include "FileManager.h"
-#include "FileSystem.h"
+#include "FileHandle.h"
 #include "NetProtocol.h"
+#include "App.h"
+#include "Script.h"
+#include <chrono>
+#include <thread>
 #include <cstring>
+#include <string>
+#include <type_traits>
+#include <utility>
+
+static bool CheckBufferOwnershipX64()
+{
+    static_assert( !std::is_copy_constructible_v<FileManager> );
+    static_assert( std::is_nothrow_move_constructible_v<FileManager> );
+    const uint8 input[] = { 'a', 0, 'b', 'c' };
+    FileManager source;
+    if( !source.LoadStream( input, sizeof(input) ) )
+        return false;
+    char field[4]{};
+    source.GetStr( field );
+    if( std::strcmp( field, "a" ) || source.GetCurPos() != 2 )
+        return false;
+    const std::string payload( 8192, 'x' );
+    const std::string expected = "prefix:" + payload + ":42";
+    source.SetStr( "prefix:%s:%u", payload.c_str(), 42u );
+    auto* read = source.GetBuf();
+    auto* write = source.GetOutBuf();
+    FileManager moved( std::move( source ) );
+    FileManager cache;
+    cache.SetUChar( 7 );
+    cache.LoadStream( input, sizeof(input) );
+    cache = std::move( moved );
+    if( source.IsLoaded() || moved.IsLoaded() || source.GetOutBufLen() || moved.GetOutBufLen() ||
+        cache.GetBuf() != read || cache.GetOutBuf() != write || cache.GetCurPos() != 2 ||
+        cache.GetOutBufLen() != expected.size() || std::memcmp( write, expected.data(), expected.size() ) )
+        return false;
+    cache.GetStr( field );
+    if( std::strcmp( field, "bc" ) || cache.GetCurPos() != sizeof(input) )
+        return false;
+    cache.SwitchToRead();
+    std::unique_ptr<uint8[]> released( cache.ReleaseBuffer() );
+    if( released.get() != write || cache.IsLoaded() || cache.GetFsize() || cache.GetOutBufLen() )
+        return false;
+    source.SetUChar( 9 );
+    source.SwitchToRead();
+    if( source.GetUChar() != 9 )
+        return false;
+
+    const std::string lines = std::string( 4096, '\n' ) + "#skip\r\nabc;comment\nxyz";
+    if( !moved.LoadStream( reinterpret_cast<const uint8*>( lines.data() ), static_cast<uint>( lines.size() ) ) ||
+        !moved.GetLine( field, sizeof(field) ) || std::strcmp( field, "abc" ) ||
+        !moved.GetLine( field, sizeof(field) ) || std::strcmp( field, "xyz" ) ||
+        moved.GetLine( field, sizeof(field) ) )
+        return false;
+    BufferManager packet( 1 );
+    packet.Push( reinterpret_cast<char*>( released.get() ), static_cast<uint>( expected.size() ) );
+    BufferManager copy = packet;
+    packet.Reset();
+    return !copy.IsError() && copy.GetEndPos() == expected.size() && packet.IsEmpty() &&
+           std::memcmp( copy.GetData(), expected.data(), expected.size() ) == 0;
+}
 
 // Run only in the isolated --CheckBuffers process, before loading a world.
 static bool CheckWorldCachesX64()
@@ -18,10 +77,46 @@ static bool CheckWorldCachesX64()
     return preserved && !FOServer::GetHoloInfo( id );
 }
 
-// Exercise the actual server operators without opening sockets or loading a world.
+// A valid header reaches LoadGameInfoFile, where the missing payload fails.
+// Windows refuses deletion if LoadWorld retained its read handle.
+static bool CheckFailedWorldLoadX64()
+{
+    BINARY_SIGNATURE( signature, BINARY_TYPE_WORLDSAVE, WORLD_SAVE_LAST );
+    const auto path = "world-load-" + std::to_string( GetCurrentProcessId() ) + ".tmp";
+    HANDLE raw = CreateFileA( path.c_str(), GENERIC_WRITE, 0, nullptr, CREATE_NEW, FILE_ATTRIBUTE_NORMAL, nullptr );
+    if( raw == INVALID_HANDLE_VALUE )
+        return false;
+    FileHandle output( raw );
+    const bool written = FileWrite( output.get(), signature, sizeof(signature) );
+    output.reset();
+    const bool rejected = written && !FOServer::LoadWorld( path.c_str() );
+    return FileDelete( path.c_str() ) && rejected;
+}
+
+// Exercise the actual server operators without opening sockets or starting a game.
+static bool CheckScriptShutdownX64()
+{
+    using namespace std::chrono;
+    for( uint interval : { 60000u, 1u, 0u } )
+    {
+        Script::Profiler::SetData( interval, 0, true );
+        if( !Script::Init( false, APP_TYPE_SERVER ) )
+            return false;
+        std::this_thread::sleep_for( milliseconds( 20 ) );
+        const auto start = steady_clock::now();
+        Script::Finish();
+        Script::Finish();
+        if( Script::GetEngine() || steady_clock::now() - start > seconds( 5 ) )
+            return false;
+    }
+    return true;
+}
+
 static bool CheckBuffersX64()
 {
-    if( !CheckWorldCachesX64() )
+    if( !CheckScriptShutdownX64() )
+        return false;
+    if( !CheckBufferOwnershipX64() || !CheckWorldCachesX64() || !CheckFailedWorldLoadX64() )
         return false;
     #if !defined (USE_LIBEVENT)
     auto input = std::make_unique<Client::NetIOArg>( nullptr, WSAOP_RECV );

@@ -254,7 +254,7 @@ void GetMapperOptions()
 #endif
 
 #ifdef FOCLASSIC_SERVER
-bool FOQuit = false;
+std::atomic_bool FOQuit = false;
 int  ServerGameSleep = 10;
 uint VarsGarbageTime = 3600000;
 bool WorldSaveManager = true;

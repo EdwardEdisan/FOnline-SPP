@@ -5,6 +5,7 @@
 #include <cstring>
 #include <vector>
 #include "ScriptABI64.h"
+#include "../foclassic/Source/ScriptContextPool.h"
 
 extern "C" asQWORD CallX64(const asQWORD*, const asQWORD*, int, asQWORD);
 extern "C" asQWORD GetReturnedDouble();
@@ -127,9 +128,66 @@ static bool CheckSharedDefaults()
     return ok && outstanding == 0;
 }
 
+static bool CheckContextPool()
+{
+    constexpr asPWORD counterKey = 1001;
+    unsigned destroyed = 0;
+    auto shutdown = [](asIScriptEngine* engine) { engine->ShutDownAndRelease(); };
+    std::unique_ptr<asIScriptEngine, decltype(shutdown)> engine(asCreateScriptEngine(ANGELSCRIPT_VERSION));
+    if (!engine)
+        return false;
+    engine->SetContextUserDataCleanupCallback([](asIScriptContext* ctx) {
+        ++*static_cast<unsigned*>(ctx->GetUserData(counterKey));
+    }, counterKey);
+    auto create = [&]() {
+        Script::ContextOwner ctx(engine->CreateContext());
+        if (ctx)
+        {
+            ctx->SetUserData(new char[512]{});
+            ctx->SetUserData(&destroyed, counterKey);
+        }
+        return ctx;
+    };
+    Script::ContextPool pool;
+    if (!Script::InitContextPool(pool, create))
+        return false;
+    auto* original = pool.front().get();
+    for (unsigned fail = 0; fail < pool.size(); ++fail)
+    {
+        const unsigned before = destroyed;
+        unsigned index = 0;
+        if (Script::InitContextPool(pool, [&]() {
+                return index++ == fail ? Script::ContextOwner{} : create();
+            }) || destroyed != before + fail || pool.front().get() != original)
+            return false;
+    }
+    auto* module = engine->GetModule("pool", asGM_ALWAYS_CREATE);
+    if (!module || module->AddScriptSection("pool", "int run(int n) { return 42 / n; }") < 0 ||
+        module->Build() < 0)
+        return false;
+    auto* fn = module->GetFunctionByDecl("int run(int)");
+    if (!fn || original->Prepare(fn) < 0 || original->SetArgDWord(0, 0) < 0 ||
+        original->Execute() != asEXECUTION_EXCEPTION)
+        return false;
+    original->Abort();
+    if (original->Unprepare() < 0 || original->Prepare(fn) < 0 || original->SetArgDWord(0, 2) < 0 ||
+        original->Execute() != asEXECUTION_FINISHED || original->GetReturnDWord() != 21)
+        return false;
+    const unsigned before = destroyed;
+    pool = {};
+    pool = {};
+    return destroyed == before + pool.size();
+}
+
 int main()
 {
     static_assert(sizeof(void*) == 8);
+    if (!CheckContextPool())
+    {
+        std::puts("AngelScript context pool rollback or reuse failed");
+        return 6;
+    }
+    std::puts("AngelScript context pool rollback and exception recovery passed");
     if (!CheckSharedDefaults())
         return 4;
     if (!CheckSharedEnumCache())

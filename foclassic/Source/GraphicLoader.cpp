@@ -14,6 +14,8 @@
 #include "FileManager.h"
 #include "GameOptions.h"
 #include "GraphicLoader.h"
+#include "ScopedGlObject.h"
+#include <memory>
 #include "Log.h"
 #include "Random.h"
 #include "Text.h"
@@ -158,10 +160,20 @@ Frame* GraphicLoader::LoadModel( const char* fname )
     }
 
     // Extract frames
-    Frame* frame_root = FillNode( scene, scene->mRootNode );
-    FixFrame( frame_root, frame_root, scene, scene->mRootNode );
+    unique_ptr<const aiScene, decltype(Ptr_aiReleaseImport)> import( scene, Ptr_aiReleaseImport );
+    unique_ptr<Frame, decltype(&Free)> root( FillNode( scene, scene->mRootNode ), Free );
+    Frame* frame_root = root.get();
+    if( !FixFrame( frame_root, frame_root, scene, scene->mRootNode ) )
+    {
+        // GPU allocation failures are transient. Allow another load attempt.
+        delete[] processedFiles.back();
+        processedFiles.pop_back();
+        WriteLogF( _FUNC_, " - Cannot upload model buffers for <%s>.\n", fname );
+        return nullptr;
+    }
     frame_root->Name = fname;
     loadedModels.push_back( frame_root );
+    root.release();
 
     // Extract animations
     FloatVec      st;
@@ -209,13 +221,12 @@ Frame* GraphicLoader::LoadModel( const char* fname )
         loadedAnimationsFNames.push_back( Str::Duplicate( fname ) );
     }
 
-    Ptr_aiReleaseImport( scene );
     return frame_root;
 }
 
 Frame* GraphicLoader::FillNode( aiScene* scene, aiNode* node )
 {
-    Frame* frame = new Frame();
+    unique_ptr<Frame, decltype(&Free)> frame( new Frame(), Free );
     frame->Name = node->mName.data;
     frame->TransformationMatrix = node->mTransformation;
     frame->CombinedTransformationMatrix = Matrix();
@@ -321,10 +332,10 @@ Frame* GraphicLoader::FillNode( aiScene* scene, aiNode* node )
 
     for( uint i = 0; i < node->mNumChildren; i++ )
         frame->Children[i] = FillNode( scene, node->mChildren[i] );
-    return frame;
+    return frame.release();
 }
 
-void GraphicLoader::FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, aiNode* node )
+bool GraphicLoader::FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, aiNode* node )
 {
     for( uint m = 0; m < node->mNumMeshes; m++ )
     {
@@ -382,36 +393,61 @@ void GraphicLoader::FixFrame( Frame* root_frame, Frame* frame, aiScene* scene, a
                 v.BlendIndices[3] = 0.0f;
         }
 
-        // OGL buffers
-        GL( glGenBuffers( 1, &mesh.VBO ) );
-        GL( glBindBuffer( GL_ARRAY_BUFFER, mesh.VBO ) );
-        GL( glBufferData( GL_ARRAY_BUFFER, mesh.Vertices.size() * sizeof(Vertex3D), &mesh.Vertices[0], GL_STATIC_DRAW ) );
-        GL( glGenBuffers( 1, &mesh.IBO ) );
-        GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, mesh.IBO ) );
-        GL( glBufferData( GL_ELEMENT_ARRAY_BUFFER, mesh.Indicies.size() * sizeof(uint), mesh.Indicies.data(), GL_STATIC_DRAW ) );
-        mesh.VAO = 0;
-        if( GLEW_ARB_vertex_array_object && (GLEW_ARB_framebuffer_object || GLEW_EXT_framebuffer_object) )
-        {
-            GL( glGenVertexArrays( 1, &mesh.VAO ) );
-            GL( glBindVertexArray( mesh.VAO ) );
-            GL( glVertexAttribPointer( 0, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Position ) ) );
-            GL( glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Normal ) ) );
-            GL( glVertexAttribPointer( 2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Color ) ) );
-            GL( glVertexAttribPointer( 3, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord ) ) );
-            GL( glVertexAttribPointer( 4, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord2 ) ) );
-            GL( glVertexAttribPointer( 5, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord3 ) ) );
-            GL( glVertexAttribPointer( 6, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Tangent ) ) );
-            GL( glVertexAttribPointer( 7, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Bitangent ) ) );
-            GL( glVertexAttribPointer( 8, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, BlendWeights ) ) );
-            GL( glVertexAttribPointer( 9, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, BlendIndices ) ) );
-            for( uint i = 0; i <= 9; i++ )
-                GL( glEnableVertexAttribArray( i ) );
-            GL( glBindVertexArray( 0 ) );
-        }
+        if( !UploadMesh( mesh ) )
+            return false;
     }
 
     for( uint i = 0; i < node->mNumChildren; i++ )
-        FixFrame( root_frame, frame->Children[i], scene, node->mChildren[i] );
+        if( !FixFrame( root_frame, frame->Children[i], scene, node->mChildren[i] ) )
+            return false;
+    return true;
+}
+
+bool GraphicLoader::UploadMesh( MeshSubset& mesh )
+{
+    ScopedBuffer vertices, indices;
+    ScopedVertexArray layout;
+    auto upload = []( GLenum target, ScopedBuffer& buffer, const void* data, size_t size )
+    {
+        if( !size || size > INT_MAX )
+            return false;
+        GL( glGenBuffers( 1, &buffer.id ) );
+        if( !buffer.id )
+            return false;
+        GL( glBindBuffer( target, buffer.id ) );
+        GL( glBufferData( target, size, data, GL_STATIC_DRAW ) );
+        GLint bytes = 0;
+        GL( glGetBufferParameteriv( target, GL_BUFFER_SIZE, &bytes ) );
+        return bytes == static_cast<GLint>( size );
+    };
+    if( !upload( GL_ARRAY_BUFFER, vertices, mesh.Vertices.data(), mesh.Vertices.size() * sizeof(Vertex3D) ) ||
+        !upload( GL_ELEMENT_ARRAY_BUFFER, indices, mesh.Indicies.data(), mesh.Indicies.size() * sizeof(uint) ) )
+        return false;
+    if( GLEW_ARB_vertex_array_object && (GLEW_ARB_framebuffer_object || GLEW_EXT_framebuffer_object) )
+    {
+        GL( glGenVertexArrays( 1, &layout.id ) );
+        if( !layout.id )
+            return false;
+        GL( glBindVertexArray( layout.id ) );
+        GL( glBindBuffer( GL_ELEMENT_ARRAY_BUFFER, indices.id ) );
+        GL( glVertexAttribPointer( 0, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Position ) ) );
+        GL( glVertexAttribPointer( 1, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Normal ) ) );
+        GL( glVertexAttribPointer( 2, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Color ) ) );
+        GL( glVertexAttribPointer( 3, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord ) ) );
+        GL( glVertexAttribPointer( 4, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord2 ) ) );
+        GL( glVertexAttribPointer( 5, 2, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, TexCoord3 ) ) );
+        GL( glVertexAttribPointer( 6, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Tangent ) ) );
+        GL( glVertexAttribPointer( 7, 3, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, Bitangent ) ) );
+        GL( glVertexAttribPointer( 8, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, BlendWeights ) ) );
+        GL( glVertexAttribPointer( 9, 4, GL_FLOAT, GL_FALSE, sizeof(Vertex3D), (void*)OFFSETOF( Vertex3D, BlendIndices ) ) );
+        for( uint i = 0; i <= 9; i++ )
+            GL( glEnableVertexAttribArray( i ) );
+        GL( glBindVertexArray( 0 ) );
+    }
+    mesh.VAO = layout.release();
+    mesh.VBO = vertices.release();
+    mesh.IBO = indices.release();
+    return true;
 }
 
 AnimSet* GraphicLoader::LoadAnimation( const char* anim_fname, const char* anim_name )
@@ -444,11 +480,14 @@ void GraphicLoader::Free( Frame* frame )
         MeshSubset& ms = *it;
         if( ms.VAO )
             GL( glDeleteVertexArrays( 1, &ms.VAO ) );
-        GL( glDeleteBuffers( 1, &ms.VBO ) );
-        GL( glDeleteBuffers( 1, &ms.IBO ) );
+        if( ms.VBO )
+            GL( glDeleteBuffers( 1, &ms.VBO ) );
+        if( ms.IBO )
+            GL( glDeleteBuffers( 1, &ms.IBO ) );
     }
     for( auto it = frame->Children.begin(), end = frame->Children.end(); it != end; ++it )
-        Free( *it );
+        if( *it )
+            Free( *it );
     delete frame;
 }
 
@@ -502,12 +541,14 @@ Texture* GraphicLoader::LoadTexture( const char* texture_name, const char* model
         return NULL;
 
     // Load image from memory
-    ILuint img = 0;
+    ScopedGlObject<[]( GLuint id ) { ilDeleteImage( id ); }> image;
+    auto& img = image.id;
     ilGenImages( 1, &img );
+    if( !img )
+        return NULL;
     ilBindImage( img );
     if( !ilLoadL( file_type, fm.GetBuf(), fm.GetFsize() ) )
     {
-        ilDeleteImage( img );
         return NULL;
     }
 
@@ -522,22 +563,19 @@ Texture* GraphicLoader::LoadTexture( const char* texture_name, const char* model
     {
         if( !ilConvertImage( IL_BGRA, IL_UNSIGNED_BYTE ) )
         {
-            ilDeleteImage( img );
             return NULL;
         }
     }
 
     // Copy data
     uint   size = ilGetInteger( IL_IMAGE_SIZE_OF_DATA );
-    uint8* data = new uint8[size];
-    memcpy( data, ilGetData(), size );
+    auto texture = make_unique<Texture>();
+    texture->Data = new uint8[size];
+    memcpy( texture->Data, ilGetData(), size );
 
-    // Delete image
-    ilDeleteImage( img );
+    image.reset();
 
     // Create texture
-    Texture* texture = new Texture();
-    texture->Data = data;
     texture->Size = size;
     texture->Width = w;
     texture->Height = h;
@@ -546,6 +584,8 @@ Texture* GraphicLoader::LoadTexture( const char* texture_name, const char* model
     texture->SizeData[2] = 1.0f / texture->SizeData[0];
     texture->SizeData[3] = 1.0f / texture->SizeData[1];
     GL( glGenTextures( 1, &texture->Id ) );
+    if( !texture->Id )
+        return NULL;
     GL( glBindTexture( GL_TEXTURE_2D, texture->Id ) );
     GL( glPixelStorei( GL_UNPACK_ALIGNMENT, 1 ) );
     GL( glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_MAG_FILTER, GL_LINEAR ) );
@@ -553,9 +593,14 @@ Texture* GraphicLoader::LoadTexture( const char* texture_name, const char* model
     GL( glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_S, GL_REPEAT ) );
     GL( glTexParameteri( GL_TEXTURE_2D, GL_TEXTURE_WRAP_T, GL_REPEAT ) );
     GL( glTexImage2D( GL_TEXTURE_2D, 0, 4, w, h, 0, GL_BGRA, GL_UNSIGNED_BYTE, texture->Data ) );
-    texture->Name = Str::Duplicate( texture_name );
-    loadedTextures.push_back( texture );
-    return loadedTextures.back();
+    GLint uploadedWidth = 0;
+    GL( glGetTexLevelParameteriv( GL_TEXTURE_2D, 0, GL_TEXTURE_WIDTH, &uploadedWidth ) );
+    if( uploadedWidth <= 0 || static_cast<uint>( uploadedWidth ) != w )
+        return NULL;
+    unique_ptr<char[]> name( Str::Duplicate( texture_name ) );
+    loadedTextures.push_back( texture.get() );
+    texture->Name = name.release();
+    return texture.release();
 }
 
 void GraphicLoader::FreeTexture( Texture* texture )
@@ -608,7 +653,8 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
     }
 
     // Shader program
-    GLuint program = 0;
+    ScopedProgram pendingProgram;
+    GLuint& program = pendingProgram.id;
 
     // Add extension
     Str::Append( fname, ".glsl" );
@@ -674,6 +720,8 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
             if( file_binary.GetFsize() >= length + sizeof(uint) * 3 )
             {
                 GL( program = glCreateProgram() );
+                if( !program )
+                    return NULL;
                 glProgramBinary( program, format, file_binary.GetCurBuf(), length );
                 glGetError(); // Skip error from glProgramBinary, if it has
                 GLint linked;
@@ -685,7 +733,7 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
                 else
                 {
                     WriteLogF( _FUNC_, " - Failed to link binary shader program<%s>, effect<%s>.\n", binary_fname, fname );
-                    GL( glDeleteProgram( program ) );
+                    pendingProgram.reset();
                 }
             }
             else
@@ -715,9 +763,13 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         }
 
         // Create shaders
-        GLuint vs, fs;
+        ScopedShader vertex, fragment;
+        GLuint& vs = vertex.id;
+        GLuint& fs = fragment.id;
         GL( vs = glCreateShader( GL_VERTEX_SHADER ) );
         GL( fs = glCreateShader( GL_FRAGMENT_SHADER ) );
+        if( !vs || !fs )
+            return NULL;
         const char* vs_str[] = { ver ? ver : "", "\n", "#define VERTEX_SHADER\n", defines ? defines : "", "\n", str };
         GL( glShaderSource( vs, 6, (const GLchar**)vs_str, NULL ) );
         const char* fs_str[] = { ver ? ver : "", "\n", "#define FRAGMENT_SHADER\n", defines ? defines : "", "\n", str };
@@ -762,8 +814,6 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         {
             WriteLogF( _FUNC_, " - Vertex shader not compiled, effect<%s>.\n", fname );
             ShaderInfo::Log( "Vertex shader", vs );
-            GL( glDeleteShader( vs ) );
-            GL( glDeleteShader( fs ) );
             return NULL;
         }
 
@@ -774,13 +824,13 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         {
             WriteLogF( _FUNC_, " - Fragment shader not compiled, effect<%s>.\n", fname );
             ShaderInfo::Log( "Fragment shader", fs );
-            GL( glDeleteShader( vs ) );
-            GL( glDeleteShader( fs ) );
             return NULL;
         }
 
         // Make program
         GL( program = glCreateProgram() );
+        if( !program )
+            return NULL;
         GL( glAttachShader( program, vs ) );
         GL( glAttachShader( program, fs ) );
 
@@ -811,8 +861,6 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
         GL( glLinkProgram( program ) );
         GL( glDetachShader( program, vs ) );
         GL( glDetachShader( program, fs ) );
-        GL( glDeleteShader( vs ) );
-        GL( glDeleteShader( fs ) );
         GLint linked;
         GL( glGetProgramiv( program, GL_LINK_STATUS, &linked ) );
         if( !linked )
@@ -820,7 +868,6 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
             WriteLogF( _FUNC_, " - Failed to link shader program, effect<%s>.\n", fname );
             ShaderInfo::LogProgram( program );
 
-            GL( glDeleteProgram( program ) );
             return NULL;
         }
 
@@ -845,10 +892,13 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
     }
 
     // Create effect instance
-    Effect* effect = new Effect();
+    auto pendingEffect = make_unique<Effect>();
+    Effect* effect = pendingEffect.get();
     memzero( effect, sizeof(Effect) );
-    effect->Name = Str::Duplicate( loaded_fname );
-    effect->Defines = Str::Duplicate( defines ? defines : "" );
+    unique_ptr<char[]> name( Str::Duplicate( loaded_fname ) );
+    effect->Name = name.get();
+    unique_ptr<char[]> effectDefines( Str::Duplicate( defines ? defines : "" ) );
+    effect->Defines = effectDefines.get();
     effect->Program = program;
     effect->Passes = 1;
 
@@ -965,7 +1015,10 @@ Effect* GraphicLoader::LoadEffect( const char* effect_name, bool use_in_2d, cons
     effect->Id = ++effect_id;
 
     loadedEffects.push_back( effect );
-    return effect;
+    pendingProgram.release();
+    name.release();
+    effectDefines.release();
+    return pendingEffect.release();
 }
 
 void GraphicLoader::EffectProcessVariables( Effect* effect, int pass,  float anim_proc /* = 0.0f */, float anim_time /* = 0.0f */, Texture** textures /* = NULL */ )

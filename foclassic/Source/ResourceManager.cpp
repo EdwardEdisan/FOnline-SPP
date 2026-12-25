@@ -1,7 +1,7 @@
 #include "Core.h"
 
 #include "CritterType.h"
-#include "Crypt.h"
+#include <algorithm>
 #include "DataFile.h"
 #include "FileManager.h"
 #include "GameOptions.h"
@@ -13,6 +13,19 @@
 using namespace std;
 
 ResourceManager ResMngr;
+
+namespace
+{
+    constexpr uint FirstFrame = 0x01;
+    constexpr uint LastFrame = 0x02;
+
+    struct SurfaceTypeScope
+    {
+        int previous;
+        explicit SurfaceTypeScope( int type ) : previous( SprMngr.SurfType ) { SprMngr.SurfType = type; }
+        ~SurfaceTypeScope() { SprMngr.SurfType = previous; }
+    };
+}
 
 void ResourceManager::Refresh()
 {
@@ -109,15 +122,11 @@ void ResourceManager::Finish()
 {
     WriteLog( "Resource manager finish...\n" );
     loadedAnims.clear();
-    for( auto& entry : critterFrames )
-        delete entry.second;
     critterFrames.clear();
-    for( auto* anim : critter3d )
-        SprMngr.FreePure3dAnimation( anim );
     critter3d.clear();
     processedDats.clear();
     namesHash.clear();
-    SAFEDEL( splash );
+    splash.reset();
     splashNames.clear();
     soundNames.clear();
     WriteLog( "Resource manager finish complete.\n" );
@@ -125,88 +134,32 @@ void ResourceManager::Finish()
 
 void ResourceManager::FreeResources( int type )
 {
-    if( type == RES_IFACE )
-    {
-        SprMngr.FreeSurfaces( RES_IFACE );
-        for( auto it = loadedAnims.begin(); it != loadedAnims.end();)
-        {
-            int res_type = (*it).second.ResType;
-            if( res_type == RES_IFACE )
-                loadedAnims.erase( it++ );
-            else
-                ++it;
-        }
-    }
-    else if( type == RES_IFACE_EXT )
-    {
-        SprMngr.FreeSurfaces( RES_IFACE_EXT );
-        for( auto it = loadedAnims.begin(); it != loadedAnims.end();)
-        {
-            int res_type = (*it).second.ResType;
-            if( res_type == RES_IFACE_EXT )
-                loadedAnims.erase( it++ );
-            else
-                ++it;
-        }
-    }
-    else if( type == RES_CRITTERS )
-    {
-        for( auto it = critterFrames.begin(), end = critterFrames.end(); it != end; ++it )
-            SAFEDEL( (*it).second );
+    if( type != RES_IFACE && type != RES_IFACE_EXT && type != RES_ITEMS &&
+        type != RES_SCRIPT && type != RES_CRITTERS )
+        return;
+
+    std::erase_if( loadedAnims, [type]( const auto& entry ) { return entry.first.resource == type; } );
+    if( type == RES_CRITTERS )
         critterFrames.clear();
-        SprMngr.FreeSurfaces( RES_CRITTERS );
+    SprMngr.FreeSurfaces( type );
+    if( type == RES_CRITTERS )
         SprMngr.ClearSpriteContours();
-    }
-    else if( type == RES_ITEMS )
-    {
-        SprMngr.FreeSurfaces( RES_ITEMS );
-        for( auto it = loadedAnims.begin(); it != loadedAnims.end();)
-        {
-            int res_type = (*it).second.ResType;
-            if( res_type == RES_ITEMS )
-                loadedAnims.erase( it++ );
-            else
-                ++it;
-        }
-    }
-    else if( type == RES_SCRIPT )
-    {
-        SprMngr.FreeSurfaces( RES_SCRIPT );
-        for( auto it = loadedAnims.begin(); it != loadedAnims.end();)
-        {
-            int res_type = (*it).second.ResType;
-            if( res_type == RES_SCRIPT )
-                loadedAnims.erase( it++ );
-            else
-                ++it;
-        }
-    }
 }
 
 AnyFrames* ResourceManager::GetAnim( uint name_hash, int dir, int res_type )
 {
-    // Find already loaded
-    uint id = name_hash + dir;
-    auto it = loadedAnims.find( id );
+    const AnimationKey key{ name_hash, dir, res_type };
+    auto it = loadedAnims.find( key );
     if( it != loadedAnims.end() )
-        return it->second.Anim.get();
+        return it->second.get();
 
-    // Load new animation
     const char* fname = Str::GetName( name_hash );
     if( !fname )
-        return NULL;
+        return nullptr;
 
-    SprMngr.SurfType = res_type;
-    AnyFrames* anim = SprMngr.LoadAnimation( fname, PATH_DATA, ANIM_DIR( dir ) | ANIM_FRM_ANIM_PIX );
-    SprMngr.SurfType = RES_NONE;
-
-    return loadedAnims.emplace( id, LoadedAnim( res_type, anim ) ).first->second.Anim.get();
-}
-
-uint AnimMapId( uint crtype, uint anim1, uint anim2, int dir, bool is_fallout )
-{
-    uint dw[5] = { crtype, anim1, anim2, (uint)dir, is_fallout ? uint( -1 ) : 1 };
-    return Crypt.Crc32( (uint8*)&dw[0], sizeof(dw) );
+    SurfaceTypeScope surface( res_type );
+    Frames anim( SprMngr.LoadAnimation( fname, PATH_DATA, ANIM_DIR( dir ) | ANIM_FRM_ANIM_PIX ) );
+    return loadedAnims.try_emplace( key, std::move( anim ) ).first->second.get();
 }
 
 AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, int dir )
@@ -222,16 +175,16 @@ AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, 
         dir = 0;
 
     // Make animation id
-    uint id = AnimMapId( crtype, anim1, anim2, dir, false );
+    const CritterKey id{ crtype, anim1, anim2, dir, false };
 
     // Check already loaded
     auto it = critterFrames.find( id );
     if( it != critterFrames.end() )
-        return (*it).second;
+        return it->second.get();
 
     // Process loading
     uint       crtype_base = crtype, anim1_base = anim1, anim2_base = anim2;
-    AnyFrames* anim = NULL;
+    Frames anim;
     while( true )
     {
         // Load
@@ -250,9 +203,6 @@ AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, 
             while( Script::PrepareContext( MapperFunctions.CritterAnimation, _FUNC_, "Anim" ) )
             #endif
             {
-                #define ANIM_FLAG_FIRST_FRAME    (0x01)
-                #define ANIM_FLAG_LAST_FRAME     (0x02)
-
                 uint pass = pass_base;
                 uint flags = 0;
                 int ox = 0, oy = 0;
@@ -267,74 +217,14 @@ AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, 
                 if( Script::RunPrepared() )
                 {
                     ScriptString* str = (ScriptString*)Script::GetReturnedObject();
-                    if( str )
+                    if( str && str->length() )
                     {
-                        if( str->length() )
-                        {
-                            SprMngr.SurfType = RES_CRITTERS;
-                            anim = SprMngr.LoadAnimation( str->c_str(), PATH_DATA, ANIM_DIR( dir ) );
-                            if( !anim )
-                                anim = SprMngr.LoadAnimation( str->c_str(), PATH_DATA, ANIM_DIR( 0 ) );
-                            SprMngr.SurfType = RES_NONE;
-
-                            // Process flags
-                            if( anim && flags )
-                            {
-                                if( FLAG( flags, ANIM_FLAG_FIRST_FRAME ) || FLAG( flags, ANIM_FLAG_LAST_FRAME ) )
-                                {
-                                    bool first = FLAG( flags, ANIM_FLAG_FIRST_FRAME );
-
-                                    // Append offsets
-                                    if( !first )
-                                    {
-                                        for( uint i = 0; i < anim->CntFrm - 1; i++ )
-                                        {
-                                            anim->NextX[anim->CntFrm - 1] += anim->NextX[i];
-                                            anim->NextY[anim->CntFrm - 1] += anim->NextY[i];
-                                        }
-                                    }
-
-                                    // Change size
-                                    uint  spr_id = (first ? anim->Ind[0] : anim->Ind[anim->CntFrm - 1]);
-                                    short nx = (first ? anim->NextX[0] : anim->NextX[anim->CntFrm - 1]);
-                                    short ny = (first ? anim->NextY[0] : anim->NextY[anim->CntFrm - 1]);
-                                    delete[] anim->Ind;
-                                    delete[] anim->NextX;
-                                    delete[] anim->NextY;
-                                    anim->Ind = new uint[1];
-                                    anim->NextX = new short[1];
-                                    anim->NextY = new short[1];
-                                    anim->Ind[0] = spr_id;
-                                    anim->NextX[0] = nx;
-                                    anim->NextY[0] = ny;
-                                    anim->CntFrm = 1;
-                                }
-                            }
-
-                            // Add offsets
-                            if( anim && (ox || oy) && false )
-                            {
-                                for( uint i = 0; i < anim->CntFrm; i++ )
-                                {
-                                    uint spr_id = anim->Ind[i];
-                                    bool fixed = false;
-                                    for( uint j = 0; j < i; j++ )
-                                    {
-                                        if( anim->Ind[j] == spr_id )
-                                        {
-                                            fixed = true;
-                                            break;
-                                        }
-                                    }
-                                    if( !fixed )
-                                    {
-                                        SpriteInfo* si = SprMngr.GetSpriteInfo( spr_id );
-                                        si->OffsX = PrepPoint::Pixel( static_cast<int64>( si->OffsX ) + ox );
-                                        si->OffsY = PrepPoint::Pixel( static_cast<int64>( si->OffsY ) + oy );
-                                    }
-                                }
-                            }
-                        }
+                        SurfaceTypeScope surface( RES_CRITTERS );
+                        anim.reset( SprMngr.LoadAnimation( str->c_str(), PATH_DATA, ANIM_DIR( dir ) ) );
+                        if( !anim )
+                            anim.reset( SprMngr.LoadAnimation( str->c_str(), PATH_DATA, ANIM_DIR( 0 ) ) );
+                        if( anim && (flags & (FirstFrame | LastFrame)) )
+                            anim = BuildFrames( *anim, nullptr, (flags & FirstFrame) ? FirstFrame : LastFrame );
                     }
 
                     // If pass changed and animation not loaded than try again
@@ -382,11 +272,10 @@ AnyFrames* ResourceManager::GetCrit2dAnim( uint crtype, uint anim1, uint anim2, 
     }
 
     // Store
-    critterFrames.insert( PAIR( id, anim ) );
-    return anim;
+    return critterFrames.try_emplace( id, std::move( anim ) ).first->second.get();
 }
 
-AnyFrames* ResourceManager::LoadFalloutAnim( uint crtype, uint anim1, uint anim2, int dir )
+ResourceManager::Frames ResourceManager::LoadFalloutAnim( uint crtype, uint anim1, uint anim2, int dir )
 {
     // Convert from common to fallout specific
     #ifdef FOCLASSIC_CLIENT
@@ -407,109 +296,102 @@ AnyFrames* ResourceManager::LoadFalloutAnim( uint crtype, uint anim1, uint anim2
             // Load
             AnyFrames* anim = LoadFalloutAnimSpr( crtype, anim1, anim2, dir );
             if( !anim )
-                return NULL;
+                return nullptr;
 
-            // Merge
+            AnyFrames* extra = nullptr;
             if( anim1ex && anim2ex )
             {
-                AnyFrames* animex = LoadFalloutAnimSpr( crtype, anim1ex, anim2ex, dir );
-                if( !animex )
-                    return NULL;
-
-                AnyFrames* anim_ = new AnyFrames();
-                anim_->CntFrm = anim->CntFrm + animex->CntFrm;
-                anim_->Ticks = anim->Ticks + animex->Ticks;
-                anim_->Ind = new uint[anim_->CntFrm];
-                anim_->NextX = new short[anim_->CntFrm];
-                anim_->NextY = new short[anim_->CntFrm];
-                memcpy( anim_->Ind, anim->Ind, anim->CntFrm * sizeof(uint) );
-                memcpy( anim_->NextX, anim->NextX, anim->CntFrm * sizeof(short) );
-                memcpy( anim_->NextY, anim->NextY, anim->CntFrm * sizeof(short) );
-                memcpy( anim_->Ind + anim->CntFrm, animex->Ind, animex->CntFrm * sizeof(uint) );
-                memcpy( anim_->NextX + anim->CntFrm, animex->NextX, animex->CntFrm * sizeof(short) );
-                memcpy( anim_->NextY + anim->CntFrm, animex->NextY, animex->CntFrm * sizeof(short) );
-                short ox = 0, oy = 0;
-                for( uint i = 0; i < anim->CntFrm; i++ )
-                {
-                    ox += anim->NextX[i];
-                    oy += anim->NextY[i];
-                }
-                anim_->NextX[anim->CntFrm] -= ox;
-                anim_->NextY[anim->CntFrm] -= oy;
-                return anim_;
+                extra = LoadFalloutAnimSpr( crtype, anim1ex, anim2ex, dir );
+                if( !extra )
+                    return nullptr;
             }
-
-            // Clone
-            if( anim )
-            {
-                AnyFrames* anim_ = new AnyFrames();
-                anim_->CntFrm = (!FLAG( flags, ANIM_FLAG_FIRST_FRAME | ANIM_FLAG_LAST_FRAME ) ? anim->CntFrm : 1);
-                anim_->Ticks = anim->Ticks;
-                anim_->Ind = new uint[anim_->CntFrm];
-                anim_->NextX = new short[anim_->CntFrm];
-                anim_->NextY = new short[anim_->CntFrm];
-                if( !FLAG( flags, ANIM_FLAG_FIRST_FRAME | ANIM_FLAG_LAST_FRAME ) )
-                {
-                    memcpy( anim_->Ind, anim->Ind, anim->CntFrm * sizeof(uint) );
-                    memcpy( anim_->NextX, anim->NextX, anim->CntFrm * sizeof(short) );
-                    memcpy( anim_->NextY, anim->NextY, anim->CntFrm * sizeof(short) );
-                }
-                else
-                {
-                    anim_->Ind[0] = anim->Ind[FLAG( flags, ANIM_FLAG_FIRST_FRAME ) ? 0 : anim->CntFrm - 1];
-                    anim_->NextX[0] = anim->NextX[FLAG( flags, ANIM_FLAG_FIRST_FRAME ) ? 0 : anim->CntFrm - 1];
-                    anim_->NextY[0] = anim->NextY[FLAG( flags, ANIM_FLAG_FIRST_FRAME ) ? 0 : anim->CntFrm - 1];
-
-                    // Append offsets
-                    if( FLAG( flags, ANIM_FLAG_LAST_FRAME ) )
-                    {
-                        for( uint i = 0; i < anim->CntFrm - 1; i++ )
-                        {
-                            anim_->NextX[0] += anim->NextX[i];
-                            anim_->NextY[0] += anim->NextY[i];
-                        }
-                    }
-                }
-                anim = anim_;
-            }
-            return anim;
+            return BuildFrames( *anim, extra, flags );
         }
     }
-    return NULL;
+    return nullptr;
+}
+
+// Source sequences remain in the cache. The result owns its frame indices
+// and offsets, but references the same sprites on the renderer's surfaces.
+ResourceManager::Frames ResourceManager::BuildFrames( const AnyFrames& source, const AnyFrames* extra, uint flags )
+{
+    if( !source.CntFrm || (extra && !extra->CntFrm) )
+        return nullptr;
+    const bool single = !extra && (flags & (FirstFrame | LastFrame));
+    auto result = std::make_unique<AnyFrames>();
+    result->CntFrm = single ? 1 : source.CntFrm + (extra ? extra->CntFrm : 0);
+    result->Ticks = source.Ticks + (extra ? extra->Ticks : 0);
+    result->Ind = new uint[result->CntFrm];
+    result->NextX = new short[result->CntFrm];
+    result->NextY = new short[result->CntFrm];
+
+    auto copy = [&]( const AnyFrames& from, uint begin, uint count, uint dest )
+    {
+        std::copy_n( from.Ind + begin, count, result->Ind + dest );
+        std::copy_n( from.NextX + begin, count, result->NextX + dest );
+        std::copy_n( from.NextY + begin, count, result->NextY + dest );
+    };
+    if( single )
+    {
+        copy( source, flags & FirstFrame ? 0 : source.CntFrm - 1, 1, 0 );
+        if( flags & LastFrame )
+        {
+            for( uint i = 0; i + 1 < source.CntFrm; ++i )
+            {
+                result->NextX[0] += source.NextX[i];
+                result->NextY[0] += source.NextY[i];
+            }
+        }
+    }
+    else
+    {
+        copy( source, 0, source.CntFrm, 0 );
+        if( extra )
+        {
+            copy( *extra, 0, extra->CntFrm, source.CntFrm );
+            for( uint i = 0; i < source.CntFrm; ++i )
+            {
+                result->NextX[source.CntFrm] -= source.NextX[i];
+                result->NextY[source.CntFrm] -= source.NextY[i];
+            }
+        }
+    }
+    return result;
 }
 
 AnyFrames* ResourceManager::LoadFalloutAnimSpr( uint crtype, uint anim1, uint anim2, int dir )
 {
-    auto it = critterFrames.find( AnimMapId( crtype, anim1, anim2, dir, true ) );
+    const CritterKey key{ crtype, anim1, anim2, dir, true };
+    auto it = critterFrames.find( key );
     if( it != critterFrames.end() )
-        return (*it).second;
+        return it->second.get();
 
     // Load file
     static char frm_ind[] = "_ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789";
     char spr_name[MAX_FOPATH];
-    SprMngr.SurfType = RES_CRITTERS;
-
-    // Try load fofrm
-    const char* name = CritType::GetName( crtype );
-    Str::Format( spr_name, "%s%c%c.fofrm", name, frm_ind[anim1], frm_ind[anim2] );
-    AnyFrames* frames = SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( dir ) );
-
-    // Try load fallout frames
-    if( !frames )
+    Frames pending;
     {
-        Str::Format( spr_name, "%s%c%c.frm", name, frm_ind[anim1], frm_ind[anim2] );
-        frames = SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( dir ) );
-        if( !frames )
+        SurfaceTypeScope surface( RES_CRITTERS );
+        const char* name = CritType::GetName( crtype );
+        Str::Format( spr_name, "%s%c%c.fofrm", name, frm_ind[anim1], frm_ind[anim2] );
+        pending.reset( SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( dir ) ) );
+        if( !pending )
+        {
+            Str::Format( spr_name, "%s%c%c.frm", name, frm_ind[anim1], frm_ind[anim2] );
+            pending.reset( SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( dir ) ) );
+        }
+        if( !pending )
         {
             Str::Format( spr_name, "%s%c%c.fr%u", name, frm_ind[anim1], frm_ind[anim2], dir );
-            frames = SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( 0 ) );
+            pending.reset( SprMngr.LoadAnimation( spr_name, PATH_ART_CRITTERS, ANIM_DIR( 0 ) ) );
         }
     }
-    SprMngr.SurfType = RES_NONE;
 
-    critterFrames.insert( PAIR( AnimMapId( crtype, anim1, anim2, dir, true ), frames ) );
-    if( !frames )
-        return NULL;
+    // Publish before resolving offsets: those lookups can request this sequence again.
+    auto [entry, inserted] = critterFrames.try_emplace( key, std::move( pending ) );
+    auto* frames = entry->second.get();
+    if( !inserted || !frames )
+        return frames;
 
 // ////////////////////////////////////////////////////////////////////////
     #define LOADSPR_ADDOFFS( a1, a2 )                                        \
@@ -703,22 +585,22 @@ Animation3d* ResourceManager::GetCrit3dAnim( uint crtype, uint anim1, uint anim2
     {
         critter3d[crtype]->SetAnimation( anim1, anim2, layers3d, ANIMATION_STAY | ANIMATION_NO_SMOOTH );
         critter3d[crtype]->SetDir( dir );
-        return critter3d[crtype];
+        return critter3d[crtype].get();
     }
 
     char name[MAX_FOPATH];
     Str::Format( name, "%s.fo3d", CritType::GetName( crtype ) );
-    Animation3d* anim3d = SprMngr.LoadPure3dAnimation( name, PATH_ART_CRITTERS );
+    Critter3d anim3d( SprMngr.LoadPure3dAnimation( name, PATH_ART_CRITTERS ) );
     if( !anim3d )
         return NULL;
 
     if( crtype >= critter3d.size() )
         critter3d.resize( crtype + 1 );
-    critter3d[crtype] = anim3d;
 
     anim3d->SetAnimation( anim1, anim2, layers3d, ANIMATION_STAY | ANIMATION_NO_SMOOTH );
     anim3d->SetDir( dir );
-    return anim3d;
+    critter3d[crtype] = std::move( anim3d );
+    return critter3d[crtype].get();
 }
 
 uint ResourceManager::GetCritSprId( uint crtype, uint anim1, uint anim2, int dir, int* layers3d /* = NULL */ )
@@ -742,8 +624,7 @@ AnyFrames* ResourceManager::GetRandomSplash()
     if( splashNames.empty() )
         return 0;
     int rnd = Random( 0, (int)splashNames.size() - 1 );
-    SprMngr.SurfType = RES_SPLASH;
-    splash = SprMngr.ReloadAnimation( splash, splashNames[rnd].c_str(), PATH_DATA );
-    SprMngr.SurfType = RES_NONE;
-    return splash;
+    SurfaceTypeScope surface( RES_SPLASH );
+    splash.reset( SprMngr.ReloadAnimation( splash.release(), splashNames[rnd].c_str(), PATH_DATA ) );
+    return splash.get();
 }

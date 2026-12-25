@@ -18,7 +18,7 @@
 | Реєстрація модулів і прив’язки функцій до подій для кожного процесу | [scripts.cfg](../PReloaded/Server/scripts/scripts.cfg) |
 | Діалоги, карти, прототипи, тексти й конфігурація світу | [PReloaded/Server](../PReloaded/Server/) у каталогах `dialogs`, `maps`, `proto`, `text`, `config` |
 | Клієнтські ресурси й оформлення інтерфейсу | [PReloaded/Client/data](../PReloaded/Client/data/) |
-| Код додаткових редакторів та утиліт | [tools-src](../tools-src/) і [опис інструментів](TOOLS.md) |
+| Код додаткових редакторів та утиліт | [Tools](../Tools/), [tools-src](../tools-src/) і [карта джерел](TOOLS-INTEGRATION.md) |
 | Збірка, підготовка тестових копій, розгортання | [CMakeLists.txt](../CMakeLists.txt), [cmake](../cmake/), [tests](../tests/), [Deploy.bat](../Deploy.bat) |
 
 Назва каталогу не завжди вказує, де виконується код. Для скрипта спочатку перевіряємо секції Server, Client і Mapper у `scripts.cfg`, потім його імпорти, включення та прив’язки з даних.

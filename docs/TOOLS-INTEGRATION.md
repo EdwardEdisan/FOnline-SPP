@@ -2,13 +2,28 @@
 
 На базі `f32ffaf` у `cmake/ToolFolders.cmake:41–58` є 18 викликів tool. Для кожної папки перевіряється наявність рівно одного EXE. Це перевірка пакування. Нижче розрізнено шляхи, підтверджені кодом, налаштування та компоненти, для яких встановлено лише склад пакета.
 
+## Джерела 18 програм після першого перенесення
+
+Папки пакета та перелік залежностей задає [ToolFolders.cmake](../cmake/ToolFolders.cmake). Рядки нижче групують програми за способом збірки.
+
+| Програми | Джерело та залежності |
+| --- | --- |
+| CritableEditor | [Tools/CritableEditor](../Tools/CritableEditor/), MSBuild, .NET Framework 4.8. Готовий EXE, конфігурація та HTML залишилися у PReloaded/Tools/CritableEditor |
+| FOMonitor, ObjectEditor, WorldEditor | Проєкти PReloaded/Tools. ObjectListView, для редакторів також FOCommon, ScriptHost, CSScriptLibrary. ObjectEditor додатково DATLib, Ionic.Zip, zlib.net |
+| TiledMapper | foclassic/Legacy/TiledMapper/src/TiledMapper, FOCommon |
+| FOConfig | PReloaded/Tools/FOConfig/FOConfig.cs, Build-Config.bat, іконка з foclassic/Legacy |
+| DialogEditor, CritterProtoEditor, CritterTypesCFG_Editor, масовий редактор NPC | tools-src/Build.bat, спільні Editor.cs і Utilities.cs. Для прототипів та типів додатково CritterPreview.cs, архів портретів і палітра рушія |
+| CodeGenerator, конвертери FOMAP та кольорів, CleaningTool | tools-src/Editor.cs і Utilities.cs, збірка через csc |
+| Character-Planner, FEV | tools-src/JavaTool.cs і окремі JAR з пакета |
+| MacGyver, MapperColorTool | Готові EXE поза PUBLISH, MacGyver також потребує ObjectListView. Відтворення з джерел не підтверджене |
+
 ## CritableEditor і таблиця критичних ударів
 
 Нижче описана поведінка до рефакторингу. Поточний Deploy [захищає локальні правки](REFACTORING.md). Зворотне копіювання до джерел залишається окремою дією.
 
 1. `Deploy.bat:32–33` копіює `PReloaded/Server/scripts/critical_table.fos` у `runtime/x64/Server/scripts/`. `Deploy-Tools.bat:6` вимагає наявності цієї копії перед розгортанням **усіх** інструментів.
 2. `Deploy-Tools.bat:14,23–24` переносить INI та HTML з пропуском наявних змінених файлів. Зміна шаблону може не дійти до встановленого редактора.
-3. У `PReloaded/Tools/CritableEditor/CritableEditor/Data.cs:116–129` редактор відкриває INI відносно робочої папки. Перші два рядки задають вхід і вихід, третій — FOCOMBAT.MSG. У шаблоні й локальному INI обидва шляхи таблиці ведуть до тієї самої копії в Server/scripts за запуску з Tools/CritableEditor.
+3. У [Data.cs](../Tools/CritableEditor/Data.cs#L116) редактор відкриває INI відносно робочої папки. Перші два рядки задають вхід і вихід, третій — FOCOMBAT.MSG. У шаблоні й локальному INI обидва шляхи таблиці ведуть до тієї самої копії в Server/scripts за запуску з Tools/CritableEditor.
 4. `Data.cs:19,27,79` читає й записує байти через кодову сторінку 28591. `PReloaded/Server/scripts/combat.fos:21,1905,1949,1990–2002` включає таблицю та використовує її для множника шкоди, ефектів, перевірок і повідомлень. Після правки потрібна перекомпіляція відповідного скрипта.
 5. У перевірених сценаріях розгортання немає зворотного копіювання до джерела. Повторний Deploy може замінити правку. Під час аудиту обидві копії мали SHA-256 `63BB9A4F3A467DC7ECF97E37D15B99ED5D07A095E2886F20EF925D4CCD2507D1`. Втрату змін на робочій інсталяції не відтворювали.
 

@@ -15,7 +15,7 @@ static class ToolsTest
 
     static void PrototypeTests()
     {
-        const string root="PReloaded/Server/proto/critters";
+        const string root="Content/proto/critters";
         const string kind="CritterProtoEditor";
         int files=0,records=0;
         foreach(var name in File.ReadAllLines(root+"/critters.lst")) {
@@ -73,7 +73,7 @@ static class ToolsTest
         var types=new Document("PReloaded/Server/data/CritterTypes.cfg","CritterTypesCFG_Editor");
         var names=Editor.TypeNames(types);
         Check(names[0]=="hmjmps","Repeated type zero");
-        using(var art=new CritterArt("PReloaded/Client/data")) {
+        using(var art=new CritterArt(GamePaths.ClientAssets(Path.GetFullPath("PReloaded/Server")))) {
             string source;
             Check(art.Get("HMJMPS",out source).Width>0 && source=="Built-in PNG","PNG preview");
             Check(art.Get("harrob",out source).Height>0 && source.StartsWith("FRM"),"FRM preview");
@@ -84,7 +84,7 @@ static class ToolsTest
                 art.Get(r.Value,out label);
                 return label;
             })) Console.WriteLine(group.Key+" "+group.Count());
-            const string root="PReloaded/Server/proto/critters/";
+            const string root="Content/proto/critters/";
             int total=0,matched=0;
             foreach(string line in File.ReadAllLines(root+"critters.lst")) {
                 string path=root+line.Trim();
@@ -107,7 +107,7 @@ static class ToolsTest
     static void NpcTests()
     {
         const string kind="FO2077_map_text_massive_critter_editor";
-        const string path="PReloaded/Server/maps/ares_enter.fomap";
+        const string path="Content/maps/ares_enter.fomap";
         var map=new Document(path,kind);
         var selected=new HashSet<string>(NpcBatch.Ids(map).Where(r=>NpcBatch.Pid(r)==9).Select(r=>r.Id));
         var plan=new NpcBatch(map,9,new Dictionary<string,string>{{"Dir","2"},{"ST_TEAM_ID","7777"}});
@@ -148,7 +148,7 @@ static class ToolsTest
 
     static void DialogTests()
     {
-        const string root="PReloaded/Server/dialogs";
+        const string root="Content/dialogs";
         int count=0, warnings=0;
         foreach(string file in Directory.GetFiles(root,"*.fodlg")) {
             var g=new DialogGraph(new Document(file,"DialogEditor"));
@@ -193,12 +193,39 @@ static class ToolsTest
         catch(InvalidDataException) { rejected=true; }
         Check(rejected,"Reject duplicate nodes");
     }
+    // Export editor changes only to a new test tree, never into the source data.
+    static void ExportContent(string output)
+    {
+        if (Directory.Exists(output)) throw new IOException("Expected a new fixture directory");
+        foreach (var dir in new[]{"dialogs","maps","proto/critters"})
+            Directory.CreateDirectory(Path.Combine(output,dir));
+        var dialog = new DialogGraph(new Document("Content/dialogs/intro_vaultexit.fodlg","DialogEditor"));
+        dialog.ById[2].Replies.Single().Text.Value = "SPP staging test";
+        dialog.File.Save(Path.Combine(output,"dialogs/intro_vaultexit.fodlg"));
+        var map = new Document("Content/maps/ares_enter.fomap","FO2077_map_text_massive_critter_editor");
+        var edit = new NpcBatch(map,9,new Dictionary<string,string>{{"Dir","2"}});
+        Check(edit.Modified>0,"Missing test NPCs");
+        edit.Result.Save(Path.Combine(output,"maps/ares_enter.fomap"));
+        var proto = new Document("Content/proto/critters/2238","CritterProtoEditor");
+        var strength = proto.Rows.First(r=>r.Field=="ST_STRENGTH");
+        strength.Value = strength.Value=="6" ? "5" : "6";
+        proto.Save(Path.Combine(output,"proto/critters/2238"));
+    }
+
     [STAThread]
-    static int Main()
+    static int Main(string[] args)
     {
         try {
             Check(Environment.Is64BitProcess,"Expected x64");
             Application.EnableVisualStyles();
+            if (args.Length==2 && args[0]=="--export-content") {
+                ExportContent(args[1]);
+                return 0;
+            }
+            string server = Path.GetFullPath("PReloaded/Server");
+            Check(GamePaths.Server(Path.GetFullPath("PReloaded/Tools/DialogEditor")) == server, "Installed server path");
+            Check(GamePaths.PortraitServer("Content/proto/critters/2238",true) == server, "Prototype tree");
+            Check(GamePaths.PortraitServer("PReloaded/Server/data/CritterTypes.cfg",false) == server, "Critter types tree");
             DialogTests();
             PrototypeTests();
             NpcTests();
@@ -207,7 +234,7 @@ static class ToolsTest
             string[] paths={"dialogs/all_alco.fodlg","data/CritterTypes.cfg","proto/critters/2238","maps/ares_enter.fomap"};
             for(int i=0;i<names.Length;i++)
             {
-                string file=Path.GetFullPath("PReloaded/Server/"+paths[i]);
+                string file=Path.GetFullPath((i==1 ? "PReloaded/Server/" : "Content/")+paths[i]);
                 var doc=new Document(file,names[i]);
                 Check(doc.Bytes().SequenceEqual(File.ReadAllBytes(file)),file);
                 var r=doc.Rows.First(row => row.Field == new[]{"100","Alias","ST_STRENGTH","ST_TEAM_ID"}[i]);

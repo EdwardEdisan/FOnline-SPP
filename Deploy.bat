@@ -19,7 +19,7 @@ set "dll=%build%\PReloaded\Server\extensions"
 :deploy
 if not exist "PReloaded\Client\FOConfig.exe" goto missing
 for %%f in (Server.exe ClientGL.exe MapperGL.exe ASCompiler.exe) do if not exist "%bin%\%%f" goto missing
-powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $root=(Join-Path $pwd 'runtime\x64')+'\'; if(Get-Process | Where-Object {$_.Path -and $_.Path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase)}){throw 'Close runtime\x64 applications first.'}; if((Get-Item PReloaded\Client\fallout.dat).Length -lt 1024 -or (Get-Item PReloaded\Client\data\base.zip).Length -lt 1024){throw 'Run git lfs pull first.'}" || exit /b 1
+powershell.exe -NoProfile -Command "$ErrorActionPreference='Stop'; $root=(Join-Path $pwd 'runtime\x64')+'\'; if(Get-Process | Where-Object {$_.Path -and $_.Path.StartsWith($root,[StringComparison]::OrdinalIgnoreCase)}){throw 'Close runtime\x64 applications first.'}; if((Get-Item PReloaded\Client\fallout.dat).Length -lt 1024 -or (Get-Item Content\assets\base.zip).Length -lt 1024){throw 'Run git lfs pull first.'}" || exit /b 1
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File "cmake\StageGame.ps1" -Profile Runtime -Dest "%out%" -LibDir "%dll%" -Port 2241 || exit /b 1
 copy /y "%bin%\Server.exe" "%out%\Server\" >nul || exit /b 1
 copy /y "PReloaded\Client\FOConfig.exe" "%out%\Client\" >nul || exit /b 1

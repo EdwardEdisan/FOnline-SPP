@@ -1,6 +1,6 @@
 # Залежності AngelScript
 
-[Індекс CSV](script-dependencies.csv) містить 3 212 записів для робочого дерева на базі `f32ffaf`. Шляхи відносні до `PReloaded/Server/`, рядки рахуються від одиниці. Для кожного запису перевірено наявність цілі або ключа прив’язки у вказаному рядку.
+[Індекс CSV](script-dependencies.csv) містить 3 212 записів для робочого дерева на базі `f32ffaf`. Шляхи `scripts/` відносні до `PReloaded/Server/`, а `dialogs/` і `maps/` — до `Content/`, рядки рахуються від одиниці. Для кожного запису перевірено наявність цілі або ключа прив’язки у вказаному рядку.
 
 | Роль у scripts.cfg | Точне значення load | Записи binds |
 | --- | ---: | ---: |
@@ -30,5 +30,5 @@
 ```powershell
 Import-Csv docs/script-dependencies.csv |
     Where-Object { $_.target -eq 'utils' -or $_.source -eq 'scripts/utils.fos' }
-git grep -n -I 'npc_barber@' -- PReloaded/Server/dialogs
+git grep -n -I 'npc_barber@' -- Content/dialogs
 ```

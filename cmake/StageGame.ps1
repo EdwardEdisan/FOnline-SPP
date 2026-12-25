@@ -55,7 +55,8 @@ foreach ($name in $components) {
         }
     }
     if ($name -eq 'Server') { continue }
-    robocopy "$src\$name\data" "$target\data" /E /XD cache /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
+    $assets = if ($name -eq 'Client') { Join-Path (Split-Path -Parent $src) 'Content\assets' } else { "$src\$name\data" }
+    robocopy $assets "$target\data" /E /XD cache /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw "Cannot stage $name data" }
     if ($name -eq 'Client') {
         robocopy "$src\Client" $target fallout.dat /R:1 /W:1 /NFL /NDL /NJH /NJS /NP

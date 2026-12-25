@@ -1,0 +1,3 @@
+interface:
+  display_name: "Рушій SPP"
+  short_description: "C++ рушія, нативні розширення та межі API"

@@ -28,7 +28,7 @@ FLTK і libjpeg-turbo збираються як окремі Release-проєк�
 - [AngelScript 2.39.0](https://www.angelcode.com/angelscript/sdk/files/angelscript_2.39.0.zip), препроцесор 0.7, GLEW 2.3.1, ACM і SHA-2 компілюються з локального коду.
 - SHA-256 архіву SDK `F029BEA4E52C360C750D3A805B80F9317D177241FADBC8F93845E38355D11287`. Ядро й публічний заголовок взято з `sdk/angelscript`. Збережено власні доповнення FOClassic у `AngelScript/Addons`. Під час наступного оновлення перевір локальний шлях заголовка в `as_config.h` і три правки з позначкою SPP у `as_compiler.cpp`. Вони забезпечують копіювання літерала для змінюваного `string&`, підтримку обох форм `array.length` і `array.length()` та звільнення тимчасових аргументів після ініціалізації глобальної змінної або поля класу. Ці випадки перевіряє [AngelScriptCompatibility.fos](../tests/AngelScriptCompatibility.fos).
 - Динамічні розширення PReloaded у збірці SPP використовують заголовок FOClassic та AngelScript із каталогу Headers, створеного під час конфігурації рушія. Стара копія заголовка залишається для окремих проєктів Visual Studio. Для Win32 перевіряється розмір std::string у 24 байти. Сумісність не гарантується при змішуванні різних збірок EXE та DLL.
-- ClientGL і MapperGL використовують лише OpenGL, GLEW і GLU. Шейдери GLSL постачаються в `PReloaded/Client/data/base.zip`. Версія з Direct3D 9 залишилась у [архівній збірці Win32](../BUILD-x86.md).
+- ClientGL і MapperGL використовують лише OpenGL, GLEW і GLU. Шейдери GLSL постачаються в `Content/assets/base.zip`. Версія з Direct3D 9 залишилась у [архівній збірці Win32](../BUILD-x86.md).
 - Assimp 6.0.6 збирається зі скороченого архіву SPP для x64. Тест ClientMediaX64 перевіряє імпорт моделі X.
 
 ## Збірка рушія

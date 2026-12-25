@@ -1,0 +1,3 @@
+interface:
+  display_name: "Інтерфейс клієнта SPP"
+  short_description: "HUD, екрани, введення та масштабування ClientGL"

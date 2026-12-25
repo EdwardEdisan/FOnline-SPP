@@ -12,6 +12,8 @@ namespace CritableEditor
         [STAThread]
         static void Main()
         {
+            // The INI and its relative input and output paths belong to this installation.
+            Environment.CurrentDirectory = AppDomain.CurrentDomain.BaseDirectory;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             Application.Run(new MainForm());

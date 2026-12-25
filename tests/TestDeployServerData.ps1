@@ -5,7 +5,8 @@ $src = Join-Path $work 'PReloaded\Server'
 $dst = Join-Path $work 'runtime\x64\Server'
 $scriptPath = Join-Path $work 'cmake\DeployServerData.ps1'
 foreach ($folder in 'data','maps','config','dialogs','proto','scripts','text') {
-    [void][IO.Directory]::CreateDirectory("$src\$folder")
+    $base = if ($folder -in 'data','config','scripts') { $src } else { "$work\Content" }
+    [void][IO.Directory]::CreateDirectory("$base\$folder")
 }
 [void][IO.Directory]::CreateDirectory("$work\cmake")
 Copy-Item "$root\cmake\DeployServerData.ps1" $scriptPath
@@ -24,7 +25,7 @@ function Assert-Conflict {
 }
 
 [IO.File]::WriteAllText("$src\$table", '6')
-[IO.File]::WriteAllText("$src\$map", 'before')
+[IO.File]::WriteAllText("$work\Content\$map", 'before')
 [IO.File]::WriteAllText("$src\scripts\ignored.fosb", 'cache')
 [void][IO.Directory]::CreateDirectory("$dst\scripts")
 [IO.File]::WriteAllText("$dst\$table", '7')
@@ -37,14 +38,14 @@ Assert-Content "$dst\$map" 'before'
 if (Test-Path "$dst\scripts\ignored.fosb") { throw 'Compiled cache copied' }
 
 [IO.File]::WriteAllText("$dst\$table", '7')
-[IO.File]::WriteAllText("$src\$map", 'after')
+[IO.File]::WriteAllText("$work\Content\$map", 'after')
 & $scriptPath
 Assert-Content "$dst\$table" '7'
 Assert-Content "$dst\$map" 'after'
 $manifest = "$work\runtime\x64\server-data.sha256.csv"
 $before = (Get-FileHash $manifest).Hash
 [IO.File]::WriteAllText("$src\$table", '8')
-[IO.File]::WriteAllText("$src\$map", 'pending')
+[IO.File]::WriteAllText("$work\Content\$map", 'pending')
 Assert-Conflict
 Assert-Content "$dst\$map" 'after'
 Assert-Content "$dst\$table" '7'
@@ -60,7 +61,7 @@ Assert-Content "$dst\$table" '9'
 [IO.File]::WriteAllText("$dst\scripts\critical_table.fosp", 'processed')
 [IO.File]::WriteAllText("$dst\maps\sample.fomapb", 'compiled')
 [IO.File]::Move("$src\$table", "$src\scripts\renamed.fos")
-[IO.File]::Delete("$src\$map")
+[IO.File]::Delete("$work\Content\$map")
 [IO.File]::WriteAllText("$dst\$map", 'edited')
 Assert-Conflict
 Assert-Content "$dst\$map" 'edited'

@@ -1,5 +1,35 @@
 # Як файли потрапляють у гру
 
+## Джерела після перенесення
+
+| Джерело | Копія в інсталяції | Споживачі |
+| --- | --- | --- |
+| Content/dialogs | Server/dialogs | DialogEditor, WorldEditor, сервер |
+| Content/maps | Server/maps | Mapper, TiledMapper, WorldEditor, редактор NPC, сервер |
+| Content/proto | Server/proto | CritterProtoEditor, ObjectEditor, WorldEditor, сервер |
+| Content/text | Server/text | CritableEditor, ObjectEditor, WorldEditor, сервер |
+| Content/assets | Client/data | ClientGL, MapperGL, попередній перегляд портретів |
+| PReloaded/Server/{data,config,scripts} | Server/{data,config,scripts} | Сервер, компілятор, редактори |
+| PReloaded/Client/fallout.dat | Client/fallout.dat | Клієнт і Mapper |
+
+Для зміни у репозиторії відкрий файл у Content або перенеси туди перевірений результат із робочої копії. Автоматичного зворотного копіювання немає. Ключі маніфесту відносні до Server. Клієнтські ресурси копіюються окремо без захисту маніфестом.
+
+## Локальні дані компонентів
+
+Шляхи нижче відносні до кореня інсталяції. У тестах кожна копія сервера має власний світ.
+
+| Компонент | Файли та каталоги | Хто ними керує |
+| --- | --- | --- |
+| Server | `Server/save/`, зокрема `clients/` і `bans/`, `Server/save-backups/` | Сервер записує світ. [Restore-World.ps1](../PReloaded/Server/Restore-World.ps1) шукає резервні копії відносно своєї папки |
+| Server | `Server/Server.cfg`, `Server/FOnlineServer.log` | Сервер і його діагностика |
+| Client | `Client/FOnline.cfg`, `Client/Reloaded.cfg`, `Client/clientlogs/`, `Client/data/cache/` | ClientGL і FOConfig |
+| Mapper | `Mapper/Mapper.cfg`, `Mapper/Mapper.log` | MapperGL. Карти відкриває з налаштованого дерева Server |
+| Tools | `Tools/<програма>/` | Окремі утиліти зберігають власну конфігурацію. Шляхи редагованих даних наведено в [карті інструментів](TOOLS-INTEGRATION.md) |
+
+[FileManager.cpp](../foclassic/Source/Shared/FileManager.cpp) визначає шляхи збережень і кешу. Каталоги світу та резервних копій не входять до маніфесту постачання. Відновлення світу перевіряємо на ізольованій копії.
+
+## Початковий аудит
+
 База аудиту — `f32ffaf`. Нижче наведено висновки з коду. Фактичне завантаження DLL процесами не вимірювали.
 
 | Маршрут | Доказ і наслідок |

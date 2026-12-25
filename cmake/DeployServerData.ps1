@@ -4,7 +4,8 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$source = Join-Path $root 'PReloaded\Server'
+$serverSource = Join-Path $root 'PReloaded\Server'
+$content = Join-Path $root 'Content'
 $runtime = Join-Path $root 'runtime\x64'
 $server = Join-Path $runtime 'Server'
 $manifest = Join-Path $runtime 'server-data.sha256.csv'
@@ -33,6 +34,7 @@ $directories = [Collections.Generic.List[string]]::new()
 $copies = [Collections.Generic.List[object]]::new()
 $conflicts = [Collections.Generic.List[string]]::new()
 $next = @(foreach ($folder in $folders) {
+    $source = if ($folder -in 'dialogs','maps','proto','text') { $content } else { $serverSource }
     $directories.Add((Join-Path $server $folder))
     foreach ($entry in (Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -Force)) {
         $path = $entry.FullName.Substring($source.Length + 1)
@@ -46,6 +48,7 @@ $next = @(foreach ($folder in $folders) {
         if ($folder -notin 'maps','data' -and $entry.Extension -in
             '.exe','.dll','.pdb','.fosb','.fosp','.fomapb','.bat','.sh') { continue }
 
+        if ($entry.Extension -eq '.bak') { continue }
         $hash = (Get-FileHash -LiteralPath $entry.FullName).Hash
         [pscustomobject]@{ Path = $path; Hash = $hash }
         $local = $null
@@ -92,7 +95,7 @@ foreach ($path in $previous.Keys) {
 }
 if ($conflicts.Count) {
     foreach ($path in $conflicts) { Write-Host "Conflict: $path" }
-    throw 'Server data differs on both sides or has no baseline. Back up local edits, reconcile PReloaded\Server and runtime\x64\Server, then retry.'
+    throw 'Server data differs on both sides or has no baseline. Back up local edits, reconcile Content or PReloaded\Server with the staged Server folder, then retry.'
 }
 foreach ($dir in $directories) { [void][IO.Directory]::CreateDirectory($dir) }
 foreach ($item in $copies) {

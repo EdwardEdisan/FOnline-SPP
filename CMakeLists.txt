@@ -114,7 +114,7 @@ add_custom_target(check-x64-tools
     COMMAND ServerPngX64
     COMMAND AngelScriptX64
     COMMAND PreprocessorX64
-    COMMAND ${CMAKE_COMMAND} -E tar xf "${CMAKE_SOURCE_DIR}/PReloaded/Client/data/base.zip" sound/music/junkyard.ogg
+    COMMAND ${CMAKE_COMMAND} -E tar xf "${CMAKE_SOURCE_DIR}/Content/assets/base.zip" sound/music/junkyard.ogg
     COMMAND ClientMediaX64 "${CMAKE_BINARY_DIR}/sound/music/junkyard.ogg"
     COMMAND ${CMAKE_COMMAND} ${stage_options}
         "-DCOMPILER=$<TARGET_FILE:ASCompiler>"

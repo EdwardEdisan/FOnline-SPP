@@ -18,7 +18,10 @@ static class ConfigTest
         string a = Path.Combine(dir,"FOnline.cfg"), b = Path.Combine(dir,"Reloaded.cfg");
         try
         {
+            var tools = Path.Combine(dir,"Tools","FOConfig");
+            Assert(GamePaths.ClientConfig(tools) == Path.Combine(dir,"Client"), "Tools fallback");
             File.Copy("PReloaded/Client/FOnline.cfg",a);
+            Assert(GamePaths.ClientConfig(dir) == dir, "Local client config takes priority");
             File.Copy("PReloaded/Client/Reloaded.cfg",b);
             var first = File.ReadAllBytes(a);
             var second = File.ReadAllBytes(b);

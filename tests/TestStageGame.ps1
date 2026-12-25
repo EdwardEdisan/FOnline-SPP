@@ -16,15 +16,18 @@ foreach ($lib in 'Utils','client_utils','parameters','client_parameters','check_
     Put "$work\libs\$($lib)64.dll" $lib
 }
 foreach ($dir in 'data','maps','config','dialogs','proto','scripts','text') {
-    Put "$src\Server\$dir\sample" $dir
+    $base = if ($dir -in 'data','config','scripts') { "$src\Server" } else { "$work\Content" }
+    Put "$base\$dir\sample" $dir
 }
 Put "$src\Server\Restore-World.ps1" 'restore'
 Put "$src\Server\Server.cfg" 'Port=2238'
 Put "$src\Client\FOnline.cfg" 'RemotePort = 2238'
+Put "$src\Mapper\Mapper.cfg" 'default'
 Put "$src\Client\fallout.dat" 'game'
 foreach ($name in 'Client','Mapper','Server') {
-    Put "$src\$name\data\cache\ignored" 'cache'
-    Put "$src\$name\data\asset" $name
+    $assets = if ($name -eq 'Client') { "$work\Content\assets" } else { "$src\$name\data" }
+    Put "$assets\cache\ignored" 'cache'
+    Put "$assets\asset" $name
 }
 foreach ($profile in 'Runtime','Server','Client','Mapper') {
     $dest = "$work\$profile"
@@ -35,10 +38,15 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
     if ($profile -ne 'Client') {
         $server = if ($profile -eq 'Server') { $dest } else { "$dest\Server" }
         Check "$server\Server.cfg" "Port=$expected"
+        foreach ($dir in 'dialogs','maps','proto','text') { Check "$server\$dir\sample" $dir }
         Check "$server\scripts\Utils64.dll" 'Utils'
         if (Test-Path "$server\data\cache\ignored") { throw 'Server cache copied' }
         Put "$server\maps\sample" 'edited'
         Put "$server\save\world0001.fo" 'world'
+        foreach ($snapshot in 'save','save-backups\current','save-backups\previous') {
+            Put "$server\$snapshot\clients\test.client" "character $snapshot"
+            Put "$server\$snapshot\world0002.fo" "world $snapshot"
+        }
         Put "$server\Server.cfg" 'custom'
     }
     if ($profile -ne 'Server') {
@@ -49,13 +57,22 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
         if (Test-Path "$client\data\cache\ignored") { throw 'Client cache copied' }
         Put "$client\FOnline.cfg" 'custom'
     }
-    if ($profile -in 'Runtime','Mapper') { Check "$dest\Mapper\data\asset" 'Mapper' }
+    if ($profile -in 'Runtime','Mapper') {
+        Check "$dest\Mapper\data\asset" 'Mapper'
+        Check "$dest\Mapper\Mapper.cfg" 'default'
+        Put "$dest\Mapper\Mapper.cfg" 'custom'
+    }
     & $stage @argsForStage
+    if ($profile -in 'Runtime','Mapper') { Check "$dest\Mapper\Mapper.cfg" 'custom' }
     if ($profile -ne 'Server') { Check "$client\FOnline.cfg" 'custom' }
     if ($profile -ne 'Client') {
         Check "$server\Server.cfg" 'custom'
         Check "$server\maps\sample" 'edited'
         Check "$server\save\world0001.fo" 'world'
+        foreach ($snapshot in 'save','save-backups\current','save-backups\previous') {
+            Check "$server\$snapshot\clients\test.client" "character $snapshot"
+            Check "$server\$snapshot\world0002.fo" "world $snapshot"
+        }
     }
 }
 Write-Host "Staging tests passed in $work"

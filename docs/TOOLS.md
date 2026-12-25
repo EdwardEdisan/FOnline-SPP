@@ -14,7 +14,7 @@ Deploy-Tools.bat
 
 ## Збірка C# для x64
 
-З кореня репозиторію запусти `Build-Tools.bat`. Потрібні Visual Studio або Build Tools із MSBuild, компілятор C# та .NET Framework 4.8 Targeting Pack. Команда копіює проєкти у `build/tools-x64/src`, збирає Release і перевіряє архітектуру восьми збірок у `build/tools-x64/bin`. Це окрема команда, незалежна від збірки C++.
+З кореня репозиторію запусти `Build-Tools.bat`. Потрібні Visual Studio або Build Tools із MSBuild, компілятор C# та .NET Framework 4.8 Targeting Pack. Команда копіює проєкти у `build/tools-x64/projects`, збирає Release і перевіряє архітектуру восьми збірок у `build/tools-x64/bin`. Це окрема команда, незалежна від збірки C++.
 
 | Проєкти | Початкові налаштування |
 | --- | --- |
@@ -22,9 +22,9 @@ Deploy-Tools.bat
 | FOMonitor | .NET Framework 3.5, AnyCPU |
 | ScriptHost, WorldEditor | .NET Framework 4.0, AnyCPU |
 | ObjectEditor | .NET Framework 4.0, x86 |
-| TiledMapper | .NET Framework 2.0, вихідний код у `foclassic/Legacy/TiledMapper/src` |
+| TiledMapper | .NET Framework 2.0, раніше у Legacy |
 
-Сім проєктів у PReloaded/Tools переведено на .NET Framework 4.8 та x64. У таблиці наведено попередні налаштування. Для TiledMapper із каталогу Legacy платформа і версія .NET задаються під час збірки. Конфігурація запуску з `cmake/Tools-x64.config` вибирає CLR 4, зокрема для CritableEditor. Для посилань на сторонні DLL використано наявні в репозиторії копії ObjectListView, Ionic.Zip, CSScriptLibrary і zlib.net. WorldEditor у початковій конфігурації пише результат до каталогу проєкту. Для ізоляції задано окремий OutDir.
+Вісім проєктів у Tools переведено на .NET Framework 4.8 та x64. У таблиці наведено попередні налаштування. Конфігурація запуску з `cmake/Tools-x64.config` вибирає CLR 4, зокрема для CritableEditor. Для посилань на сторонні DLL використано наявні в репозиторії копії ObjectListView, Ionic.Zip, CSScriptLibrary і zlib.net. WorldEditor у початковій конфігурації пише результат до каталогу проєкту. Для ізоляції задано окремий OutDir.
 
 ## Результати перевірки на окремій копії даних
 
@@ -62,7 +62,7 @@ Deploy-Tools.bat
 | Character-Planner | Планувальник персонажа |
 | FEV | Редактор і переглядач FRM. Вивід у Exports |
 
-Чотири табличні редактори використовують [Editor.cs](../tools-src/Editor.cs). Відкрий файл через **Open**, знайди поле через **Filter**, зміни **Value** і скористайся **Save as**. Якщо файл уже існує, попередня версія залишається поряд у файлі `<ім’я>.<GUID>.bak`.
+Чотири табличні редактори використовують [Editor.cs](../Tools/Shared/Editor.cs). Відкрий файл через **Open**, знайди поле через **Filter**, зміни **Value** і скористайся **Save as**. Якщо файл уже існує, попередня версія залишається поряд у файлі `<ім’я>.<GUID>.bak`.
 
 Для групової зміни відфільтруй поле, виділи кілька рядків і зроби активним рядок зі зразком. **Apply to selection** копіює його значення лише у виділені рядки з такою самою назвою поля. Звір кількість змін у вікні підтвердження. **Filter** шукає підрядок у поточному рядку.
 
@@ -106,7 +106,7 @@ Deploy-Tools.bat
 | san_hubguard | 4 |
 | tents_campfire | 213, 251, 256, 292 |
 
-Збірка `tools-src\Build.bat` запускає [перевірки](../tests/ToolsX64.cs) для всього каталогу діалогів. Окремо перевірено завантаження зміненої копії `intro_vaultexit.fodlg` у Server x64. Сервер прийняв усі 823 діалоги зі свого списку.
+Збірка `Tools\Build.bat` запускає [перевірки](../tests/ToolsX64.cs) для всього каталогу діалогів. Окремо перевірено завантаження зміненої копії `intro_vaultexit.fodlg` у Server x64. Сервер прийняв усі 823 діалоги зі свого списку.
 
 ## CritterProtoEditor x64
 
@@ -153,7 +153,7 @@ CritterTypesCFG_Editor шукає зображення за полем `Name`. C
 На кожній із чотирьох копій перевірено фільтр форми, зміну значення, перезапис через метод збереження, вміст резервної копії та повторне читання. Усі інші значення залишилися без змін. На `ares_enter` фільтр знайшов 54 рядки `ST_TEAM_ID`. Після зміни активного рядка кнопка **Apply to selection** оновила два інші виділені рядки. Решта 51 значення збереглася. Системний діалог вибору файлів не перевірявся.
 
 - Серед 561 карти є 342 без об’єктів `MapObjType 0`. Для них редактор повідомляє, що немає відповідних записів. Створити першого NPC через цю таблицю неможливо.
-- [critters.lst](../PReloaded/Server/proto/critters/critters.lst#L23) містить `3d`, але файл є лише в `obsolete/3d`. У [CritterManager.cpp](../foclassic/Source/CritterManager.cpp#L127) повідомлення про завантаження з’являється до перевірки результату читання. До зміни списку потрібно перевірити, чи використовуються архівні PID.
+- [critters.lst](../Content/proto/critters/critters.lst#L23) містить `3d`, але файл є лише в `obsolete/3d`. У [CritterManager.cpp](../foclassic/Source/CritterManager.cpp#L127) повідомлення про завантаження з’являється до перевірки результату читання. До зміни списку потрібно перевірити, чи використовуються архівні PID.
 
 ### Черговість відновлення
 
@@ -169,4 +169,4 @@ CritterTypesCFG_Editor шукає зображення за полем `Name`. C
 Потрібен JDK 17+ x64. За потреби встанови JAVA_HOME на каталог JDK. Запускай EXE, який вибирає 64-бітну Java. Перевірено запуск обох вікон на Microsoft OpenJDK 21. Власні JAR у попередньому коміті були пошкоджені. Використані збірки автора Sasabmeg:
 
 - [Character Planner](https://github.com/Sasabmeg/foclassic-char-planner/tree/72a4d8fd326e52a4c53ea7ec040872f89baed4d5), target/foclassic-char-planner.jar, SHA-256 `54742E52704EB0992D2B3373982A2C4EC119F39D2A1F00EA5CA10C46055624B7`.
-- [FEV](https://github.com/Sasabmeg/FEV/tree/8e233a213fd1b22101b0ac80d998d02563751841), target/FEV.jar, SHA-256 оригіналу `611EC7B9B45EB3DF1224F9D55E65474046DC6D1F9DFADBE29F377F765C5F5027`. Для цієї версії `tools-src/ConfigureFEV.ps1 -Jar <копія оригіналу>` замінює два абсолютні шляхи розробника на поточну папку та Exports. Поставлений JAR уже адаптований.
+- [FEV](https://github.com/Sasabmeg/FEV/tree/8e233a213fd1b22101b0ac80d998d02563751841), target/FEV.jar, SHA-256 оригіналу `611EC7B9B45EB3DF1224F9D55E65474046DC6D1F9DFADBE29F377F765C5F5027`. Для цієї версії `Tools/FEV/ConfigureFEV.ps1 -Jar <копія оригіналу>` замінює два абсолютні шляхи розробника на поточну папку та Exports. Поставлений JAR уже адаптований.

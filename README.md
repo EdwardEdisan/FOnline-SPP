@@ -6,9 +6,11 @@ The project builds on [FOnline-BraveNewWorld](https://github.com/Sasabmeg/FOnlin
 
 ## Windows x64 quick start
 
+The local server owns your world and characters. To move your progress, stop the server and copy both `runtime/x64/Server/save/` and `runtime/x64/Server/save-backups/`. Keep the entire save directory, including `clients/`. Each application keeps its own settings, logs and cache.
+
 Removed or renamed server files tracked by the deployment manifest and their compiled caches move to a local `.retired-<GUID>` directory next to the manifest. If the old file has local edits, deployment stops first. Save those edits outside the installation and merge them into the appropriate source file before retrying.
 
-When updating an existing installation, Deploy preserves local server data edits and reports conflicts before copying. If files differ without a baseline or both sides changed, back up both versions, reconcile the listed files under `PReloaded/Server` and `runtime/x64/Server`, then retry. Keep `runtime/x64/server-data.sha256.csv` with the installation.
+When updating an existing installation, Deploy preserves local server data edits and reports conflicts before copying. If files differ without a baseline or both sides changed, back up both versions, reconcile the listed files in `runtime/x64/Server` with the sources in `Content` (dialogs, maps, proto, text) or `PReloaded/Server` (config, data, scripts), then retry. Keep `runtime/x64/server-data.sha256.csv` with the installation.
 
 The [Release binaries](PReloaded/x64) include Server, ClientGL, MapperGL, ASCompiler and eight x64 script extensions. Install Git and Git LFS, then run these commands in Command Prompt. If you already have a clone, open its root directory and start with `git lfs pull`.
 

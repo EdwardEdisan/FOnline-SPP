@@ -70,6 +70,9 @@ CrashDump*.txt
 /PReloaded/Server/dumps/
 /PReloaded/Server/logs/
 /PReloaded/Server/maps/**/*.fomapb
+/Content/maps/**/*.fomapb
+/Content/assets/cache/
+/Content/**/*.bak
 /PReloaded/Server/save/
 /PReloaded/Server/save-backups/
 /PReloaded/Server/save-recovery-*/

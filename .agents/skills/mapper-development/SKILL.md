@@ -1,0 +1,21 @@
+---
+name: mapper-development
+description: Розробка MapperGL у SPP, його AngelScript-плагінів, команд, вибору об’єктів, читання й запису формату карт. Для зміни конкретної карти використовуй game-content. TiledMapper та WorldEditor належать tools-development.
+---
+
+# MapperGL
+
+## Розділити шари
+
+Для команди або плагіна перевір секції Mapper scripts та Mapper binds у [scripts.cfg](../../../PReloaded/Server/scripts/scripts.cfg), модулі mapper_main і mapper_plugin. Для вбудованої операції простеж [Mapper.cpp](../../../foclassic/Source/Mapper.cpp), зокрема Global_SaveMap для запису. Якщо потрібні зміни спільного API або DLL MapperUtils, застосуй [engine-development](../engine-development/SKILL.md).
+
+[Mapper.cfg](../../../PReloaded/Mapper/Mapper.cfg) визначає ClientPath і ServerPath. Mapper перемикає корінь FileManager між двома наборами даних. Простеж активний корінь до й після операції, включно з помилкою. Перевір шлях серверних скриптів та бібліотек окремо від клієнтського art.
+
+## Перевірити на копії
+
+1. З кореня запусти `.\Build.bat Release mapper`. У build/x64/mapper-test звір сусідні Mapper, Server і Client та SHA-256 потрібної карти. [Правила оновлення](../../../docs/DEPENDENCY-MAP.md) можуть зберегти локальні зміни.
+2. З каталогу Mapper запусти `.\MapperGL.exe --GraphicsSmoke 30 --FileLog --Map landersp_Gate`. Перевір завантаження потрібної карти й кадри в Mapper.log. Для іншого сценарію підстав карту з відповідними об’єктами.
+3. Для зміни запису збережи окрему копію без редагування. Порівняй байти або поясни допустиму нормалізацію. Зміни один об’єкт, запиши, закрий і відкрий знову. Звір координати, напрямок, PID, скрипти та незачеплені поля. Для зміни формату перевір читання сервером.
+4. Для регресії на межі редакторів і гри застосуй [TestContent.ps1](../../../tests/TestContent.ps1) після збірки Release та інструментів. Він відкриває карту в Mapper. Запис через власний інтерфейс Mapper перевіряй окремо.
+
+Відрізняй джерело в Content/maps, робочу копію Server/maps і кеш .fomapb. Зафіксуй фактичний шлях файлу, який зберіг і перечитав редактор.

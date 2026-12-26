@@ -1,28 +1,20 @@
 ---
 name: documentation
-description: Створення та актуалізація документації FOnline SPP, інструкцій збірки, архітектурних рішень, карт залежностей та стану рефакторингу. Використовуй для синхронізації документації з кодом і підтвердженими перевірками.
+description: "Use for English project documentation, diagrams, paths, test reports, handoffs and agent metadata. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Документація проєкту
+# SPP Documentation
 
-## Обрати джерело істини
+## Locate the inputs
 
-| Потреба читача | Де оновити |
-| --- | --- |
-| Запустити готову гру або зібрати x64 | [README](../../../README.md), [BUILD-x64](../../../BUILD-x64.md) |
-| Зрозуміти відповідальність і цільову структуру | [Архітектура](../../../docs/ARCHITECTURE.md), [межі перенесення](../../../docs/PROJECT-STRUCTURE.md) |
-| Простежити файли від джерел до інсталяції | [Карта залежностей](../../../docs/DEPENDENCY-MAP.md) |
-| Знайти модуль або прив’язку | [Скрипти](../../../docs/SCRIPT-MODULES.md) |
-| Скористатися редактором або змінити його | [Інструменти](../../../docs/TOOLS.md), [інтеграція](../../../docs/TOOLS-INTEGRATION.md) |
-| Продовжити роботу в іншій сесії | [Стан рефакторингу](../../../docs/REFACTORING.md) |
+Choose the audience and verify the current behavior in scripts or source. Start with README.md, BUILD-x64.md and docs/ARCHITECTURE.md. Keep historical evidence tied to a revision. The archived roadmap does not schedule current work.
 
-Нові проєктні документи пиши українською. В існуючих збережи мову й стиль розділу. Для відкладеного ROADMAP потрібна окрема вказівка користувача.
+## Work in the right tree
 
-## Актуалізація
+Document commands from the correct working directory, required inputs, outputs and failure recovery. Keep cmake/Game-README.md and Game/README.md identical. Preserve existing encoding, BOM and line endings.
 
-- Перевір шляхи, назви цілей, аргументи команд і місця запису за кодом. Познач, звідки запускати команду, що вона змінює й де шукати результат. Відрізняй готовий пакет від локальної збірки.
-- Розділяй поточний стан, історичні результати з датою чи комітом і пропозиції. Показники статичного індексу та фактичної компіляції мають різне значення. Для нового аудиту звір джерела через [project-audit](../project-audit/SKILL.md).
-- Після перенесення знайди згадки попереднього шляху в документах, тестах і скілах. Збережи доречний історичний контекст. Відносні посилання рахуй від файла документа.
-- У REFACTORING.md відмічай виконане за доказами, залишай неперевірені сценарії відкритими й формулюй наступну дію з критерієм успіху. Не приписуй змінам коміт до його створення.
+## Verify and report
 
-Перевір локальні посилання, включно з регістром назв і якорями, переглянь нові файли та виконай `git diff --check`. У звіті розрізняй перевірку тексту інструкції та фактичний запуск наведеної команди.
+Check local links, headings, command names and generated indexes. Verify every skill link from AGENTS.md, the YAML name and description, and each agents/openai.yaml prompt. Separate observed results from proposals.
+
+Use [the project guide](../../../docs/PROJECT-STRUCTURE.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

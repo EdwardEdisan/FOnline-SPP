@@ -1,3 +1,4 @@
 interface:
-  display_name: "Розробка Mapper SPP"
-  short_description: "MapperGL, плагіни, редагування й запис карт"
+  display_name: "SPP Mapper development"
+  short_description: "Modify MapperGL, plugins and map editing workflows"
+  default_prompt: "Use $mapper-development to modify MapperGL, plugins and map editing workflows in FOnline SPP. Verify the outcome and report limitations."

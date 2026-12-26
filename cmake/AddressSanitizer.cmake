@@ -1,7 +1,7 @@
 target_compile_options(assimp PRIVATE /fsanitize=address /Zi)
 target_compile_options(il PRIVATE /fsanitize=address /Zi)
 get_target_property(extensions ScriptExtensions MANUALLY_ADDED_DEPENDENCIES)
-foreach(target Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
+foreach(target Shared FOCmd ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
                FileHandleX64 AngelScriptX64 PreprocessorX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
     target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/fsanitize=address;/Zi>")
     get_target_property(kind ${target} TYPE)

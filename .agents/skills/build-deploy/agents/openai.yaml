@@ -1,3 +1,4 @@
 interface:
-  display_name: "Збірка SPP"
-  short_description: "Збірка x64 та розгортання гри й редакторів"
+  display_name: "SPP Build and deployment"
+  short_description: "Build Windows x64 targets and stage isolated copies"
+  default_prompt: "Use $build-deploy to build Windows x64 targets and stage isolated copies in FOnline SPP. Verify the outcome and report limitations."

@@ -1,176 +1,56 @@
-# Інструменти SPP
+# Editors and utilities
 
-## Перевірка вікон
+Open [the integration table](TOOLS-INTEGRATION.md) to locate every EXE, source project and dependency. Close the server before editing world data. Keep an untouched copy of the input.
 
-Запусти `tests/TestToolWindows.ps1 -Stage build/<тест>/runtime/x64` у Windows PowerShell на одноразовій інсталяції з Client, Server і Tools. Потрібні інтерактивний сеанс Windows і JDK 17+ x64. Тест запускає 18 програм з їхніх папок і перевіряє відгук головного вікна. Для WinForms він також шукає дочірні елементи, для Java перевіряє вікно дочірнього javaw. Після перевірки тест закриває запущені процеси, за потреби примусово. Він не перевіряє кожну кнопку чи вигляд інтерфейсу.
+## Choose the right program
 
-## Готові програми x64
-
-У [Game/Tools](../Game/Tools) розміщено 17 графічних програм і FOCmd. FOConfig лежить у Game/Client. Для першого запуску з кореня репозиторію виконай
-
-```bat
-git lfs pull
-Deploy.bat
-Deploy-Tools.bat
-```
-
-Якщо вже розгорнуто сервер у `runtime/x64`, достатньо `Deploy-Tools.bat`. Закрий редактори перед оновленням. Запускай EXE з відповідної папки в `runtime/x64/Tools`. Наприклад, `runtime/x64/Tools/WorldEditor/WorldEditor.exe`. Редактори працюють із даними в `runtime/x64/Server`. Перед редагуванням зроби резервну копію даних. Наявні конфігурації редакторів, графіка й скрипти під час повторного розгортання зберігаються.
-
-## Збірка C# для x64
-
-З кореня репозиторію запусти `Build-Tools.bat`. Потрібні Visual Studio або Build Tools із MSBuild, компілятор C# та .NET Framework 4.8 Targeting Pack. Команда копіює проєкти у `build/tools-x64/projects`, збирає Release і перевіряє архітектуру восьми збірок у `build/tools-x64/bin`. Це окрема команда, незалежна від збірки C++.
-
-| Проєкти | Початкові налаштування |
-| --- | --- |
-| CritableEditor, DATLib, FOCommon | .NET Framework 2.0, AnyCPU |
-| FOMonitor | .NET Framework 3.5, AnyCPU |
-| ScriptHost, WorldEditor | .NET Framework 4.0, AnyCPU |
-| ObjectEditor | .NET Framework 4.0, x86 |
-| TiledMapper | .NET Framework 2.0, раніше у Legacy |
-
-Вісім проєктів у Tools переведено на .NET Framework 4.8 та x64. У таблиці наведено попередні налаштування. Конфігурація запуску з `cmake/Tools-x64.config` вибирає CLR 4, зокрема для CritableEditor. Для посилань на сторонні DLL використано наявні в репозиторії копії ObjectListView, Ionic.Zip, CSScriptLibrary і zlib.net. WorldEditor у початковій конфігурації пише результат до каталогу проєкту. Для ізоляції задано окремий OutDir.
-
-## Результати перевірки на окремій копії даних
-
-Запускай EXE з розгорнутих каталогів, де є конфігурації й ресурси. Папки DATLib, FOCommon і ScriptHost містять бібліотеки, які використовують редактори.
-
-| Програма | Перевірено |
-| --- | --- |
-| ObjectEditor | Завантажено FOOBJ.MSG і 53 прототипи з armor.fopro |
-| WorldEditor | Завантажено FOOBJ.MSG, ігрові дані, зони, карти й локації |
-| CritableEditor | Прочитано 7 560 значень. Збереження без змін побайтно відтворило оригінал. Після зміни чотирьох значень таблицю повторно відкрито й звірено |
-| TiledMapper | Запуск без конфіга з комплектними Server/maps/presets, збереження і повторне відкриття тестової карти 12 × 14 |
-| FOMonitor | Знайдено Client/logs, розібрано тестовий запис гравця. Для F2 підтримується стандартне ім’я YYYY.MM.DD_HH-MM-SS.txt |
-
-Збереження світу й прототипів, ScriptHost, експорт карти у формат гри та журнал F2 з живої сесії потребують окремого тесту.
-
-## Оновлення програм
-
-Після успішної збірки `Build-Tools.bat` виконай `cmake -DPUBLISH=ON -P cmake/ToolFolders.cmake`, щоб оновити готові файли в `Game/Tools` і конфігуратор у `Game/Client`. Перевірка без запису доступна через `cmake -P cmake/ToolFolders.cmake`. Команда `Deploy-Tools.bat` копіює виконувані файли, DLL і ресурси у відповідні папки в `runtime/x64/Tools`. Вона залишає локальні конфігурації та робочі дані редакторів.
-
-## Програми x64
-
-| Папка | Призначення |
-| --- | --- |
-| FOConfig | Налаштування сусіднього Client, включно з адресою та портом сервера |
-| DialogEditor | Дерево розмов, тексти, створення вузлів і відповідей, зміна та перевірка переходів у .fodlg |
-| CritterTypesCFG_Editor | Параметри й анімації в Server/data/CritterTypes.cfg |
-| FonlineReloaded_Critter_Editor | Створення, клонування, зміна PID і видалення прототипів у Server/proto/critters |
-| fo2077_Map_Text_Massive_Critter_Editor | Відбір NPC за ProtoId, групова зміна кількох полів, попередній перегляд і скасування |
-| FOMAP_5v4v_Converter | Перетворення текстових карт версії 5 у версію 4. Копії потрапляють у Converted. Невідомі параметри та наявні файли викликають повідомлення про помилку |
-| CodeGenerator | Генерація коду Pascal за назвами з combat_perks.txt |
-| Fonline_Color_Converter | Перерахунок між RGB, ARGB, десятковим і шістнадцятковим записом |
-| MapperColorTool | Окремий інструмент кольорів Mapper |
-| MacGyver | Оригінальна .NET-програма з MacGyver.cfg і ObjectListView.dll |
-| CleaningTool | Пошук старіших за вихідні файли кешів .fosb, .fosp і .fomapb. Видалення після підтвердження |
-| Character-Planner | Планувальник персонажа |
-| FEV | Редактор і переглядач FRM. Вивід у Exports |
-
-Чотири табличні редактори використовують [Editor.cs](../Tools/Shared/Editor.cs). Відкрий файл через **Open**, знайди поле через **Filter**, зміни **Value** і скористайся **Save as**. Якщо файл уже існує, попередня версія залишається поряд у файлі `<ім’я>.<GUID>.bak`.
-
-Для групової зміни відфільтруй поле, виділи кілька рядків і зроби активним рядок зі зразком. **Apply to selection** копіює його значення лише у виділені рядки з такою самою назвою поля. Звір кількість змін у вікні підтвердження. **Filter** шукає підрядок у поточному рядку.
-
-## Групова зміна NPC
-
-Запусти `runtime/x64/Tools/fo2077_Map_Text_Massive_Critter_Editor/FO2077_map_text_massive_critter_editor.exe`. Для першої перевірки відкрий копію `Server/maps/ares_enter.fomap`.
-
-1. У списку **ProtoId** вибери `9`. Таблиця покаже поля 14 NPC з цим точним ID. **All NPCs** повертає повну таблицю.
-2. Натисни **Edit group**. До групи входять **усі NPC вибраного ProtoId на цій карті**, незалежно від текстового фільтра та виділених рядків.
-3. У **New value** заповни потрібні поля. Порожні клітинки зберігають поточні значення. Наприклад, для тестової копії задай `Dir = 2` та `ST_TEAM_ID = 7777`.
-4. **Preview** покаже номер NPC, координати, поле, старе й нове значення для кожної зміни. У прикладі буде 28 змін. Після редагування значень потрібно повторити перегляд.
-5. **Apply to map** застосовує зміни в пам’яті. **Undo batch** повертає стан перед останньою груповою операцією до збереження або відкриття іншого файлу. **Save as** записує карту.
-
-Підтримуються ProtoId (1–9999), Dir (0–5), ScriptName, FuncName, Critter_Cond (1–3), обидва поля анімації та іменовані параметри NPC. Відсутнє стандартне поле додається. Якщо для вибраного іменованого параметра бракує слота хоча б в одного NPC, операція зупиняється без часткових змін. Перевірка формату не підтверджує наявність нового прототипу, модуля або функції в конкретному наборі даних.
-
-Під час перевірки 219 карт із 5 168 NPC зберегли побайтову відповідність без редагування. На кожній перевірено відбір першої групи за ProtoId. MapperGL відкрив змінену копію `ares_enter` (318 × 295) та відобразив 30 кадрів.
-
-## DialogEditor x64
-
-Запусти `runtime/x64/Tools/DialogEditor/DialogEditor.exe` і відкрий `Server/dialogs/intro_vaultexit.fodlg` через **Open**. Для першої спроби збережи копію під іншою назвою за межами серверних даних.
-
-1. На вкладці **Conversation** розгорни вузол, а потім відповідь. **Go to node** переходить до цільового вузла у верхньому списку. Циклічні посилання не розгортаються нескінченно. **Find** та **Next** шукають текст, ID або фрагмент команди.
-2. **+ Node** додає окремий вузол. Щоб підключити його до розмови, вибери вихідний вузол і натисни **+ Reply**. Вибери нову репліку й установи **Reply destination**. Початкове значення — **End**. Також доступні **Back**, **Barter** і **Attack**.
-3. Дерево показує перший англійський варіант тексту. Для нових записів початковий текст копіюється в усі мови з `lang`. Різні варіанти з одним ID та переклади доступні у **All fields**. **Show in table** відкриває рядок команди для правок умов і результатів. Зміна переходу через список зберігає команду.
-4. **Check links** перевіряє призначення відповідей, ID вузлів і наявність текстів у кожній мові. Перевірка не виконує скрипти. **Save as** блокує нові нерозв’язані посилання, а для наявних запитує підтвердження.
-
-Під час перевірки всіх 828 файлів знайдено 27 переходів до відсутніх вузлів у 12 діалогах. Вихідні файли залишено без змін. У таблиці наведено ID цілей, які потрібно звірити зі сценарієм.
-
-| Файл без розширення | Відсутні вузли |
-| --- | --- |
-| bh_doc | 32 |
-| bh_eric | 9 |
-| bh_phil | 19 |
-| den_bar_thief | 2, 5, 7 |
-| economy_banker | 48 |
-| geck_worship | 3 |
-| junktown_bartender | 5, 9 |
-| klam_danton | 11 |
-| repl5_q_subway | 11 |
-| san_huan_cruz | 2 |
-| san_hubguard | 4 |
-| tents_campfire | 213, 251, 256, 292 |
-
-Збірка `Tools\Build.bat` запускає [перевірки](../tests/ToolsX64.cs) для всього каталогу діалогів. Окремо перевірено завантаження зміненої копії `intro_vaultexit.fodlg` у Server x64. Сервер прийняв усі 823 діалоги зі свого списку.
-
-## CritterProtoEditor x64
-
-Запусти `runtime/x64/Tools/FonlineReloaded_Critter_Editor/CritterProtoEditor.exe`. Через **Open** вибери колекцію, наприклад `runtime/x64/Server/proto/critters/2238`. Фільтр шукає підрядок, тому перед зміною перевір PID активного рядка у верхній панелі.
-
-- **New file** задає ім’я нової колекції та пропонує створити перший прототип. **+ Prototype** додає запис у відкритий файл. Початковий шаблон має сім характеристик SPECIAL по 5, 100 очок здоров’я, вік 25 і тип персонажа 0. Налаштуй значення під конкретного NPC.
-- **Clone** копіює весь вибраний прототип разом із незбереженими правками. Для NPC з додатковими параметрами вибери схожий прототип як основу.
-- **Change PID** змінює ідентифікатор. **Delete** після підтвердження прибирає весь вибраний запис. Обидві команди залишають посилання в картах, текстах і скриптах без змін. Перевір залежні дані перед збереженням.
-- **Check PIDs** зіставляє відкритий документ із файлами з сусіднього `critters.lst`. Діапазон PID — 1–9999. Редактор пропонує перший вільний номер серед прочитаних записів. Відсутні файли перелічено окремо. Без списку перевірка обмежується відкритою колекцією.
-- **Save as** записує зміни та повторно перевіряє PID у каталозі призначення. Для активних колекцій конфлікт блокує запис. Окрему резервну копію поза списком можна зберегти після попередження, якщо в самому файлі немає дублікатів. Новий файл не додається до `critters.lst` автоматично. Перед підключенням перевір його в каталозі з чинним списком через **Check PIDs**.
-
-На момент перевірки 32 доступні колекції містили 861 унікальний PID. Файл `3d` зі списку відсутній. В ізольованій копії через **Clone** і **+ Prototype** додано два записи. Сервер завантажив 863 прототипи, увійшов в ігровий цикл і завершився з кодом 0. Вихідні ігрові дані збережено без змін.
-
-## Аудит редакторів x64
-
-25 грудня 2026 року перевірено чотири редактори, переписані на C#. База порівняння — [архів Tools у коміті a4be90b](https://github.com/EdwardEdisan/FOnline-SPP/tree/a4be90b/PReloaded/Tools). Можливості Win32 звірено за кодом Pascal, формами Delphi, ресурсами та назвами елементів керування у DialogEditor.exe. Старі програми не запускалися.
-
-| Редактор | Що працює у x64 | Чого бракує порівняно з Win32 |
+| Task | Program | What to check |
 | --- | --- | --- |
-| DialogEditor | Після аудиту відновлено [дерево, створення вузлів і відповідей, редагування та перевірку переходів](#dialogeditor-x64) | Умови й результати редагуються у вигляді команд |
-| CritterProtoEditor | [Створення колекцій, клонування, зміна PID і видалення записів](#critterprotoeditor-x64), перегляд базового й альтернативного типів | Для 15 прототипів доступне лише резервне зображення |
-| CritterTypesCFG_Editor | Редагування прапорців A–Z, часу ходи й бігу, кроків та звуку, статичний перегляд | Копіювання згенерованого рядка в буфер обміну |
-| FO2077 Map Text Massive Critter Editor | [Відбір за ProtoId та групова зміна кількох полів](#групова-зміна-npc) | Створення відсутніх слотів іменованих параметрів не підтримується |
+| Engine, connection and client preferences | FOConfig | Correct installation, preserved unrelated keys, settings after restart |
+| Maps and regions | MapperGL, TiledMapper, WorldEditor | PID, coordinates, transitions and load by the server |
+| Dialog trees | DialogEditor | Node IDs, reply targets, messages, conditions and result functions |
+| NPC instances on maps | NPC batch editor | Selected maps, prototype, direction, team, script references and unaffected scenery |
+| Critter types and prototypes | CritterTypesCFG_Editor, CritterProtoEditor | Type ID, alias, inheritance, art, parameters and unchanged unknown fields |
+| Item definitions | ObjectEditor | Parent and child values, text lookup and script identifiers |
+| Critical hits | CritableEditor | Body region, damage, flags, message and script table |
+| Server administration | FOMonitor, FOCmd | Correct test instance and a copied world for offline reading |
+| Map and color conversion | MapConverter, ColorConverter, MapperColorTool | Output file, input preservation and a consumer that reads the result |
+| Other utilities | CodeGenerator, MacGyver, Character Planner, FEV, CleaningTool | Dependencies, working folder and scope of output |
 
-## Перегляд персонажів
+## Round-trip procedure
 
-Вибери рядок у таблиці. Праворуч з’являться статичний кадр, тип, джерело й розміри. Масштаб можна вибрати вручну або залишити автоматичним. Для перегляду анімації FRM є FEV.
+1. Run `Build-Tools.bat`. Check each program in a disposable package. Save a file without changing it and compare the bytes to the original.
+2. Change one known field, save to a copy, close the editor and reopen. Check the field value and compare unrelated bytes. Inspect line endings, original encoding, comments, repeated keys and numeric IDs.
+3. Open the result in its real reader. Use `tests/TestContent.ps1` for dialog, prototype and map exports. Test the critical table separately with `tests/TestCritableEditor.ps1` under Windows PowerShell STA.
+4. To validate the GUI launchers, publish into a new directory under build and run `tests/TestToolWindows.ps1 -Stage build/ui-candidate`. The test can write settings or logs. Do not ship that used directory.
 
-CritterTypesCFG_Editor шукає зображення за полем `Name`. CritterProtoEditor визначає назву за `ST_BASE_CRTYPE` у `Server/data/CritterTypes.cfg`. Кнопка **Load CritterTypes.cfg...** дозволяє вибрати інший файл. Якщо `ST_OVERRIDE_CRTYPE` додатний, увімкни **Show override type**, щоб переглянути цей тип.
+## Workflows that need extra checks
 
-Обидва EXE містять PNG з архіву `critter_editor.dat` редактора прототипів. Для 137 із 174 записів типів знайдено PNG, ще для 32 — перший кадр FRM з архівів `Client/data`. Решта 5 показують `reservaa.png` з позначкою **Fallback**. За базовим типом точний кадр мають 846 із 861 прототипу. Без клієнтських архівів доступні тільки вбудовані зображення.
+### DialogEditor
 
-### Перевірка на ігрових даних
+[DialogGraph.cs](../Tools/DialogEditor/DialogGraph.cs) owns graph relationships and [DialogView.cs](../Tools/DialogEditor/DialogView.cs) renders the editor. Compare reachable replies before and after moving or deleting a node. Preserve demand and result order. Verify the text in the intended language and trigger the dialog in the game.
 
-Тестовий процес x64 завантажував готові EXE з `PReloaded/Tools` як збірки .NET. Для кожного доступного файлу порівняно оригінал і результат серіалізації без редагування. Усі 1 080 відкритих файлів збіглися побайтово. Це перевірка збереження вмісту, вона не перевіряє логіку кожного діалогу або ігрового сценарію.
+### NPC batch editing
 
-| Дані у PReloaded/Server | Відкрито | Полів у таблиці | Копія для редагування |
-| --- | ---: | ---: | --- |
-| Діалоги | 828 із 828 | 50 368 | `dialogs/all_alco.fodlg`, текст 100 |
-| Типи персонажів | 1 файл, 174 записи | 7 482 | `data/CritterTypes.cfg`, Alias |
-| Прототипи | 32 із 33 позицій списку | 31 119 | `proto/critters/2238`, ST_STRENGTH |
-| Карти з NPC | 219 із 219 | 88 824 | `maps/ares_enter.fomap`, ST_TEAM_ID |
+Filter a small set of maps first. Count affected instances and inspect each proposed change before expanding a batch. Compare an untouched map, a changed map and a map without matching NPCs. Verify movement, faction and encounter behavior in a separate world.
 
-На кожній із чотирьох копій перевірено фільтр форми, зміну значення, перезапис через метод збереження, вміст резервної копії та повторне читання. Усі інші значення залишилися без змін. На `ares_enter` фільтр знайшов 54 рядки `ST_TEAM_ID`. Після зміни активного рядка кнопка **Apply to selection** оновила два інші виділені рядки. Решта 51 значення збереглася. Системний діалог вибору файлів не перевірявся.
+### Portrait previews
 
-- Серед 561 карти є 342 без об’єктів `MapObjType 0`. Для них редактор повідомляє, що немає відповідних записів. Створити першого NPC через цю таблицю неможливо.
-- [critters.lst](../Content/proto/critters/critters.lst#L23) містить `3d`, але файл є лише в `obsolete/3d`. У [CritterManager.cpp](../Source/Engine/World/CritterManager.cpp#L127) повідомлення про завантаження з’являється до перевірки результату читання. До зміни списку потрібно перевірити, чи використовуються архівні PID.
+Type records identify a visual alias. Prototype records may inherit values. Follow the alias to the archive list and inspect generated or missing frames separately. A broken preview may reflect missing art, an unresolved type or the wrong installation. The previous test corpus resolved 846 of 861 previews. Do not treat unresolved previews as a successful full-art check.
 
-### Черговість відновлення
+### Java launchers
 
-1. DialogEditor — виконано. Дерево, додавання вузлів і відповідей, перевірка переходів та узгодженості текстових ID.
-2. CritterProtoEditor — виконано. Створення, копіювання й видалення записів із перевіркою унікальності PID.
-3. Редактор NPC — виконано. Відбір за `ProtoId`, кілька полів за одну операцію та перелік змін перед записом.
-4. Редактори типів і прототипів — виконано. Статичний кадр персонажа з резервним зображенням. Анімований перегляд оцінювати окремо як нову можливість.
+[Character Planner](https://github.com/Sasabmeg/foclassic-char-planner/tree/72a4d8fd326e52a4c53ea7ec040872f89baed4d5) used target/foclassic-char-planner.jar, SHA-256 `54742E52704EB0992D2B3373982A2C4EC119F39D2A1F00EA5CA10C46055624B7`. [FEV](https://github.com/Sasabmeg/FEV/tree/8e233a213fd1b22101b0ac80d998d02563751841) used target/FEV.jar, original SHA-256 `611EC7B9B45EB3DF1224F9D55E65474046DC6D1F9DFADBE29F377F765C5F5027`. The distributed FEV JAR already has relative paths. Use Tools/FEV/ConfigureFEV.ps1 with -Jar on a copy of the matching original only.
 
-Тести `tests/ToolsX64.cs` перевіряють читання, побайтову тотожність без змін, запис і повторне читання копій даних чотирьох форматів. Також є перевірки конвертації, генерації та відбору застарілих кешів. Для MacGyver і MapperColorTool використано наявні IL-only збірки з a4be90b, повторно зібрані через ILDasm та ILAsm для AMD64. Вони постачаються готовими. Вихідні коди цих двох програм не входять до Build-Tools.bat.
+### Historical context
 
-## Java
+Earlier Win32 comparisons used the [historical editor sources](https://github.com/EdwardEdisan/FOnline-SPP/tree/a4be90b/PReloaded/Tools). An earlier byte-preservation pass covered 1,080 files.
 
-Потрібен JDK 17+ x64. За потреби встанови JAVA_HOME на каталог JDK. Запускай EXE, який вибирає 64-бітну Java. Перевірено запуск обох вікон на Microsoft OpenJDK 21. Власні JAR у попередньому коміті були пошкоджені. Використані збірки автора Sasabmeg:
+| Data | Inputs | Fields | Example |
+| --- | --- | ---: | --- |
+| Dialogs | 828 of 828 | 50,368 | all_alco.fodlg, message 100 |
+| Critter types | 174 records in one file | 7,482 | CritterTypes.cfg, Alias |
+| Prototypes | 32 of 33 list entries | 31,119 | 2238, ST_STRENGTH |
+| NPC maps | 219 of 219 | 88,824 | ares_enter.fomap, ST_TEAM_ID |
 
-- [Character Planner](https://github.com/Sasabmeg/foclassic-char-planner/tree/72a4d8fd326e52a4c53ea7ec040872f89baed4d5), target/foclassic-char-planner.jar, SHA-256 `54742E52704EB0992D2B3373982A2C4EC119F39D2A1F00EA5CA10C46055624B7`.
-- [FEV](https://github.com/Sasabmeg/FEV/tree/8e233a213fd1b22101b0ac80d998d02563751841), target/FEV.jar, SHA-256 оригіналу `611EC7B9B45EB3DF1224F9D55E65474046DC6D1F9DFADBE29F377F765C5F5027`. Для цієї версії `Tools/FEV/ConfigureFEV.ps1 -Jar <копія оригіналу>` замінює два абсолютні шляхи розробника на поточну папку та Exports. Поставлений JAR уже адаптований.
+The [prototype list](../Content/proto/critters/critters.lst) includes 3d. The historical file lived under obsolete/3d. Verify referenced PIDs before changing the list. Other earlier checks included reopening a 12 by 14 TiledMapper map, parsing a sample FOMonitor record and loading WorldEditor data. That result does not establish that every editor action or game branch works today. Use [the current report](REGRESSION.md) for the latest coverage.

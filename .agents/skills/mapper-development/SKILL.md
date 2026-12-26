@@ -1,29 +1,20 @@
 ---
 name: mapper-development
-description: Розробка MapperGL у SPP, його AngelScript-плагінів, команд, вибору об’єктів, читання й запису формату карт. Для зміни конкретної карти використовуй game-content. TiledMapper та WorldEditor належать tools-development.
+description: "Use for MapperGL native code, Scripts/Mapper, editor panels and map loading or saving. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# MapperGL
+# SPP Mapper development
 
-## Розділити шари
+## Locate the inputs
 
-Читання й запис карт перевір у [ProtoMap.cpp](../../../Source/Engine/World/ProtoMap.cpp). Після зміни формату перевір завантаження збереженої копії сервером без кешу .fomapb.
+Start at Source/Mapper/MainMapper.cpp and trace Mapper.cfg ClientPath, ClientName and ServerPath. Check FileManager root changes during the operation, including failures. UI assets come from Content/mapper.
 
-Для відображення карти, персонажів і предметів перевір [HexManager, CritterCl та ItemHex](../../../Source/Engine/World/). Ці модулі також використовує ClientGL.
+## Work in the right tree
 
-Спільну обробку клавіш дивись у [Source/Engine/Input](../../../Source/Engine/Input/). Після її зміни перевір обидві програми через `Check-x64.bat Release`. Тест `--CheckGraphicsResources` охоплює зіставлення клавіш, скидання стану й редагування UTF-8.
+Keep mapper plugins in Scripts/Mapper. Coordinate changes to map formats with the server loader and other map editors. Use a disposable map copy and record the original hash.
 
-Власні скрипти редагуй у [Scripts/Mapper](../../../Scripts/Mapper/). Спільні модулі лежать у Scripts/Shared, реєстрації в Scripts/scripts.cfg. Чотири дерева об’єднує cmake/ScriptSources.ps1. Перевіряй включення також у MapperUtils.cpp, який читає _mapper_defines.fos під час збірки C++.
+## Verify and report
 
-Для команди або плагіна перевір секції Mapper scripts та Mapper binds у [scripts.cfg](../../../Scripts/scripts.cfg), модулі mapper_main і mapper_plugin. Для вбудованої операції простеж [MapperScriptMaps.cpp](../../../Source/Mapper/MapperScriptMaps.cpp), зокрема Global_SaveMap для запису. Якщо потрібні зміни спільного API або DLL MapperUtils, застосуй [engine-development](../engine-development/SKILL.md).
+Build.bat Release mapper stages a complete tree. Run MapperGL from its Mapper directory with --Map ares_enter --GraphicsSmoke 30 --FileLog. For editing changes save, reopen and load the result on a separate server.
 
-[Mapper.cfg](../../../Config/Mapper/Mapper.cfg) визначає ClientPath і ServerPath. Mapper перемикає корінь FileManager між двома наборами даних. Простеж активний корінь до й після операції, включно з помилкою. Перевір шлях серверних скриптів та бібліотек окремо від клієнтського art.
-
-## Перевірити на копії
-
-1. З кореня запусти `.\Build.bat Release mapper`. У build/x64/mapper-test звір сусідні Mapper, Server і Client та SHA-256 потрібної карти. [Правила оновлення](../../../docs/DEPENDENCY-MAP.md) можуть зберегти локальні зміни.
-2. З каталогу Mapper запусти `.\MapperGL.exe --GraphicsSmoke 30 --FileLog --Map landersp_Gate`. Перевір завантаження потрібної карти й кадри в Mapper.log. Для іншого сценарію підстав карту з відповідними об’єктами.
-3. Для зміни запису збережи окрему копію без редагування. Порівняй байти або поясни допустиму нормалізацію. Зміни один об’єкт, запиши, закрий і відкрий знову. Звір координати, напрямок, PID, скрипти та незачеплені поля. Для зміни формату перевір читання сервером.
-4. Для регресії на межі редакторів і гри застосуй [TestContent.ps1](../../../tests/TestContent.ps1) після збірки Release та інструментів. Він відкриває карту в Mapper. Запис через власний інтерфейс Mapper перевіряй окремо.
-
-Відрізняй джерело в Content/maps, робочу копію Server/maps і кеш .fomapb. Зафіксуй фактичний шлях файлу, який зберіг і перечитав редактор.
+Use [the project guide](../../../docs/DEPENDENCY-MAP.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

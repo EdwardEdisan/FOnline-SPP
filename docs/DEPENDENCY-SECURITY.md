@@ -1,25 +1,28 @@
-# Перевірка залежностей SPP від 23.12.2026
+# Dependency review record
 
-Перевірено 11 пакетів із [маніфесту](../cmake/Dependencies.cmake) за публічними повідомленнями OSV, [Debian Security Tracker](https://security-tracker.debian.org/tracker/) та розробників. Зіставлено версії й склад цілей SPP. Перевірка відомих проблем не гарантує відсутності невідомих вразливостей або шкідливого коду.
+This is an English restatement of the repository review dated 23 December 2026. It records the original review's scope and references. The regression run tested build behavior and did not independently revalidate advisories or upstream signatures.
 
-| Пакет | Результат для кореневої збірки SPP |
+| Component | Configuration examined |
 | --- | --- |
-| libpng | Оновлено 1.6.55 до [1.6.59](https://libpng.org/pub/png/libpng.html). Виправлення включають [CVE-2026-33416](https://github.com/pnggroup/libpng/security/advisories/GHSA-m4pc-p4q3-4c7j) та [CVE-2026-46675](https://github.com/pnggroup/libpng/security/advisories/GHSA-qvg3-h654-xq3j). Утиліти pngimage і pnm2png не збираються. |
-| DevIL 1.8.0 | [CVE-2017-20286](https://osv.dev/vulnerability/CVE-2017-20286) стосується GIF. Встановлено IL_NO_GIF. Ресурси GIF через DevIL більше не підтримуються. |
-| Vorbis 1.3.7 | Локальні зміни у vorbisfile.c для [CVE-2026-137078](https://osv.dev/vulnerability/CVE-2026-137078) та [CVE-2026-137079](https://osv.dev/vulnerability/CVE-2026-137079). Додано перевірку індексу в ov_time_tell, обробку непозитивної кількості семплів і правильний розмір заповнення нулями в _ov_getlap. SoundManager не викликає ці API напряму. Запобіжники потребують окремої регресійної перевірки. |
-| zlib 1.3.2 | [CVE-2026-85091](https://osv.dev/vulnerability/CVE-2026-85091) стосується запису gzip. Вилучено gzFile API. Залишено стиснення в пам’яті та MiniZip FOClassic. |
-| FLTK 1.3.11 | [CVE-2026-135433](https://osv.dev/vulnerability/CVE-2026-135433), [116723](https://security-tracker.debian.org/tracker/CVE-2026-116723), [116724](https://security-tracker.debian.org/tracker/CVE-2026-116724) стосуються Fl_BMP_Image. Збираємо fltk і fltk_gl без fltk_images. Перед підключенням fltk_images потрібна повторна перевірка. |
-| Theora 1.2.0 | [CVE-2026-5673](https://security-tracker.debian.org/tracker/CVE-2026-5673) стосується обробника AVI. Включено лише декодер Theora. |
-| libjpeg-turbo 3.1.3 | [CVE-2026-75466](https://security-tracker.debian.org/tracker/CVE-2026-75466) описує PNG-завантажувач 3.2.0. Використовується jpeg-static 3.1.3 без утиліт. |
-| Ogg 1.3.6, PortAudio 19.7.0, diStorm 3.5.2, pthreads-win32 2.9.1 | Підтверджених збігів саме для цих версій у переглянутих повідомленнях не встановлено. Покриття базами неповне. |
+| libpng | The project moved from 1.6.55 to 1.6.59. The build excludes pngimage and pnm2png. |
+| DevIL 1.8.0 | IL_NO_GIF disables GIF decoding. Reassess the format if enabled later. |
+| Vorbis 1.3.7 | Local vorbisfile.c changes cover time lookup bounds, nonpositive sample counts and zero-fill size during overlap. The original review listed direct regression coverage as outstanding. |
+| zlib 1.3.2 | The selected build excludes the gzFile API and retains memory compression and MiniZip. |
+| FLTK 1.3.11 | Window and OpenGL libraries are used without fltk_images. Review BMP handling if the image library is added. |
+| Theora 1.2.0 | The project selects the decoder. The historical review distinguished the AVI handler. |
+| libjpeg-turbo 3.1.3 | The static JPEG library is built without command-line utilities. |
+| Ogg, PortAudio, diStorm and pthreads | The old review reported incomplete coverage. Use the current build graph to determine which components are present. |
 
-Вихідні архіви збережені без змін. Сканер за номером версії може показувати попередження для відключених компонентів та локальних виправлень. AngelScript, GLEW, інші локальні джерела, SDK та ігрові дані не входять до цієї перевірки.
+## References retained from the historical review
 
-## Ручне оновлення
+- libpng — [1.6.59](https://libpng.org/pub/png/libpng.html), [CVE-2026-33416](https://github.com/pnggroup/libpng/security/advisories/GHSA-m4pc-p4q3-4c7j), [CVE-2026-46675](https://github.com/pnggroup/libpng/security/advisories/GHSA-qvg3-h654-xq3j)
+- DevIL 1.8.0 — [CVE-2017-20286](https://osv.dev/vulnerability/CVE-2017-20286)
+- Vorbis 1.3.7 — [CVE-2026-137078](https://osv.dev/vulnerability/CVE-2026-137078), [CVE-2026-137079](https://osv.dev/vulnerability/CVE-2026-137079)
+- zlib 1.3.2 — [CVE-2026-85091](https://osv.dev/vulnerability/CVE-2026-85091)
+- FLTK 1.3.11 — [CVE-2026-135433](https://osv.dev/vulnerability/CVE-2026-135433), [116723](https://security-tracker.debian.org/tracker/CVE-2026-116723), [116724](https://security-tracker.debian.org/tracker/CVE-2026-116724)
+- Theora 1.2.0 — [CVE-2026-5673](https://security-tracker.debian.org/tracker/CVE-2026-5673)
+- libjpeg-turbo 3.1.3 — [CVE-2026-75466](https://security-tracker.debian.org/tracker/CVE-2026-75466)
 
-1. Узгодь зміну версії та перевір повідомлення безпеки й ліцензію. Для GitHub джерело задають repo і ref у spp_source, адреса архіву має формат `https://codeload.github.com/<repo>/tar.gz/refs/tags/<ref>`. Для [pthreads](https://sourceware.org/pub/pthreads-win32/) це pthreads-w32-2-9-1-release.tar.gz.
-2. Завантаж файл вручну. Перевір підпис або опубліковану контрольну суму за наявності. Для нинішніх файлів SHA-256 обчислено локально, незалежної перевірки підписів не проведено.
-3. Поклади архів у third_party/sources, онови тег і SHA-256 у cmake/Dependencies.cmake. Переглянь локальні зміни FLTK, DevIL, zlib і Vorbis. Збери в чистій папці, перевір скрипти й запуск. Включи архів, маніфест і документацію до одного коміту.
-4. Під час розповсюдження враховуй ліцензії пакетів у вихідних архівах.
+## Maintenance
 
-Ігрові дані з Git LFS потрібно отримати до збірки без мережі.
+Review the selected tag and license before replacing any archive. Obtain the archive from its recorded source and verify the available publisher signature or digest. Distinguish that evidence from a locally computed SHA-256. The old review recorded local hashes without independent signature verification. Keep source archives in third_party/sources. Inspect local FLTK, DevIL, zlib and Vorbis changes and follow the [rebuild checklist](DEPENDENCIES.md).

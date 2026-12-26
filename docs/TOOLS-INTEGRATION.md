@@ -1,74 +1,46 @@
-# Інструменти й робочі дані
+# Tool source and package map
 
-ToolFolders.cmake перевіряє 18 EXE для AMD64. У кожному каталозі програми в Game/Tools має бути один EXE. FOConfig розташований поруч із клієнтом. Нижче розрізнено шляхи, підтверджені кодом, налаштування та компоненти, для яких встановлено лише склад пакета.
+[ToolFolders.cmake](../cmake/ToolFolders.cmake) defines the names below. A distributed folder is relative to Game. The local folder is relative to runtime/x64/Tools. FOConfig also runs directly in Client. Source entries are relative to Tools unless marked Source.
 
-## Готовий пакет Game
+| Program | Distribution folder | Local folder | Source | Required files beside EXE |
+| --- | --- | --- | --- | --- |
+| CritableEditor.exe | Tools/Editors/CritableEditor | CritableEditor | CritableEditor | CritableEditor.exe.config |
+| FOMonitor.exe | Tools/Administration/FOMonitor | FOMonitor | FOMonitor | FOMonitor.exe.config, ObjectListView.dll |
+| ObjectEditor.exe | Tools/Editors/ObjectEditor | ObjectEditor | ObjectEditor | ObjectEditor.exe.config, FOCommon.dll, DatLib.dll, ScriptHost.dll, CSScriptLibrary.dll, ObjectListView.dll, Ionic.Zip.dll, zlib.net.dll |
+| TiledMapper.exe | Tools/Editors/TiledMapper | TiledMapper | TiledMapper | TiledMapper.exe.config, FOCommon.dll |
+| WorldEditor.exe | Tools/Editors/WorldEditor | WorldEditor | WorldEditor | WorldEditor.exe.config, FOCommon.dll, ScriptHost.dll, CSScriptLibrary.dll, ObjectListView.dll |
+| FOConfig.exe | Client | FOConfig | FOConfig | See resources |
+| DialogEditor.exe | Tools/Editors/DialogEditor | DialogEditor | DialogEditor | See resources |
+| CritterTypesCFG_Editor.exe | Tools/Editors/CritterTypesEditor | CritterTypesCFG_Editor | Shared/Editor.cs and Shared/CritterPreview.cs | See resources |
+| CritterProtoEditor.exe | Tools/Editors/CritterProtoEditor | FonlineReloaded_Critter_Editor | CritterProtoEditor and Shared/CritterPreview.cs | See resources |
+| FO2077_map_text_massive_critter_editor.exe | Tools/Editors/NPCBatchEditor | fo2077_Map_Text_Massive_Critter_Editor | NPCEditor | See resources |
+| code_generator.exe | Tools/Utilities/CodeGenerator | CodeGenerator | Shared/Utilities.cs | See resources |
+| fomap_5v4v_converter.exe | Tools/Converters/MapConverter | FOMAP_5v4v_Converter | Shared/Utilities.cs | See resources |
+| fonline_color_converter.exe | Tools/Converters/ColorConverter | Fonline_Color_Converter | Shared/Utilities.cs | See resources |
+| MapperColorTool.exe | Tools/Converters/MapperColorTool | MapperColorTool | ThirdParty/MapperColorTool | See resources |
+| MacGyver.exe | Tools/Utilities/MacGyver | MacGyver | ThirdParty/MacGyver | ObjectListView.dll |
+| Character-Planner.exe | Tools/Utilities/CharacterPlanner | Character-Planner | Shared/JavaTool.cs and ThirdParty/Character-Planner | foclassic-char-planner.jar |
+| FEV.exe | Tools/Utilities/FEV | FEV | Shared/JavaTool.cs and ThirdParty/FEV | FEV.jar |
+| CleaningTool.exe | Tools/Utilities/CleaningTool | CleaningTool | Shared/Utilities.cs | See resources |
+| FOCmd.exe | Tools/Administration/FOCmd | Separate native build | Source/Engine/Cmd | Native CLI |
 
-У [Game](../Game/README.md) FOConfig встановлено лише в Client. В Administration розміщено FOMonitor та консольний FOCmd. В Editors — вісім редакторів, у Converters — три конвертери й інструменти кольору, в Utilities — п’ять утиліт. Повну відповідність назв папок і джерел визначає [ToolFolders.cmake](../cmake/ToolFolders.cmake). Збережено імена EXE, за якими спільний код вибирає режим роботи. Окреме локальне розгортання Deploy-Tools.bat використовує попередню структуру runtime/x64/Tools без категорій.
+## Build and publish
 
-### Підготовка нового пакета
+[Build-Tools.bat](../Build-Tools.bat) copies MSBuild projects to build/tools-x64/projects, targets .NET Framework 4.8 and invokes Build-Config and [Tools/Build.bat](../Tools/Build.bat). The latter compiles shared C# sources into several programs. The EXE name selects the mode in some editors. Changing one source may affect multiple programs.
 
-З кореня репозиторію з Git LFS, Visual Studio та .NET Framework 4.8 targeting pack виконайте у PowerShell кожну команду після успішного завершення попередньої.
+- Run `cmake -P cmake/ToolFolders.cmake` to validate the existing distribution, including AMD64 headers and required sidecars.
+- Run `Deploy-Tools.bat` after Deploy.bat for a flat local tool installation. Preserve local editor configuration and working data across updates.
+- Use `cmake -DPUBLISH=ON -P cmake/ToolFolders.cmake` only to update the tracked editor binaries and FOConfig. Use [PublishGame.ps1](../cmake/PublishGame.ps1) to produce a complete new candidate with resources.
+- Keep MacGyver beside its own ObjectListView.dll. The other consumers use the shared version under Tools/ThirdParty. Preserve Ionic.Zip, zlib.net, CSScriptLibrary and license files. FEV and Character Planner require a working Java runtime and the matching JAR.
 
-```powershell
-.\Build.bat Release
-.\Check-x64.bat Release
-.\Build-Tools.bat
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File cmake/PublishGame.ps1 -Destination build/Game-candidate
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestToolWindows.ps1 -Stage build/Game-candidate
-```
+## File lookup
 
-Програми під час запуску змінюють файли. Перевіряйте вікна на окремій копії кандидата, а для публікації сформуйте чистий пакет в іншій новій папці. Звірте зміни з Game перед оновленням. Скрипт відмовляється перезаписувати наявну інсталяцію. Пакет містить локальні бінарники Release, готові MacGyver і MapperColorTool та обидва JAR із Tools/ThirdParty. Тест вікон охоплює FOConfig і 17 інших програм. FOCmd перевіряє tests/TestFOCmd.ps1.
+[GamePaths.cs](../Tools/Shared/GamePaths.cs) calculates the installation root from the program folder. Check both Tools/category/program and Tools/program, including a launch from an unrelated working directory. FOConfig uses local Engine.cfg when present. Other editors may read paths from their own templates in Tools/Resources.
 
-## Джерела 18 програм
+- CritableEditor opens Server/scripts/critical_table.fos. Preserve the original encoding and unrelated comments. Test the x64 UI on an isolated installation.
+- ObjectEditor needs prototype data, text, definitions and scripts. Check relative paths from the actual process and configuration locations.
+- WorldEditor consumes text, dialogs, prototypes, maps and world map data. Its shipped scripts come from Tools/Resources/WorldEditor. Inspect the selected paths before writing.
+- The prototype and type editors use portrait resources embedded from Tools/CritterProtoEditor/Resources/critter_editor.dat and the engine palette. Their external art roots depend on the selected document.
+- FOCommon, DATLib and ScriptHost are library projects. FOCmd is a native program with its own test. It is outside the 18-window smoke suite.
 
-Код програм і бібліотек зберігається у [Tools](../Tools/). У Tools/Resources зберігаються шаблони, ресурси й сценарії редакторів. Портрети для збірки лежать у Tools/CritterProtoEditor/Resources/critter_editor.dat. ObjectListView та Ionic.Zip беруться з Tools/ThirdParty. MacGyver має власну версію ObjectListView.dll. Для zlib.net та CSScriptLibrary використовуються окремі копії з ліцензіями в Tools/ThirdParty.
-
-[GamePaths.cs](../Tools/Shared/GamePaths.cs) задає початкові папки табличних редакторів і FOConfig. Для портретів пріоритет має дерево відкритого документа з data/CritterTypes.cfg. Після перенесення Build-Tools.bat перевірив 828 діалогів (12 із попередженнями), зміни 28 полів у 14 NPC та попередній перегляд 846 із 861 прототипу.
-
-Папки пакета та перелік залежностей задає [ToolFolders.cmake](../cmake/ToolFolders.cmake). Рядки нижче групують програми за способом збірки.
-
-| Програми | Джерело та залежності |
-| --- | --- |
-| CritableEditor | [Tools/CritableEditor](../Tools/CritableEditor/), MSBuild, .NET Framework 4.8. Конфігурація та HTML у Tools/Resources/CritableEditor |
-| FOMonitor, ObjectEditor, WorldEditor | Проєкти Tools/FOMonitor, Tools/ObjectEditor і Tools/WorldEditor. ObjectListView, для редакторів також FOCommon, ScriptHost, CSScriptLibrary. ObjectEditor додатково DATLib, Ionic.Zip, zlib.net |
-| TiledMapper | Tools/TiledMapper, FOCommon |
-| FOConfig | [Tools/FOConfig/FOConfig.cs](../Tools/FOConfig/FOConfig.cs), Build-Config.bat, [іконка FOConfig](../Tools/FOConfig/app.ico) |
-| DialogEditor | [Граф діалогу](../Tools/DialogEditor/DialogGraph.cs) і [форма редактора](../Tools/DialogEditor/DialogView.cs). Tools/Build.bat компілює обидва файли разом із Tools/Shared/Editor.cs і Utilities.cs для DialogEditor.exe та ToolsTest.exe |
-| CritterProtoEditor, CritterTypesCFG_Editor, масовий редактор NPC | Tools/CritterProtoEditor, Tools/NPCEditor, спільні Tools/Shared/Editor.cs і Utilities.cs. Для прототипів та типів додатково CritterPreview.cs, архів портретів і палітра рушія |
-| CodeGenerator, конвертери FOMAP та кольорів, CleaningTool | Tools/Shared/Editor.cs і Utilities.cs, збірка через csc |
-| Character-Planner, FEV | Tools/Shared/JavaTool.cs і окремі JAR з пакета |
-| MacGyver, MapperColorTool | Готові EXE поза PUBLISH, MacGyver також потребує ObjectListView. Відтворення з джерел не підтверджене |
-
-## CritableEditor і таблиця критичних ударів
-
-Нижче описана поведінка до рефакторингу. Поточний Deploy [захищає локальні правки](REFACTORING.md). Зворотне копіювання до джерел залишається окремою дією.
-
-1. `Deploy.bat` через `StageGame.ps1` і `DeployServerData.ps1` розгортає `Scripts/Server/Combat/critical_table.fos` у `runtime/x64/Server/scripts/`. `Deploy-Tools.bat:6` вимагає наявності цієї копії перед розгортанням **усіх** інструментів.
-2. `Deploy-Tools.bat:14,23–24` переносить INI та HTML з пропуском наявних змінених файлів. Зміна шаблону може не дійти до встановленого редактора.
-3. У [Data.cs](../Tools/CritableEditor/Data.cs#L116) редактор відкриває INI відносно робочої папки. У поточній збірці Program.Main встановлює її поруч з EXE до створення форми. Перші два рядки задають вхід і вихід, третій — FOCOMBAT.MSG. У шаблоні й локальному INI обидва шляхи таблиці ведуть до тієї самої копії в Server/scripts за запуску з Tools/CritableEditor.
-4. `Data.cs:19,27,79` читає й записує байти через кодову сторінку 28591. `Scripts/Server/Combat/combat.fos:21,1905,1949,1990–2002` включає таблицю та використовує її для множника шкоди, ефектів, перевірок і повідомлень. Після правки потрібна перекомпіляція відповідного скрипта.
-5. У перевірених сценаріях розгортання немає зворотного копіювання до джерела. Повторний Deploy може замінити правку. Під час аудиту обидві копії мали SHA-256 `63BB9A4F3A467DC7ECF97E37D15B99ED5D07A095E2886F20EF925D4CCD2507D1`. Втрату змін на робочій інсталяції не відтворювали.
-
-### Перевірка перед зміною шляхів
-
-У тимчасовій копії зі структурою Tools/CritableEditor і Server/{scripts,text} зберегти вихідний файл окремо. Відкрити з папки редактора, зберегти без правок і порівняти байти. Змінити один допустимий множник, повторно відкрити й перевірити решту таблиці. Зберегти змінений файл окремо до імітації повторного копіювання за правилами Deploy. Порівняти три копії. Потім перенести перевірену зміну в тестове джерело, підготувати чистий сервер, перекомпілювати та звірити відповідний критичний удар. Попередній приклад перевірки 7 560 значень є у [TOOLS.md](TOOLS.md).
-
-## Запуск з іншої папки
-
-CritableEditor, TiledMapper, FOMonitor та WorldEditor задають робочу папку поруч із EXE до створення форм. TiledMapper спершу перетворює аргумент карти на абсолютний шлях. ObjectEditor вибирає папку під час ініціалізації форми. Перевірено запуск цих п’яти програм із порожньої робочої папки без запису файлів до неї. Для пакетних EXE і двох JAR перевірено запуск у власних папках.
-
-## Інші споживачі
-
-| Компонент | Доказ і межа перевірки |
-| --- | --- |
-| DialogEditor, CritterTypesCFG_Editor, CritterProtoEditor, масовий редактор NPC | `Tools/Shared/Editor.cs:255–264` визначає початкову папку від EXE через два рівні вгору до Server і далі dialogs, data, proto/critters або maps. Користувач може вибрати інший файл. Перевірити фактичний шлях збереження за рядками 181–188 і 276 |
-| Перегляд NPC | `Tools/Shared/CritterPreview.cs:233–237` пов’язує Server і Client/data. Після перенесення звіряти також портрет |
-| ObjectEditor | `Tools/Resources/ObjectEditor/ObjectEditor.cfg:2–6` містить шляхи до data, FOOBJ.MSG, _defines.fos і FOClassic.fos. Scripts має іншу базу відліку. Перевірити фактичне вирішення шляху у процесі |
-| WorldEditor | `Tools/Resources/WorldEditor/WorldEditor.cfg:2–28` посилається на тексти, діалоги, прототипи, карти, extensions, worldmap.fowm та worldmap.focwm. Deploy не копіює весь каталог extensions. З’ясувати, які налаштування активні |
-| MacGyver, CodeGenerator | `Deploy-Tools.bat:12–13` постачає MacGyver.cfg і combat_perks.txt. Перший рядок MacGyver.cfg задає відносний шлях до Server |
-| FOConfig | GamePaths.ClientConfig шукає Engine.cfg поруч із EXE, потім у ../../Client відносно EXE. Client.cfg читається з обраної папки. Перевірено запуск з Client та Tools/FOConfig зі сторонньої робочої папки |
-| Character-Planner, FEV | У пакеті є JAR поряд із запускним EXE. Перевірити запуск з перенесеної папки |
-| FOMonitor, TiledMapper, конвертери FOMAP та кольорів, MapperColorTool, CleaningTool | Підтверджено пакування. Шляхи читання й запису ще не перевірені. CleaningTool перевіряти лише на одноразових даних |
-
-Для Mapper див. [залежності від двох коренів даних](DEPENDENCY-MAP.md). Для кожного редактора перед перенесенням фіксувати робочу папку, обраний файл, результат після повторного відкриття та споживача в грі.
+See [editor procedures](TOOLS.md) for format-level verification.

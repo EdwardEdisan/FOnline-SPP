@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Repository maintenance"
+  short_description: "Review Git moves, LFS files and repository hygiene"
+  default_prompt: "Use $repository-maintenance to review Git moves, LFS files and repository hygiene in FOnline SPP. Verify the outcome and report limitations."

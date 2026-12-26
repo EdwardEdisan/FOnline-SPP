@@ -1,489 +1,150 @@
-# Інструменти SPP для Windows x64
+# Windows x64 build, deployment and test guide
 
-## Запуск готової збірки без компіляції
+Use the repository root as your working directory unless a section specifies a staged component folder. Run BAT files from Command Prompt. Prefix them with `.\` in PowerShell. The [player guide](Game/README.md) covers an already published package.
 
-У `Game` зберігаються Release-версії Server.exe, ClientGL.exe, MapperGL.exe, ASCompiler.exe та вісім DLL. Для запуску потрібні також дані з репозиторію. У cmd.exe з кореня проєкту виконай
+## Run without compiling
 
-```bat
+Install Git and Git LFS. Clone with LFS enabled. In an existing checkout run the following commands.
+
+~~~bat
 git lfs pull
-Deploy.bat
+Deploy.bat prebuilt
 Run-Server.bat
-```
+~~~
 
-Дочекайся `Starting game loop` у `runtime/x64/Server/FOnlineServer.log`, потім виконай `Run-Client.bat`. Сервер слухає 127.0.0.1 на порту 2241. Для редактора достатньо `Run-Mapper.bat` після розгортання.
+Wait for `Starting game loop` in `runtime/x64/Server/FOnlineServer.log`. Start `Run-Client.bat` and connect to localhost on 2241. Run `Run-Mapper.bat` to work offline. Use `Deploy-Tools.bat` after deploying the game. Keep your current installation intact when trying another revision.
 
-Готові програми працюють у `runtime/x64`, окремо від Win32 і тестових збірок у `build`. Світ зберігається в `runtime/x64/Server/save`. Редактор і сервер використовують спільні карти в `runtime/x64/Server/maps`. Перед оновленням закрий програми x64 й повтори `Deploy.bat`. Наявні карти, налаштування в кореневих каталогах програм та збереження залишаться на місці. Зміни карт із репозиторію потрібно переносити вручну для вже наявних файлів.
+## Prerequisites
 
-## Налаштування клієнта
+Use Windows x64, Visual Studio with the MSVC x64 desktop C++ toolchain, Windows SDK, CMake, Ninja and Git LFS. The AddressSanitizer component is necessary for ASan. For managed editors install MSBuild, the .NET Framework 4.8 targeting pack and the Framework64 C# compiler. Java is required for Character Planner and FEV. Desktop tests need an interactive Windows session. Graphics tests need a working OpenGL driver.
 
-Для встановленої гри відкрий `runtime/x64/Client/FOConfig.exe`. Для зміни параметрів у готовому пакеті відкрий `Game/Client/FOConfig.exe`. Кожна копія редагує сусідні `Engine.cfg` та `Client.cfg`. Закрий гру перед збереженням. Інтерфейс англомовний. На сторінці `Connection` можна вказати IPv4-адресу або назву сервера та порт (1–65535). Кнопка `Use local server` повертає `localhost` і порт із сусіднього `Server/Server.cfg` (2241 у Game та runtime). Натисни `Save settings` для збереження. Мова залишається англійською, проксі вимкнено.
+The BAT scripts locate the compiler environment. For direct CMake commands use the matching x64 developer prompt. [Dependency inputs](docs/DEPENDENCIES.md) come from local archives. If configuration fails, verify hashes, the selected compiler architecture and whether LFS left a pointer in place of an archive.
 
-Для повторної збірки та тестування виконай `Build-Config.bat` у Windows із .NET Framework 4.8. Готовий файл `build/tools-x64/bin/FOConfig.exe` можна скопіювати до `Game/Client`. Команда `Deploy.bat` переносить цей конфігуратор до `runtime/x64/Client`.
+## Build from source
 
-### Безрамковий повноекранний режим
+~~~bat
+Build.bat Release
+Build-Tools.bat
+Check-x64.bat Release
+Deploy.bat Release
+Deploy-Tools.bat
+~~~
 
-У FOConfig відкрий `Display → Borderless fullscreen` або вкажи `FullScreen = True` у секції `[Game Options]` файла `Engine.cfg`. За замовчуванням гру та редактор запущено у вікні. Для перемикання під час роботи натисни **Alt+Enter**. Це не змінює конфігурацію наступного запуску.
+`Build-Deploy.bat Release` combines the native build and local deployment. `Build-Config.bat` builds and tests FOConfig independently. Building does not automatically update the tracked Game copy. In particular, both Deploy modes take FOConfig from Game/Client.
 
-ClientGL та MapperGL використовують поточну роздільність монітора без зміни відеорежиму Windows. Рушій масштабує кадр до всієї площі монітора. Щоб зберегти пропорції, вибери для вікна те саме співвідношення сторін, що й для монітора. Після повернення у вікно відновлюються його розміри та позиція. Для звичайної поведінки Alt+Tab залиш `AlwaysOnTop = False`.
-
-Автоматична перевірка використовує друге вікно того самого процесу. Вона двічі перевіряє покриття монітора, втрату й повернення фокуса, очищення черги миші, збереження контексту OpenGL і відновлення вікна. Запусти обидві команди також із додатковим `--FullScreen` для старту без рамки.
-
-```powershell
-.\build\x64\client-test\ClientGL.exe --GraphicsSmoke 30 --CheckBorderless --ScreenWidth 1280 --ScreenHeight 800
-.\build\x64\mapper-test\Mapper\MapperGL.exe --GraphicsSmoke 30 --CheckBorderless --ScreenWidth 1280 --ScreenHeight 800 --Map landersp_Gate
-```
-
-У журналі має з’явитися `Borderless check: passed.`. Для ручної перевірки системного перемикача натисни Alt+Tab у грі, повернися через Alt+Tab, перевір керування мишею та клавіатурою й вийди з повноекранного режиму через Alt+Enter.
-
-### Масштабування ClientGL і MapperGL
-
-У FOConfig відкрий `Display → Interface Scale`. Після зміни масштабу перезапусти програму. Налаштування `InterfaceScale` у секції `[Game Options]` файла `Engine.cfg` застосовується до клієнта та редактора, який читає цей файл.
-
-- `0` або відсутній ключ вмикає автоматичний масштаб. Він враховує системний DPI Windows на старті та намагається вмістити логічну сцену в 1920×1080.
-- `100` залишає розміри без змін. Більші значення до `300` задають масштаб у відсотках. Рушій обмежує збільшення, щоб зберегти щонайменше 1024×768 логічних пікселів, якщо вихідна роздільність це дозволяє.
-- `ScreenWidth` і `ScreenHeight` задають розмір клієнтської області вікна. Масштабується весь кадр разом із картою, текстом і курсором. Зі збільшенням масштабу видно меншу частину карти.
-
-На системі з DPI 120 автоматичний режим дає логічну сцену 1920×1080 для вікон 2560×1440 і 3840×2160. Для порівняння результатів профілювання враховуй обидва розміри з рядка `Display output=` у журналі.
-
-Для тесту додай до запуску ClientGL або MapperGL параметри `--GraphicsSmoke 30 --CheckScale --ScreenWidth 3840 --ScreenHeight 2160 --InterfaceScale 0`. Для MapperGL додай `--Map landersp_Gate`. Перевір рядки `Window client=`, `Scale viewport=` та `Display scale check: passed.`. Тест перевіряє пікселі тексту у вихідному буфері OpenGL, перерахунок координат в обидва боки та межі тестової кнопки. Фізичний вказівник Windows під час тесту не рухається.
-
-## Збірка з вихідного коду
-
-Потрібні MSVC для x64 з підтримкою C++20, Windows SDK, CMake, Ninja та MASM. CMake автоматично вмикає C++20 для рушія, інструментів і DLL в усіх профілях x64. Вихідні архіви зберігаються в third_party/sources. Відсутність файлу або розбіжність SHA-256 зупиняє конфігурацію.
-
-З кореня репозиторію виконай одну з команд.
-
-| Команда | Каталог |
+| Command | Outputs or action |
 | --- | --- |
-| `Build.bat` або `Build.bat Release` | `build/x64` |
-| `Build.bat Debug` | `build/x64-debug` |
-| `Build.bat RelWithDebInfo` | `build/x64-relwithdebinfo` |
-| `Build.bat ASan` | `build/x64-asan` |
+| Build.bat Release | build/x64 |
+| Build.bat Debug | build/x64-debug |
+| Build.bat RelWithDebInfo | build/x64-relwithdebinfo |
+| Build.bat ASan | build/x64-asan with instrumented targets |
+| Build.bat Release client | build/x64/client-test |
+| Build.bat Release server | build/x64/server-test |
+| Build.bat Release mapper | build/x64/mapper-test with Client, Mapper and Server |
+| Build-Tools.bat | build/tools-x64/bin, isolated projects and test programs |
+| Check-x64.bat Release | Native test programs, FOCmd, script compilation, cycles and data bindings |
 
-Кожна конфігурація має власні файли.
+Within each native build directory find the four principal programs under `Source/Engine`, FOCmd under `Source/Engine/Cmd` and eight DLLs under `Source/Extensions`. Generated extension headers are inside the engine build tree. Never combine ASan and Release libraries.
 
-- `Source/Engine/ASCompiler.exe` компілює скрипти.
-- `Source/Extensions/*64.dll` містить вісім бібліотек для прив’язок скриптів. Компілятор сам додає суфікс 64 до імен DLL. Залиш у скриптах початкові імена.
-- `AngelScriptX64.exe` перевіряє нативні виклики x64, кеш байткоду та керування контекстами. Тест імітує відмову на кожній із десяти позицій пулу, підраховує звільнені контексти й повторно виконує функцію після винятку.
+## Deployment and settings
 
-## Діагностика пам’яті x64
+`Deploy.bat` defaults to prebuilt. `Release`, `Debug` and `RelWithDebInfo` select local native binaries. Close programs under runtime/x64 before deploying. See [the file map](docs/DEPENDENCY-MAP.md) for the role of each source.
 
-У Visual Studio Installer увімкни компонент C++ AddressSanitizer. Профіль ASan використовує RelWithDebInfo. У cmd.exe виконуй команди послідовно з кореня репозиторію.
+`Run-Client.bat x64`, `Run-Server.bat x64` and `Run-Mapper.bat x64` select the Release test folders. Ordinary tests use port 2239 and ASan stages use 2242. Confirm the real values in Server.cfg and Engine.cfg, especially on repeat deployments. Never run two server processes against the same folder.
 
-```bat
-set ASAN_OPTIONS=log_path=asan:halt_on_error=1
-Build.bat ASan check
-Build.bat ASan server
-Build.bat ASan client
-Build.bat ASan mapper
-```
+### FOConfig
 
-Профіль ASan використовує спільну бібліотеку виконання MSVC (`/MD`) для рушія, залежностей і DLL. Зі статичною бібліотекою після вивантаження MapperUtils санітайзер міг звертатися до вивантаженого коду під час обробки клієнтських скриптів. Перевірка `Build.bat ASan check` включає три цикли завантаження й вивантаження MapperUtils із викликами `atoi` і `atof`. Окремий запуск у x64 Native Tools Command Prompt після конфігурації профілю виконується командою `cmake --build --preset asan-x64 --target check-asan-unload`.
+Close the client. Run the copy of FOConfig beside its configuration files. Set the server name or IPv4 address and a port between 1 and 65535. **Use local server** reads the adjacent server configuration. Save and reopen to verify changes. The supported setup uses English and no proxy. Use the managed tests for unknown keys, unchanged saves, manual scale, concurrent edits and key bindings.
 
-Перша компіляція скриптів під ASan може тривати десятки хвилин. Для запуску перейди в потрібний каталог усередині `build/x64-asan`. Команди підготовки копіюють туди DLL санітайзера й символи налагодження.
+The native engine reads `Engine.cfg`. Scripts use `Client.cfg` for [General], bindings, messages, timers, combat log and loot preferences. Resource lists start at `DataFiles.cfg`. A previous installation may have customized lists. Compare these manually before updating. The deployment script recognizes specific unchanged earlier lists by hash.
 
-| Каталог | Команда |
-| --- | --- |
-| `server-test` | `Server.exe --Start --FileLog --SmokeTest 2` |
-| `client-test` | `ClientGL.exe` |
-| `mapper-test/Mapper` | `MapperGL.exe --Map junktown` |
+### Server data conflicts
 
-Для ручної перевірки входу запусти сервер без `--SmokeTest 2` і дочекайся `Starting game loop`. Нові тестові конфігурації ASan використовують порт 2242. Наявні конфігурації зберігаються. Для перевірки міграції використовуй окрему копію каталогу save.
+`server-data.sha256.csv` in the deployment records previous hashes. If a file differs on both sides or diverges without a known baseline, preserve both files. Compare them with the intended source in Content or Scripts, reconcile the edit and deploy again. Deleting the manifest discards useful evidence. Client resources and editor templates have different update rules.
 
-Після закриття програм перевір їхні журнали та файли `asan.<PID>` у робочих каталогах. ASan виявляє помилки доступу до пам’яті у виконаних сценаріях. Для пошуку витоків окремо відстежуй пам’ять під навантаженням. Діагностичні збірки залишай у build.
+## Verification
 
-Для годинного тесту виконай `Server.exe --Start --FileLog --SmokeTest 3600` у каталозі тестового сервера. Рушій записує показники кожні 30 секунд і наприкінці тесту. Після штатної зупинки виконай з кореня репозиторію
+Use the [regression report](docs/REGRESSION.md) to distinguish automated checks from manual coverage. These commands assume that Release and tools are already built.
 
-```bat
-cmake "-DLOG=build/x64-asan/server-test/FOnlineServer.log" -P tests/MeasureServerMemory.cmake
-```
+~~~powershell
+.\Check-Scripts.bat
+.\tests\TestStageGame.ps1
+.\tests\TestDeployServerData.ps1
+.\tests\TestScriptRoles.ps1
+.\tests\TestScriptCycles.ps1
+.\tests\TestScriptBindings.ps1
+.\tests\TestContent.ps1 -Port 36311
+.\tests\TestCarTransfer.ps1 -Port 36310
+powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/TestCritableEditor.ps1
+~~~
 
-Зведення показує початкове, кінцеве й найбільше виміряне значення та зміну в байтах для приватної пам’яті й робочого набору процесу. Воно охоплює лише ігровий цикл. Зростання цих показників саме по собі не доводить витоку.
+Check-Scripts runs the deployed compiler. Review check-*.log under runtime/x64/Server. Check-x64 uses source scripts, writes role logs under build/x64/script-check and exercises the native ABI, buffer, file, PNG, media, script engine and preprocessor fixtures. Check bindings in the relevant map or dialog after a registration change.
 
-### Попередження MSVC
+### Graphics and audio
 
-Усі профілі використовують `/W4` для Shared, ScriptBindDummy, ASCompiler, Server, ClientGL і MapperGL. У x64 Native Tools Command Prompt після конфігурації Release запиши журнал і сформуй звіти за кодами та файлами.
+Run the following in the corresponding staged application directories. Keep the mapper's sibling Client and Server folders in place.
 
-```bat
-cmake --build --preset release-x64 --target x64-tools > build/warnings.log 2>&1
-cmake "-DLOG=build/warnings.log" -P tests/MeasureEngineWarnings.cmake
-cmake "-DLOG=build/warnings.log" -DBY_FILE=ON -P tests/MeasureEngineWarnings.cmake
-```
+~~~bat
+ClientGL.exe --GraphicsSmoke 30 --CheckBorderless --ScreenWidth 1280 --ScreenHeight 800 --FileLog
+ClientGL.exe --GraphicsSmoke 60 --CheckHud --FileLog
+ClientGL.exe --GraphicsSmoke 60 --CheckInventory --FileLog
+ClientGL.exe --GraphicsSmoke 6 --CheckWorldmap --ScreenWidth 1920 --ScreenHeight 1080 --InterfaceScale 125 --FileLog
+MapperGL.exe --Map landersp_Gate --GraphicsSmoke 30 --CheckScale --CheckSpr --CheckShaders --CheckCamera --CheckScene --ScreenWidth 1024 --ScreenHeight 768 --InterfaceScale 0 --FileLog
+~~~
 
-Звіт охоплює файли безпосередньо в `Source/Engine` і `Source/Engine/Shared`. Він рахує всі повідомлення та унікальні комбінації файлу, рядка й коду. Інкрементальна збірка показує лише повторно скомпільовані файли. Для повного звіту використовуй свіжий каталог збірки.
+Check clientlogs or Mapper.log for the expected frame count and check-specific success markers. Compare the actual viewport, logical dimensions and hit testing at automatic and manual scales. For a high-resolution test use 3840 by 2160 with InterfaceScale 0. The scene probe writes GraphicsScene.png. Inspect the camera, overlays and UI at window edges. Keep visual checks out of timed runs.
 
-### Повторне завантаження світу x64
+At the repository root use the following for profiling. The client needs a running isolated server, an initialized cache and a configured test character on the expected map. The default client map PID is 595. A menu-only run is invalid. The PowerShell sampler needs English GPU Process Memory counter names.
 
-Після збірки Server і DLL у Release звільни порт 2244. Укажи шлях до наявного світу x64. Для перевірки обох режимів запису виконай послідовно
-
-```bat
-cmake "-DWORLD=runtime/x64/Server/save/world0001.fo" -P tests/CheckWorldX64.cmake
-cmake "-DWORLD=runtime/x64/Server/save/world0001.fo" -DDIRECT_SAVE=ON -P tests/CheckWorldX64.cmake
-```
-
-Кожен запуск працює з окремою копією світу в `build/x64/world-test-*`. Перший варіант використовує налаштування `WorldSaveManager` із шаблону сервера, другий вимикає відкладений запис у тестовій копії. Тест запускає сервер двічі й перевіряє, що після перезапуску завантажилося нове збереження. Вміст окремих ігрових об’єктів він не порівнює.
-
-### Тривалий тест сервера Release та ASan
-
-Для Release після `Build.bat Release server` виконай з кореня репозиторію
-
-```bat
-cmake -DPROFILE=Release -DSECONDS=180 -P tests/CheckServerStability.cmake
-```
-
-Release використовує порт 2243 і каталог `build/x64/soak-*`. Для іншого порту додай `-Dstability_port=2244`. Для ASan вкажи `-DPROFILE=ASan` або скористайся командою нижче. Обидва профілі створюють новий світ і перевіряють журнал на `Script error:`. Після зміни скриптів запускай тест без кешу.
-
-Коли є хоча б два вимірювання від 60-ї секунди після першого зразка, звіт окремо показує зміну пам’яті за цей інтервал у байтах. Для порівняння профілів використовуй однакову тривалість і враховуй, що кожен світ генерується окремо.
-
-Для повторної перевірки готового журналу скористайся `cmake "-DLOG=шлях/до/FOnlineServer.log" -DSECONDS=180 -P tests/CheckServerLog.cmake`. Укажи тривалість відповідного тесту. Код завершення процесу та окремі файли ASan перевіряються лише під час запуску тесту.
-
-Після `Build.bat ASan server` звільни порт 2242 і виконай з кореня репозиторію
-
-```bat
-cmake -DSECONDS=120 -P tests/CheckServerASan.cmake
-```
-
-Якщо скрипти й прив’язки не змінювалися, додай `-DUSE_SCRIPT_CACHE=ON` перед `-P`, щоб скопіювати кеш із `server-test/scripts`. Без кешу компіляція може тривати десятки хвилин. На запуск і завершення разом відведено додаткову годину.
-
-Діапазон становить 60–86400 секунд ігрового циклу. Для 12 годин задай `-DSECONDS=43200`. Кожен запуск генерує окремий світ у `build/x64-asan/soak-*` і залишає там журнали та збереження. Тест перевіряє тривалість, штатну зупинку й відсутність звітів ASan та виводить статистику RAM. Клієнти автоматично не підключаються.
-
-## Вибір збірки для runtime/x64
-
-| Команда | Джерело програм |
-| --- | --- |
-| `Deploy.bat` | Готові файли з `Game` |
-| `Deploy.bat Release` | Власна збірка з `build/x64` |
-| `Build-Deploy.bat` | Збирає й розгортає локальний Release |
-| `Build-Deploy.bat Debug` | Збирає й розгортає локальний Debug |
-
-Команди з конфігурацією також приймають `RelWithDebInfo`. Перед розгортанням закрий програми з runtime/x64. `Check-Scripts.bat` перевіряє розгорнуті скрипти за допомогою ASCompiler із runtime/x64. Після змін у Scripts повтори розгортання або скористайся ізольованою перевіркою нижче.
-
-[Інструменти C#](docs/TOOLS.md) мають окрему команду збірки. [Win32](BUILD-x86.md) переведено в архів.
-
-## Готові компоненти в Game
-
-Для редакторів використовуй [окрему інструкцію](docs/TOOLS.md) і Deploy-Tools.bat.
-
-Команда `cmake -P cmake/SyncPrebuilt.cmake` звіряє 4 EXE та 8 DLL у Game з локальною збіркою Release у build/x64. Для оновлення цих файлів закрий програми та виконай `cmake -DUPDATE=ON -P cmake/SyncPrebuilt.cmake`. Повну інсталяцію формує cmake/PublishGame.ps1.
-
-## Перевірка
-
-`Check-x64.bat` приймає ті самі назви конфігурацій, збирає інструменти й виконує тести. Вміст для перевірки копіюється в `script-check/scripts` під каталогом вибраної збірки. Журнали Server.log, Client.log та Mapper.log зберігаються у `script-check`. Для поточної версії очікується 309, 59 і 13 успішних компіляцій відповідно.
-
-У цьому тестовому каталозі можна запустити `ASCompiler.exe --Server main.fos`, `ASCompiler.exe --Client client_main.fos` або `ASCompiler.exe --Mapper mapper_main.fos`. Після редагування оригіналів повтори Check-x64.bat для оновлення копій.
-
-Для перевірки додаткових залежностей після конфігурації Release виконай `cmake --build build/x64 --target x64-probe --parallel 6` у x64 Native Tools Command Prompt.
-
-## Клієнт OpenGL x64
-
-Зупини попередні тестові процеси перед оновленням. Для Release виконай з кореня проєкту в cmd.exe
-
-```bat
-Build.bat Release server
-Build.bat Release client
-Run-Server.bat x64
-Run-Client.bat x64
-```
-
-Перед запуском клієнта дочекайся `Starting game loop` у `build/x64/server-test/FOnlineServer.log`. Аргумент `x64` збережено для запуску тестових копій у `build`. Без аргументів запускається `runtime/x64`.
-
-Клієнт запускається з `build/x64/client-test`. Перший запуск завантажує скрипти з localhost на порту 2239. Повторна збірка зберігає кеш і наявні конфігурації. Журнали містяться в `clientlogs`.
-
-Для Debug виконай `Build.bat Debug client` і запусти ClientGL.exe з `build/x64-debug/client-test`. Якщо тестовий сервер використовує інший порт, зміни RemotePort у Engine.cfg. Перевір вхід у світ і вихід з гри, потім переглянь журнал на наявність `Script exception`.
-
-`Check-x64.bat` також перевіряє імпорт моделі X через Assimp, декодування Vorbis та кадру Theora.
-
-## Редактор карт MapperGL x64
-
-Закрий редактор перед повторною збіркою. Для Release виконай у cmd.exe
-
-```bat
-Build.bat Release mapper
-Run-Mapper.bat x64
-```
-
-Без аргументів `Run-Mapper.bat` запускає редактор із `runtime/x64`. Сервер для редагування карт запускати не потрібно.
-
-Щоб відкрити конкретну карту, запусти редактор з його каталогу. Вкажи ім’я без розширення.
-
-```bat
-cd build\x64\mapper-test\Mapper
-MapperGL.exe --Map junktown
-```
-
-У `Mapper.log` перевір завантаження 13 скриптів, рядок `Loaded map<junktown> (326 x 360).` і завершення ініціалізації. У консолі редактора збережи копію командою `^junktown_test` і відкрий її командою `~junktown_test`.
-
-Редактор використовує окремі каталоги Client і Server в `mapper-test`. Повторне розгортання додає відсутні карти й зберігає наявні в `mapper-test/Server/maps`. Перед очищенням каталогу збірки скопіюй цінні зміни за його межі. Для Debug виконай `Build.bat Debug mapper` і запускай MapperGL.exe з `build/x64-debug/mapper-test/Mapper`.
-
-## Тестовий сервер x64
-
-З кореня репозиторію в cmd.exe виконай
-
-```bat
-Build.bat Release server
-cd build\x64\server-test
-Server.exe --Start --FileLog
-```
-
-Збірка створює окремий каталог server-test у каталозі вибраної конфігурації. Під час першого розгортання створюється Server.cfg з портом 2239. Сервер x64 слухає лише 127.0.0.1. Повторне розгортання оновлює дані й бібліотеки, зберігає Server.cfg і не копіює збереження з runtime. Перед оновленням зупини тестовий сервер.
-
-Для перевірки наявного світу використовуй копію папки save від зупиненого сервера в окремому тестовому каталозі. Не підключай робочу папку save напряму. Сервер записує нові збереження і видаляє найстаріші під час ротації.
-
-Для короткого тесту запусти `Server.exe --Start --FileLog --SmokeTest` з server-test. Приблизно через секунду після початку ігрового циклу сервер виконає штатну зупинку зі збереженням світу. Перевір FOnlineServer.log і повтори команду. У журналі другого запуску має бути завантаження нового файлу світу та повідомлення Server stopped. Код виходу 0 сам по собі не підтверджує запис світу.
-
-## Перевірка стабільності й пам’яті
-
-### Журнали та текстові дампи
-
-У журналах ClientGL, MapperGL і Server шукай рядки `Diagnostic component=`. Вони містять версію рушія, конфігурацію CMake, архітектуру, ознаку ASan, ідентифікатори процесу й потоку, етап роботи та подію. Для пошуку причини `server-init-failed` переглянь також попередні повідомлення того самого запуску.
-
-Параметр `--CheckDiagnostics` у Server створює ручний дамп у `dumps` під час запуску. Далі сервер працює у звичайному режимі. У Release перевірка `check-script-restart` звіряє заголовок дампа з журналом і шукає події ініціалізації, ігрового циклу й завершення для обох запусків.
-
-Текстовий звіт про аварію містить подію `crash` і код винятку Windows `NativeCode`. Зберігай відповідні EXE та PDB разом для аналізу стека. Коли символів немає, у звіті залишаються зміщення від початку модуля або адреса інструкції. Перед передаванням звіту перевір локальні шляхи й назви файлів.
-
-Для п’ятихвилинної перевірки виконай `Server.exe --Start --FileLog --SmokeTest 300`. Тривалість у секундах від 1 до 86400 відлічується від запуску ігрового циклу. Поза цим діапазоном тест триває одну секунду. Кожні 30 секунд сервер записує в журнал обсяг приватної пам’яті процесу, поточний і максимальний розмір робочого набору в байтах.
-
-Щоб перевірити облік виділень AngelScript, установи `MemoryDebugLevel=3` у тестовому Server.cfg. На Win64 третій рівень показує системні лічильники процесу. Для пошуку витоків окремих виділень потрібна додаткова діагностика.
-
-### Перевірка витоків AngelScript
-
-Запускай із консолі розробника x64. Кожна команда збирає сервер і розширення, створює окремий тестовий каталог і запускає сервер на дві секунди після ініціалізації світу. Компіляція скриптів та завантаження даних займають додатковий час.
-
-```powershell
-cmake --build --preset release-x64 --target check-script-memory
-cmake --build --preset asan-x64 --target check-script-memory
-```
-
-Release використовує порт 2245, ASan — 2246. Шукай рядки `ScriptMemory` у `FOnlineServer.log` в каталозі `script-memory-*` відповідної збірки. Тест вмикає `ScriptMemoryAudit=1` тільки в тестовій копії `Server.cfg`. Під час аудиту спеціальний розподілювач замінює звичайний облік AngelScript через `MemoryDebugLevel`. Він записує стеки виділень, тому збільшує час запуску та споживання пам’яті.
-
-Лічильники показують кількість блоків і запитаних байтів після ініціалізації скриптів, перед завершенням та після `Script::Finish()`. Тест вимагає нульового залишку в останній точці. Якщо блоки залишилися, журнал містить до 32 прикладів зі стеками викликів на Windows. Перевірка охоплює виділення через глобальний розподілювач AngelScript у процесі сервера. Власні виділення C++, DLL і графічних бібліотек потребують окремої перевірки.
-
-Сервер AngelScript 2.39 відновлює байткод із кешу. Для перевірки виконай після конфігурації Release x64
-
-```powershell
-cmake --build --preset release-x64 --target check-script-restart
-```
-
-Тест перевіряє, що перший запуск створив `mob.fosb`, а після перезапуску сервер відновив модуль `mob` із байткоду.
-
-Після переходу на AngelScript 2.39.0 заново сконфігуруй CMake для оновлення заголовків DLL. Розгортай Server, ClientGL, MapperGL, ASCompiler, розширення DLL і скрипти з однієї збірки. Байткод 2.27.1 несумісний із 2.39.0. Під час першого запуску потрібні вихідні скрипти для перекомпіляції.
-
-Ціль `check-x64-tools` перевіряє нативні виклики x64, звільнення аргументів за замовчуванням спільних функцій, виконання `tests/AngelScriptCompatibility.fos` і пакетну компіляцію скриптів сервера, клієнта та мапера. Перевірка завершується помилкою, якщо пакетна компіляція видає хоча б одне попередження. Журнали `Server.log`, `Client.log` і `Mapper.log` містяться в підкаталозі `script-check` каталогу збірки.
-
-Для перевірки завершення сервера додатково запусти цілі `check-script-memory` і `check-world-memory`.
-
-### Перевірка пам’яті об’єктів світу
-
-```powershell
-cmake --build --preset release-x64 --target check-world-memory
-cmake --build --preset asan-x64 --target check-world-memory
-```
-
-Тест запускає ізольований сервер із `--WorldMemoryAudit` на порту 2247 (Release) або 2248 (ASan). У журналі `FOnlineServer.log` записи `WorldMemory` показують кількість виділень і звільнень пам’яті для NPC, предметів, списків вкладених предметів, карт і локацій. Тест вимагає, щоб сервер створив об’єкти кожного типу та звільнив їх до кінця роботи. За потреби можна вказати сумісний кеш скриптів через `SPP_AUDIT_SCRIPT_CACHE`.
-
-`CheckWorldX64.cmake` перевіряє баланс після обох запусків на копії збереження. У такому світі окремі типи можуть бути відсутні. Обсяг залишку обчислюється за `sizeof` і не охоплює внутрішні буфери чи інші виділення пам’яті сервера.
-
-### Перевірка графічних ресурсів ClientGL і MapperGL
-
-`check-x64-tools` запускає обидві програми з `--CheckGraphicsResources`. Для окремої перевірки виконай
-
-```bat
-cmake --build --preset release-x64 --target check-graphics-resources
-cmake --build --preset asan-x64 --target check-graphics-resources
-```
-
-Тест працює до створення вікна. Він перевіряє видалення анімацій із кешу та двічі повторює створення й очищення тестових ресурсів. Підставні функції GLEW рахують виклики видалення буферів, VAO, FBO, буфера глибини й програми шейдерів. Для перевірки реального драйвера, використання відеопам’яті та зміни карт потрібен окремий запуск із графічним контекстом.
-
-Тест також імітує відмову завантаження другого набору буферів у 3D-моделі й перевіряє очищення всієї ієрархії. Для ARB та EXT він імітує відмову створення буфера глибини, перевіряє відновлення попередньої цілі та повторне видалення FBO і RBO.
-
-Для ResourceManager тест перевіряє різні комбінації імені й напрямку з однаковою сумою, незалежне очищення категорій, копіювання й об’єднання кадрів, накопичені зміщення останнього кадру та очищення зв’язку 3D-анімації зі спрайтом. З параметром `--CheckSpr` під час графічного тесту той самий SPR завантажується як предмет і елемент інтерфейсу. Тест перевіряє типи обох поверхонь та повторне отримання кожного запису.
-
-Перевірка кешу SPR охоплює межу в 1 000 000 байтів, незалежний запис для останнього малого файла та витіснення найстарішого з десяти великих файлів. Ключ складається з типу шляху й імені без урахування регістру.
-
-Для перевірки консолі й індикатора HUD запусти ClientGL.exe з параметрами --GraphicsSmoke 60 --CheckHud --FileLog. Тест відкриває консоль, переглядає історію без надсилання повідомлень і перевіряє пікселі тексту та індикатора. У журналі має бути «HUD check: passed.». Параметр можна поєднувати з --CheckInventory та --CheckScale.
-
-Для перевірки інвентарю запусти ClientGL.exe з параметрами --GraphicsSmoke 60 --CheckInventory --FileLog. У журналі має бути «Inventory check: passed.». На тестовому списку з трьох предметів перевіряються вибір рядка за координатами, прокручування, приховування перетягуваного предмета, пікселі рядків і введення кількості. Тест не потребує персонажа.
-
-Для перевірки декодування додай `--CheckSpr` до `--GraphicsSmoke` в командах нижче. Тест створює однопіксельний SPR у пам’яті, завантажує нестиснену та стиснену zlib версії за звичайним ім’ям і з вибором послідовності `$idle`. Він звіряє колір пікселя в пам’яті текстури. У журналі має з’явитися `SPR cache pixel check: passed.`.
-
-Для короткого тесту зі справжнім OpenGL у графічному сеансі Windows виконай з кореня проєкту у cmd.exe
-
-```bat
-cmake --build --preset release-x64 --target stage-x64-client stage-x64-mapper
-pushd build\x64\client-test
-start /wait "" ClientGL.exe --GraphicsSmoke
-popd
-pushd build\x64\mapper-test\Mapper
-start /wait "" MapperGL.exe --GraphicsSmoke --Map junktown
-popd
-```
-
-Клієнт ініціалізує PortAudio так само, як під час звичайного запуску. Збірка x64 використовує статичну GLEW 2.3.1 з локального архіву third_party/sources/glew-2.3.1.tar.gz. За замовчуванням обидві програми виводять 10 кадрів. Параметр --GraphicsSmoke приймає від 1 до 10000 кадрів. Для перевірки мережі запусти клієнт з порожнім тестовим кешем та --SkipIntro --GraphicsSmoke 600 після запуску локального сервера. Перевір ненульовий трафік та успішний імпорт скриптів у журналі. Перевір код виходу, рядки `Graphics smoke OpenGL`, `Graphics smoke presented 10 frames.` та завершення роботи у свіжому файлі `clientlogs/client_*.log` і в `Mapper.log`. Для мапера також перевір `Loaded map<junktown>`. Для ASan заміни `release-x64` на `asan-x64` і `build\x64` на `build\x64-asan`.
-
-### Профілювання кадрів і пам’яті GPU
-
-Контрольна серія Release x64 на AMD Radeon 780M, OpenGL 4.6.0, драйвер 24.30.38.250220. Обидві програми відкривали `landersp_Gate` (PID 595) без ручного руху камери. У клієнті був активний персонаж і локальний сервер, у MapperGL — інтерфейс редактора. Карта спільна, видима область та навантаження різняться.
-
-У тестових копіях `Client/Engine.cfg` задано `ScreenWidth = 1024`, `ScreenHeight = 768`, `FixedFPS = 60`, `VSync = False`. Кожен запуск проходив окремо, з 180 кадрами прогріву й 480 виміряними інтервалами. Показано інтервали між поверненнями зі SwapBuffers у мілісекундах, включно з очікуванням обмежувача FPS. Ці дані описують плавність виведення за заданого ліміту. Для вимірювання чистого часу GPU потрібні окремі таймери.
-
-| Програма | Прогін | FPS | Середнє, мс | P95, мс | P99, мс | Макс., мс | Виділена, МіБ | Спільна, МіБ |
-|---|---:|---:|---:|---:|---:|---:|---:|---:|
-| ClientGL | 1 | 57,90 | 17,272 | 18,553 | 19,218 | 19,764 | 12,77 | 651,89 |
-| ClientGL | 2 | 57,98 | 17,249 | 18,459 | 18,969 | 19,383 | 12,20 | 503,89 |
-| ClientGL | 3 | 57,25 | 17,468 | 18,637 | 19,197 | 111,202 | 16,23 | 511,89 |
-| MapperGL | 1 | 58,12 | 17,205 | 18,480 | 18,798 | 19,007 | 8,91 | 697,89 |
-| MapperGL | 2 | 45,67 | 21,896 | 29,884 | 31,769 | 32,179 | 8,91 | 697,89 |
-| MapperGL | 3 | 58,30 | 17,152 | 18,761 | 19,760 | 21,029 | 16,91 | 689,89 |
-
-Пам’ять у таблиці — максимуми окремих лічильників Windows `GPU Process Memory` для PID процесу. Скрипт опитує їх приблизно кожні 250 мс між початком і завершенням вимірювання. Короткі піки між відліками можуть залишитися непоміченими.
-
-Для повторення підготуй тестові каталоги ClientGL і MapperGL та запусти локальний сервер зі збереженням персонажа на цій карті. Клієнт має автоматично входити через `--Start`. Виконай із кореня репозиторію в PowerShell з англомовними назвами лічильників Windows.
-
-```powershell
+~~~powershell
 .\tests\MeasureGraphicsX64.ps1 -Directory build/x64/client-test -Component ClientGL
-.\tests\MeasureGraphicsX64.ps1 -Directory build/x64/mapper-test/Mapper -Component MapperGL
-```
+.\tests\MeasureGraphicsX64.ps1 -Directory build/x64/mapper-test/Mapper -Component MapperGL -Map landersp_Gate -Resolution 1024x768 -Uncapped -Warmup 600 -Frames 1800
+~~~
 
-Параметри `-Warmup 180 -Frames 480` відповідають `--GraphicsSmoke 660 --ProfileFrames 180`. Скрипт перевіряє завантаження карти до початку вимірювань. Якщо вхід триває довше, збільш прогрів для обох програм. Для іншої карти передай її назву через `-Map` для MapperGL та числовий `-MapPid` для перевірки карти клієнта.
+Keep the same driver, scene, resolution, warm-up, cap and sample length across runs. Compare median and p99 across multiple runs, frame count and GPU memory. A disconnect or script exception invalidates a connected profile. The media fixture checks decoding. Verify actual PortAudio output separately on a real device, including device changes, mute, volume and shutdown.
 
-### Перевірка GLSL і камери
+### Memory, restart and server stability
 
-На OpenGL 3.2+ рушій використовує 13 файлів із `Content/assets/effects/glsl150` та окремий кеш із суфіксом `_150`. Користувацький ефект за початковим шляхом має пріоритет. Для старіших контекстів залишено вихідні шейдери з архіву. Цей режим на старому GPU не перевіряли.
+~~~bat
+cmake --build --preset release-x64 --target check-script-restart
+cmake --build --preset release-x64 --target check-script-memory
+cmake --build --preset release-x64 --target check-world-memory
+cmake -DPROFILE=Release -DSECONDS=180 -Dstability_port=36314 -P tests/CheckServerStability.cmake
+Build.bat ASan
+Check-x64.bat ASan
+cmake --build --preset asan-x64 --target check-script-memory
+cmake --build --preset asan-x64 --target check-world-memory
+cmake -DSECONDS=180 -Dstability_port=36316 -P tests/CheckServerASan.cmake
+~~~
 
-Запуск із кореня репозиторію після підготовки тестового MapperGL у PowerShell
+Stage the ASan server first with `Build.bat ASan server` if the ASan test runtime is absent. Launch from its staged directory so the sanitizer runtime is available. Separate the initial compilation period from the measured game loop. Inspect process exit status, sanitizer reports, final world commit and shutdown markers. For an extended run, use `Server.exe --Start --FileLog --SmokeTest 3600` on an isolated server. Analyze its log using `cmake -DLOG=path/to/FOnlineServer.log -P tests/MeasureServerMemory.cmake`.
 
-```powershell
-Push-Location .\build\x64\mapper-test\Mapper
-try {
-    .\MapperGL.exe --Map landersp_Gate --GraphicsSmoke 30 --CheckScale --CheckSpr --CheckShaders --CheckCamera --CheckScene --ScreenWidth 1024 --ScreenHeight 768 --InterfaceScale 0
-} finally { Pop-Location }
-.\tests\MeasureGraphicsX64.ps1 -Directory build/x64/mapper-test/Mapper -Component MapperGL -Resolution 1024x768 -Uncapped -Warmup 600 -Frames 1800
-```
+For compiler warnings capture a fresh build log and run `cmake -DLOG=build/warnings.log -P tests/MeasureEngineWarnings.cmake`. Add `-DBY_FILE=ON` to group by file. An incremental build covers only units rebuilt in that invocation.
 
-У Release x64 та ASan перевірено компіляцію і повторне завантаження 15 варіантів шейдерів із кешу, включно з двома варіантами тіней. Для двох текстур і двох ефектів пікселі після спільного й окремого малювання збіглися.
+## World saves and recovery
 
-У фінальному прогоні ClientGL і MapperGL пройшли по 30 кадрів у кожній комбінації Release / ASan та 1024×768 / 1920×1080. Окремий запуск ClientGL Release із локальним сервером підтвердив вхід на карту й 1800 виміряних кадрів після прогріву. Для перевірки PNG запускайте MapperGL з його робочого каталогу. Параметр `--CheckScene` додає до останнього кадру дві зелені фігури та червоний контур і записує `GraphicsScene.png`. У журналі має бути `Scene pixel check: passed`. Не поєднуйте з вимірюванням часу кадру.
+WorldSaveTime controls the periodic interval in minutes. The source default is 60. Normal server shutdown requests a final save. Keep `save/worldNNNN.fo`, `save/clients`, bans and backups together. Always verify completion in the server log.
 
-Переглянуто кадри MapperGL із `landersp_Gate` та `junktown`. Тест звіряє пікселі звичайної 3D-геометрії, зміщення на 8 пікселів від однієї кістки та обох країв контуру з прозорою серединою. Завантаження й анімацію повної моделі ще слід перевірити. У `base.zip` є 17 описів `.fo3d`, але для `VbAnt.fo3d` у перевірених ресурсах клієнта не знайдено `CR_Ant.x`.
+1. Stop the server and back up the entire save and save-backups directories outside the installation.
+2. From the repository root run `.\runtime\x64\Server\Restore-World.ps1 -Generation current`. Substitute `previous` for the older backup. For another installation run the copy beside its Server.exe.
+3. The script preserves the prior save in a recovery directory. Verify the loaded world number and a known character change on restart. Keep the recovery copy until both are confirmed.
 
-Тест `check-graphics-resources` перевіряє рух камери за 30, 60, 120, 144, 240 і 1000 FPS, наближення до цілі та відновлення після паузи. За інтервалу понад 50 мс камера робить один звичайний крок. На карті `landersp_Gate` у MapperGL камера пройшла від (155, 137) до (151, 137) і повернулася без залишкового зміщення за 1024×768 і 1920×1080.
+Use only a stopped **test** server with an existing world for destructive recovery exercises. Substitute a real test world filename.
 
-#### Глобальна карта
+~~~powershell
+.\tests\TestWorldRecoveryX64.ps1 -ServerDirectory build/x64/server-test -Port 36313
+cmake -DWORLD=build/x64/server-test/save/world0001.fo -P tests/CheckWorldX64.cmake
+cmake -DWORLD=build/x64/server-test/save/world0001.fo -DDIRECT_SAVE=ON -P tests/CheckWorldX64.cmake
+~~~
 
-Для відтворення режиму 1920×1080 із масштабом інтерфейсу 125% запустіть із `build/x64/client-test` у PowerShell
+## Publish and validate
 
-```powershell
-.\ClientGL.exe --GraphicsSmoke 6 --CheckWorldmap --ScreenWidth 1920 --ScreenHeight 1080 --InterfaceScale 125
-```
+Run a complete native Release build, Check-x64 and Build-Tools before publication. Choose new paths under build.
 
-Тест завантажує `faction.ini` без підключення до сервера. Для логічного розміру 1536×864 очікується запис `Worldmap viewport 1536x864 panel 1366x768 at 85,96`. Перший кадр завантажує фрагменти карти. На наступних п’яти кадрах тест перевіряє, чи на стику чотирьох фрагментів не видно кольору очищення буфера. Для візуальної перевірки можна додати `--CheckScene`. Тоді на знімку `GraphicsScene.png` поза межами карти буде видно пурпурове тло та контрольні фігури тесту шейдерів.
+~~~powershell
+.\cmake\PublishGame.ps1 -Destination build/ui-candidate
+.\tests\TestToolWindows.ps1 -Stage build/ui-candidate
+.\cmake\PublishGame.ps1 -Destination build/release-candidate
+~~~
 
-#### Час кадру без обмеження FPS
-
-Release x64, Radeon 780M, OpenGL 4.6, драйвер 24.30.38.250220, приховані вікна 1024×768, VSync вимкнено, `FixedFPS=0`. ClientGL підключався до локального сервера й завантажував персонажа на `landersp_Gate`. Для кожної програми виконано по три запуски до та після змін, по 600 кадрів прогріву та 1800 виміряних інтервалів між успішними викликами `SwapBuffers`. У таблиці наведено медіани трьох результатів для кожного показника, у мс.
-
-| Програма | Середнє до → після | p95 до → після | p99 до → після |
-| --- | --- | --- | --- |
-| ClientGL | 0,963 → 0,946 | 1,551 → 1,410 | 2,164 → 1,912 |
-| MapperGL | 0,525 → 0,370 | 0,781 → 0,603 | 0,996 → 1,110 |
-
-У MapperGL середній час кадру зменшився на 29,5%, водночас p99 зріс на 11,4%. У ClientGL зміна середнього на 1,8% вкладається в розкид між запусками. Навантаження сцени змінювалося. Ці виміри охоплюють повний кадр і залежать від умов запуску.
-
-За три запуски в межах `SpriteManager::Flush` повторне використання стану дозволило пропустити 42,2% прив’язок програм і 25,5% прив’язок текстур у ClientGL, 58,0% і 36,9% відповідно в MapperGL. Частки обчислено за лічильниками `Sprite profile` після оптимізації.
-
-#### Повторна перевірка p99 MapperGL
-
-На `landersp_Gate` за 1024×768 без обмеження FPS виконано дві серії по три запуски з 600 кадрами прогріву та 6000 виміряними інтервалами. З опитуванням пам’яті GPU медіана p99 становила 1,519 мс (1,474–1,592), без опитування — 1,065 мс (0,801–1,172). Медіана середнього часу кадру змінилася у протилежному напрямку з 0,407 до 0,519 мс. Серії запускалися послідовно зі змінним навантаженням, тому причину різниці p99 не встановлено. Для порівняння зі старою збіркою потрібні почергові запуски на фіксованій сцені.
-
-Окремо з `--FixedFPS 60` без опитування GPU за 480 інтервалів після прогріву отримано 58,22 FPS, p99 18,794 мс і максимум 18,977 мс.
-
-### Перевірка PortAudio
-
-Збірка Windows використовує спільний режим WASAPI з автоматичним перетворенням частоти дискретизації. Інші звукові інтерфейси PortAudio вимкнено, оскільки бібліотека ініціалізує всі підключені інтерфейси, а MME може зависати під час переліку пристроїв.
-
-У сеансі Windows із доступним пристроєм виведення виконай
-
-```bat
-cmake --build --preset release-x64 --target stage-x64-client
-pushd build\x64\client-test
-start /wait "" ClientGL.exe --AudioSmoke
-echo %ERRORLEVEL%
-popd
-```
-
-Тест без вікна відкриває три потоки з тишею по черзі (22 050 Гц моно, 44 100 та 48 000 Гц стерео). Він перевіряє активність потоку, читання даних у callback, закриття та завершення PortAudio. Ознаки успіху — код 0 і три рядки `PortAudio test` зі статусом `passed` у свіжому журналі `clientlogs`. Тест не перевіряє чутність або декодування звукових файлів.
-
-### Перевірка ABI рушія та DLL
-
-Збірка `check-x64-tools` компілює перевірки з каталогу `tests` проти типів рушія та заголовків розширень. CMake генерує SDK з `Source/Extensions/SDK/FOClassic.h`. Після змін структур звір обидва описи й перебудуй DLL разом із рушієм.
-
-| Заголовок | Що перевіряється |
-| --- | --- |
-| `ScriptABI64.h` | Версія AngelScript і розміри базових типів у рушії та всіх восьми DLL |
-| `ItemABI64.h` | Дані предметів і прототипів, включно з полем `CollectionName` мапера |
-| `ServerABI64.h` | Поля карт, локацій, криттерів і гравців у Server та серверних розширеннях, що використовують FOClassic |
-| `FieldABI64.h` | Розмір клітинки карти та зміщення полів для доступу з DLL через `GetField` |
-| `ClientABI64.h` | Спільні поля `CritterCl` у ClientGL, MapperGL та їхніх DLL |
-| `MapperABI64.h` | Розмір `MapObject` і зміщення полів `RunTime` у MapperGL та MapperUtils64 |
-
-`AngelScriptX64` перевіряє нативний виклик зі змішаними аргументами в регістрах і на стеку. Перевірки під час компіляції не підтверджують сумісність раніше зібраних сторонніх DLL.
-
-### Перевірка формату збережень і буферів x64
-
-Під час збірки Server заголовок `tests/WorldLayoutX64.h` фіксує розміри, вирівнювання та ключові зміщення полів записів криттерів, подій, предметів, карт і локацій. Якщо перевірка не проходить, звір код читання й запису та оціни потребу в міграції перед оновленням очікуваних значень. Для перевірки даних виконай тест повторного завантаження світу x64, описаний вище.
-
-У консолі розробника x64 виконай короткі тести буферів.
-
-```powershell
-cmake --build --preset release-x64 --target check-x64-buffers
-cmake --build --preset asan-x64 --target check-x64-buffers
-```
-
-Тест перевіряє переміщення FileManager з активними буферами читання й запису, повторне використання джерела та передачу пам’яті через `ReleaseBuffer()`. Окремі приклади охоплюють форматування рядка з 8192 символів, пропуск 4096 порожніх рядків і збереження копії пакета після очищення оригіналу.
-
-Ціль запускає `Server.exe --CheckBuffers` без відкриття порту й завантаження світу. Тест перевіряє байтове представлення полів зі зміщеннями від 0 до 7, копіювання з маскою та без неї, видалення даних, неповне повідомлення й переповнення розміру. Він також входить до `check-x64-tools`. Живе підключення клієнта перевіряється окремо.
-
-## Збереження й відновлення світу
-
-Для окремо запущеного Windows-сервера залиште `WorldSaveManager=1` у `Server.cfg`. Параметр `WorldSaveTime` задається у хвилинах. Типове значення `60` відповідає одній годині. Після зміни конфігурації перезапустіть сервер. Стара конфігурація `3600` означає 60 годин. Підготовка тестової папки зберігає наявний файл налаштувань.
-
-Зупиняйте сервер штатною кнопкою й дочекайтеся завершення запису. У `FOnlineServer.log` перевірте послідовність `Final world save requested`, `World committed`, `Verified world backup`, `World saver thread stopped`. Маркер `World serialized` означає лише підготовку даних. Примусове закриття процесу чи знеструмлення може втратити зміни після останнього успішного запису.
-
-Сервер пише в тимчасові файли `.pending`, скидає буфери та замінює готові файли. Якщо запис комплекту перервався і залишився `save/publishing`, завантаження блокується, щоб не змішати різні стани світу та персонажів. Відновіть комплект із копії. Не видаляйте маркер вручну.
-
-### Відновлення
-
-1. Зупиніть сервер. Збережіть окрему копію папок `save` і `save-backups` на іншому диску, якщо це можливо.
-2. Запустіть із кореня проєкту в PowerShell одну з команд нижче. Перша відновлює останню копію. Друга потрібна, якщо останнє збереження вже містить помилку.
-
-```powershell
-.\runtime\x64\Server\Restore-World.ps1 -Generation current
-# Або
-.\runtime\x64\Server\Restore-World.ps1 -Generation previous
-```
-
-3. Перевірте завантаження очікуваного `worldNNNN.fo` у журналі та увійдіть персонажем. Старий вміст `save` залишається в окремій папці `save-recovery-<id>`. Якщо сервер безперервно запущений, скрипт не зможе отримати блокування.
-
-`save-backups/current` та `previous` містять по одному файлу світу й копії файлів `save/clients`. Копії порівнюються побайтово, а скрипт перевіряє перенесення за SHA-256. Це локальна ротація двох поколінь, вона не захищає від втрати диска. Не публікуйте ці папки з даними гравців. Під час першого успішного копіювання доступне лише одне покоління.
-
-### Перевірка відновлення
-
-Після збірки та штатного запуску тестового сервера зупиніть його й виконайте з кореня репозиторію
-
-```powershell
-.\tests\TestWorldRecoveryX64.ps1 -ServerDirectory build/x64/server-test -Port 2261
-```
-
-Тест створює окрему папку `build/world-test-<id>` та працює з копією наявного світу. Він перевіряє повторний запуск, два хвилинні інтервали, фінальний запис і відновлення після навмисного пошкодження останнього тестового файлу. Папка залишається для аналізу. Окремо перевірено зайнятий порт, неможливість створити тимчасовий файл, вихід клієнта під час запуску та вхід відновленого персонажа на карту 595.
-
-## Перевірка готового пакета
-
-25 грудня 2026 року після `Deploy.bat prebuilt` перевірено SHA-256 чотирьох EXE і восьми DLL та компіляцію 381 модуля. Для перевірки гри використано окрему копію розгорнутого пакета, порожній каталог збережень і локальний порт 2257.
-
-У ClientGL створено нового персонажа, виконано вхід на `start_vault`, збережено світ і повторно завантажено його після зупинки сервера. Для переходу на `landersp_Gate` тимчасовий клієнтський сценарій у тестовій копії виконав звичайний рух до виходу та вибір навчання в діалозі. У MapperGL тимчасовий сценарій відкрив копію `junktown`, зберіг під іншою назвою та відкрив знову. Обидва файли мали однаковий SHA-256 і 226 предметів.
-
-На карті без машин клієнт отримував порожній список як `null`. Перевірка `tests/CarTracker.fos` у `check-x64-tools` контролює очищення попереднього списку та обробку неповних записів. Після виправлення й повернення штатних скриптів сервер завантажив `world0004.fo`, а клієнт повторно увійшов на карту 595 без винятків скриптів. Окремий запуск MapperGL відкрив збережену карту розміром 326 × 360 та відобразив 30 кадрів.
-
-## Межі підтримки
-
-Вхід у світ перевірено для ClientGL x64 і Server x64 у Release та Debug. ClientDX і MapperDX доступні в архівній версії Win32. Сумісність клієнтських DLL і байткоду між архітектурами, довга ігрова сесія й відкриття збережень x64 сервером Win32 ще не перевірені.
+Launching applications creates local state. Compare the untouched candidate to Game before replacing any files. Check LFS, all EXE and DLL locations, FOConfig, Java dependencies and both sets of server scripts and data. Exclude logs, caches, saves, backups and test fixtures. `cmake -P cmake/SyncPrebuilt.cmake` compares four engine EXEs and eight DLLs with the local Release build. `-DUPDATE=ON` writes those files into Game. See [tool publication](docs/TOOLS-INTEGRATION.md) for managed outputs.

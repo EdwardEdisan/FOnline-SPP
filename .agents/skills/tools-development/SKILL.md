@@ -1,26 +1,20 @@
 ---
 name: tools-development
-description: Змінює редактори та утиліти FOnline SPP, їхній інтерфейс, читання, запис і попередній перегляд даних. Використовуй також для виправлення інтеграції редакторів із грою. Для самого редагування діалогів чи карт цей скіл не потрібен.
+description: "Use for C# editors, bundled utilities, Java launchers, FOCmd and tool packaging. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Розробка інструментів SPP
+# SPP Editor development
 
-Знайди програму в [аудиті інтеграції](../../../docs/TOOLS-INTEGRATION.md) та у викликах tool у cmake/ToolFolders.cmake. Назви папки й EXE можуть відрізнятися. Встанови реалізацію за командою компіляції.
+## Locate the inputs
 
-## Де змінювати код
+Find the executable, source and dependencies in cmake/ToolFolders.cmake, Tools/Build.bat and Build-Tools.bat. Some programs select a mode from the executable name. Check all consumers of shared sources.
 
-- У Tools/Build.bat зістав EXE зі списком файлів csc. Editor.cs, GamePaths.cs та Utilities.cs у Tools/Shared входять до кількох програм. Для діалогів перевір DialogGraph.cs і DialogView.cs, для прототипів — Prototypes.cs й PrototypeView.cs, для групових правок — NpcBatch.cs та NpcView.cs. Перевір інші споживачі зміненого спільного коду.
-- Build-Tools.bat копіює проєкти з Tools до build/tools-x64/projects. Редагуй оригінал. Для Character-Planner і FEV розрізняй оболонку JavaTool.cs та окремий JAR.
-- Для зміни пакування звір назви залежностей і шаблонів у Deploy-Tools.bat та cmake/ToolFolders.cmake. Збережений локальний INI може мати інші шляхи, ніж новий шаблон.
+## Work in the right tree
 
-## Контракт даних
+Edit Tools sources. Keep templates in Tools/Resources and vendor files in Tools/ThirdParty. Preserve the MacGyver DLL version. Use GamePaths for grouped and flat installations. For FOCmd follow Source/Engine/Cmd.
 
-Перед зміною простеж шлях від відкриття до остаточного запису. Розрізняй робочу папку, BaseDirectory, шлях із конфігурації й файл, вибраний користувачем. Наприклад, GamePaths.EditorFolder задає початкову папку від EXE, а CritableEditor у Program.Main обирає каталог EXE перед читанням INI з окремими полями входу та виходу.
+## Verify and report
 
-Підготуй тестову копію з потрібними сусідніми папками. Перевір, що шляхи запису вказують на копію. Збережи невідомі поля, ідентифікатори, кодування й формат рядків. Для CritableEditor врахуй кодову сторінку 28591 та FOCOMBAT.MSG. Для портретів звір доступ до Client/data.
+Build-Tools.bat runs settings and data tests. Use a new published stage with tests/TestToolWindows.ps1. Verify a no-change save, an intentional edit, reopening and a real consumer. Report launch checks separately.
 
-## Перевірка зміни
-
-Для коду Tools додай сценарій регресії до tests/ToolsX64.cs, якщо він відтворюється цим тестовим застосунком. `.\Tools\Build.bat` запускає ToolsTest.exe. Для проєктів MSBuild використовуй `.\Build-Tools.bat`. Звір [походження запущеної версії](../build-deploy/SKILL.md).
-
-Перевір запис без змін, одну цільову правку, повторне відкриття та читання результату грою. Для групової операції порівняй кількість вибраних і змінених записів та стан після скасування. Для конвертера звір вихід з очікуваним форматом. Для CleaningTool використовуй одноразове дерево з контрольними файлами. Вкажи, які сценарії виконано автоматично й які потребують перевірки інтерфейсу.
+Use [the project guide](../../../docs/TOOLS-INTEGRATION.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

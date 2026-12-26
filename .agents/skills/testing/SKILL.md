@@ -1,25 +1,20 @@
 ---
 name: testing
-description: Добирає та виконує регресійні й інтеграційні перевірки FOnline SPP, відтворює помилки гри, скриптів, Mapper, інструментів і відновлення світу. Застосовуй для перевірки поведінки після змін або діагностики падіння тестів.
+description: "Use for reproducing failures, release regression, integration, performance and verifying fixes. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Перевірка FOnline SPP
+# SPP Regression testing
 
-За [розділом 6 архітектури](../../../docs/ARCHITECTURE.md) визнач спостережуваний результат зміни. Для регресії відтвори її на копії до виправлення, потім повтори з тими самими даними. Вкажи конфігурацію, EXE, корінь даних і спосіб запуску. Звір [відмінності середовищ](../../../docs/DEPENDENCY-MAP.md).
+## Locate the inputs
 
-## Вибір перевірок із кореня у PowerShell
+Identify the revision, toolchain, configuration, test input and expected observable. Run the smallest reproducer first. Allocate a fresh directory under build and a free port. Record the exact executable and working directory.
 
-| Зачеплено | Перевірка |
-| --- | --- |
-| AngelScript або прив’язки | `.\Check-x64.bat Release` запускає check-x64-tools з перевіркою вихідних скриптів. Для готової копії `.\Check-Scripts.bat` викликає ASCompiler для Server, Client, Mapper. Перевір журнали check-*.log у runtime/x64/Server та сценарій, який викликає змінену функцію |
-| Рушій або DLL | Звір залежності цілі check-x64-tools у CMakeLists.txt. Запусти відповідний компонент із цією версією DLL і виконай змінений виклик. Для повторного запуску скриптів або пам’яті переглянь цілі check-script-restart, check-script-memory, check-world-memory і відповідні tests/Check*.cmake |
-| Світ і персонаж | Переглянь параметри tests/TestWorldRecoveryX64.ps1 та його робочі папки. В ізольованому світі зміни стан, збережи, перезапусти, увійди повторно й порівняй конкретне поле |
-| Редактори | Для ToolsTest.exe виконай `.\Tools\Build.bat`. Додатково перевір [сценарій запису редактора](../tools-development/SKILL.md). Ціль CMake check-x64-tools сама по собі не підтверджує роботу C# редакторів |
-| Mapper або карти | Підготуй копію через `.\Build.bat Release mapper`. Перевір фактичний файл карти, бо StageMapperX64.cmake зберігає наявні карти. Відкрий, збережи, повторно відкрий і перевір зміни на сервері |
-| Розгортання | У двох ізольованих копіях порівняй чисту інсталяцію та оновлення. До оновлення додай контрольні зміни в карту, INI та редагований скрипт. Зафіксуй замінені, збережені та зайві файли |
+## Work in the right tree
 
-## Ізоляція та висновок
+Use the regression matrix to select native, script, content, desktop, graphics and persistence checks. Avoid simultaneous builds in one Ninja directory or shared test ports. Keep initial failure logs when retrying.
 
-Перед серверним тестом звір порти, папку save і журнали. `.\Run-Server.bat x64` використовує build/x64/server-test, а без аргументу запускається runtime/x64. Перевір, що клієнт підключився до потрібного сервера. Завершуй лише запущені для перевірки процеси.
+## Verify and report
 
-Зістав код завершення, свіжі журнали та очікуваний результат. За збою відокрем помилку підготовки даних від відтвореної регресії. Для кожного сценарію вкажи команду або дію, очікуване й фактичне значення, статус і шлях до доказу. Якщо немає графічного контексту, окремо познач неперевірені екрани або рендеринг.
+Record exit codes, markers, hashes and skipped coverage. A successful window launch does not validate editing. Distinguish environment prerequisites from product defects and rerun after fixing either.
+
+Use [the project guide](../../../docs/REGRESSION.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

@@ -1,3 +1,4 @@
 interface:
-  display_name: "AngelScript у SPP"
-  short_description: "Ігрова логіка, події та модулі AngelScript"
+  display_name: "SPP AngelScript development"
+  short_description: "Change gameplay modules and verify role bindings"
+  default_prompt: "Use $angelscript-development to change gameplay modules and verify role bindings in FOnline SPP. Verify the outcome and report limitations."

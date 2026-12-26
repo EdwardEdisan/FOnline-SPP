@@ -1,218 +1,44 @@
-# Архітектура FOnline SPP
+# FOnline SPP architecture
 
-**FOnline SPP — незалежна одиночна гра для Windows x64.** Сумісність із FOClassic, PReloaded та попередніми версіями SPP не підтримуємо. Це стосується форматів даних, збережень, API, DLL і шляхів.
+SPP is a standalone Windows x64 game. A local session runs a client and a server in separate processes. The server owns game state. MapperGL is an offline editor. The project makes no compatibility promise to previous SPP versions or its upstream projects.
 
-Клієнт, сервер, Mapper і додаткові інструменти мають окремі каталоги та працюють разом у межах однієї версії SPP. Під час структурного рефакторингу зберігаємо ігрову поведінку та можливості редакторів. Конкретні назви й вкладеність каталогів нижче — пропозиція.
+## 1. Find the implementation
 
-Документ визначає, де живуть дані, хто ухвалює ігрові рішення та які зв’язки потрібно зберігати. Детальні процедури роботи й команди перевірок належать до профільної документації та майбутніх скілів.
-
-## 1. Як влаштована гра сьогодні
-
-За замовчуванням ClientGL підключається до локального Server. Це окремі процеси навіть під час гри на одному комп’ютері. MapperGL працює з ігровими даними як редактор.
-
-| Що шукаємо | Де шукати |
-| --- | --- |
-| Спільний код запуску, конфігурації, журналювання, константи, тексти, вікна, бітові маски й утиліти | [Source/Engine/Core](../Source/Engine/Core/) |
-| Інтеграція AngelScript з рушієм, прив’язки API та завантаження DLL | [Source/Engine/Scripting](../Source/Engine/Scripting/) |
-| Крафт для ClientGL і Server, предмети та типи персонажів для трьох ролей, прототипи карт та NPC для MapperGL і Server, відображення карт та об’єктів у ClientGL і MapperGL | [Source/Engine/World](../Source/Engine/World/) |
-| Менеджер ресурсів і кеш анімацій ClientGL та MapperGL | [Source/Engine/Resources](../Source/Engine/Resources/) |
-| Рендеринг, спрайти, шейдери й 3D-анімації | [Source/Engine/Graphics](../Source/Engine/Graphics/) |
-| Клавіатурне введення ClientGL і MapperGL | [Source/Engine/Input](../Source/Engine/Input/) |
-| Мережа, пакування команд, буфери й протокол ClientGL і Server | [Source/Engine/Network](../Source/Engine/Network/) |
-| Спільні заголовки, бібліотеки, AngelScript та FOCmd | [Source/Engine](../Source/Engine/) |
-| Нативні розширення гри та заголовки для взаємодії з рушієм | [Source/Extensions](../Source/Extensions/) |
-| Власні модулі та включення Client | [Scripts/Client](../Scripts/Client/) |
-| Нативний код клієнта ClientGL | [Source/Client](../Source/Client/) |
-| Нативний код сервера | [Source/Server](../Source/Server/) |
-| Компілятор AngelScript | [Source/ASCompiler](../Source/ASCompiler/) |
-| Нативний код редактора MapperGL | [Source/Mapper](../Source/Mapper/) |
-| Власні модулі та заголовки AngelScript для Mapper | [Scripts/Mapper](../Scripts/Mapper/) |
-| Серверні модулі та спільні визначення | [Scripts/Server](../Scripts/Server/) і [Scripts/Shared](../Scripts/Shared/) |
-| Зіставлення джерел із шляхами компілятора й пакета | [ScriptSources.ps1](../cmake/ScriptSources.ps1) |
-| Реєстрація модулів і прив’язки функцій до подій для кожного процесу | [scripts.cfg](../Scripts/scripts.cfg) |
-| Діалоги, карти, прототипи, тексти й конфігурація світу | [Content](../Content/) містить `dialogs`, `maps`, `proto`, `text`. Конфігурація світу з [config](../Content/config/) потрапляє до Server/config |
-| Шаблони налаштувань і супровідні файли | [Config](../Config/) містить Client, Mapper і Server. StageGame.ps1 копіює їх до відповідних компонентів |
-| Клієнтські ресурси й оформлення інтерфейсу | [Content/assets](../Content/assets/) → Client/data, Content/fallout.dat → Client/fallout.dat (Git LFS) |
-| Дані сервера й ресурси маппера | [Content/data](../Content/data/) → Server/data, [Content/mapper](../Content/mapper/) → Mapper/data |
-| Код додаткових редакторів та утиліт | [Tools](../Tools/) і [карта джерел](TOOLS-INTEGRATION.md) |
-| Збірка, підготовка тестових копій, розгортання | [CMakeLists.txt](../CMakeLists.txt), [cmake](../cmake/), [tests](../tests/), [Deploy.bat](../Deploy.bat) |
-| Параметри програм рушія, системні бібліотеки й копіювання EXE та PDB | [Source/Engine/cmake](../Source/Engine/cmake/) |
-| Тестові програми, інструментування ASan, підготовка копій та перевірки | [TestPrograms](../cmake/TestPrograms.cmake), [AddressSanitizer](../cmake/AddressSanitizer.cmake), [StageTargets](../cmake/StageTargets.cmake), [CheckTargets](../cmake/CheckTargets.cmake) |
-
-Назва каталогу не завжди вказує, де виконується код. Для скрипта спочатку перевіряємо секції Server, Client і Mapper у `scripts.cfg`, потім його імпорти, включення та прив’язки з даних.
-
-У Config/Client файл Engine.cfg задає параметри рушія й підключення. Mapper читає його за ClientName у Mapper.cfg. Client.cfg містить налаштування клієнтських скриптів, зокрема секції [General] та [Bindings]. FOConfig редагує обидва файли. DataFiles.cfg підключає Resources.cfg зі списком додаткових ресурсів.
-
-Кореневий CMake підключає [конфігурацію рушія](../cmake/Engine/CMakeLists.txt). Ресурси Windows лежать у Source/Engine/Windows, шаблони SDK розширень у Source/Extensions/SDK. [Документація й ліцензія рушія](reference/engine/) зберігаються окремо.
-
-### Звідки беруться файли запущеної гри
-
-- [Content](../Content/) містить джерела карт, діалогів, прототипів, текстів і клієнтських ресурсів. [Карта розгортання](DEPENDENCY-MAP.md) показує, куди їх копіюють і з якими файлами працюють редактори.
-
-- Deploy.bat без аргументів бере програми з Game/Client, Game/Mapper та Game/Server, компілятор і DLL з Game/Server/scripts. Скрипт відновлення з [Tools/WorldRecovery](../Tools/WorldRecovery/) встановлюється поруч із Server.exe.
-- `build/` містить результати локальної збірки й окремі тестові середовища. Наприклад, `Run-Server.bat x64` запускає сервер із `build/x64/server-test/`.
-- `Deploy.bat` готує `runtime/x64/`. Звичайний `Run-Server.bat` запускає розгорнуту гру. Під час повторного розгортання наявні карти та конфігурації можуть відрізнятися від вихідних.
-
-Отже, успішний запуск сам по собі не доводить, що перевірено останні зміни. Для відтворення результату важливо знати, які бінарники, дані та збереження завантажив процес.
-
-## 2. Цільова структура
-
-### Репозиторій для розробки
-
-Нативний код гри розміщуємо в Source/, а AngelScript у Scripts/. Для клієнта, сервера й редактора в обох каталогах використовуємо однакові назви ролей. Код і дані, потрібні кільком компонентам, мають одне джерело.
-
-```text
-FOnline-SPP/
-├── Source/          Нативний код гри
-│   ├── Client/      Ігровий клієнт
-│   ├── Server/      Ігровий сервер
-│   ├── Mapper/      Редактор карт
-│   ├── Engine/      Спільні підсистеми рушія та API скриптів
-│   ├── Extensions/  Нативні розширення гри
-│   └── ASCompiler/  Компілятор AngelScript
-├── Tools/           Окремий каталог для кожної додаткової утиліти
-├── Config/          Шаблони налаштувань Client, Mapper і Server
-├── Content/         Карти, діалоги, прототипи, тексти й спільні ресурси
-├── Scripts/         AngelScript
-│   ├── Client/
-│   ├── Server/
-│   ├── Mapper/
-│   ├── Shared/
-│   └── scripts.cfg
-├── cmake/           Правила збірки та розгортання
-├── tests/           Перевірки й тестові дані
-├── docs/            Документація
-├── third_party/     Сторонні залежності
-├── build/           Результати збірки й тестові копії
-├── Game/            Готовий пакет Windows x64 у Git
-└── runtime/         Локальна інсталяція
-```
-
-У Source/ зберігаємо вихідний код і заголовки. Шляхи конфігурацій, ресурсів та готових програм визначає розгортання. Спільний код редакторів залишається в Tools/Shared. Усі ігрові модулі AngelScript розташовані в [Scripts](../Scripts/). Власні модулі належать папці своєї ролі. Модулі кількох ролей і загальні визначення належать Scripts/Shared. Єдиний scripts.cfg визначає завантаження. Під час розгортання всі чотири дерева потрапляють у Server/scripts за правилами [зіставлення модулів](SCRIPT-MODULES.md). Каталоги груп Server і Shared/Combat не входять до імен модулів. Вкладені шляхи Client зберігаються.
-
-### Готова інсталяція
-
-[Game/](../Game/README.md) містить готову інсталяцію з Git LFS. FOConfig лежить поруч із клієнтом. У Tools є категорії Editors, Converters, Administration та Utilities. Пакет формує [PublishGame.ps1](../cmake/PublishGame.ps1) у новому каталозі. Не копіюємо в Git робочі збереження й кеш.
-
-У локальній збірці корінь інсталяції — `runtime/x64/`. Користувач відкриває його без переходу через каталоги вихідного коду.
-
-```text
-FOnline-SPP/
-├── README.md        Як запустити гру та відкрити редактори
-├── Client/          Клієнт, його ресурси, налаштування, журнали й кеш
-├── Server/          Сервер, дані гри та конфігурація
-│   ├── save/        Стан світу, персонажі й інші серверні записи
-│   ├── save-backups/ Резервні копії світу
-│   └── Restore-World.ps1
-├── Mapper/          Редактор карт, його налаштування й журнали
-└── Tools/           Утиліти з власними налаштуваннями у своїх папках
-```
-
-Шляхи до даних визначаємо відносно кореня інсталяції або явно вибраного проєкту. Користувач може перенести всю папку в інше місце. Редактор має показувати, яку копію даних відкрито і куди буде записано результат.
-
-### Де зберігається прогрес
-
-Run-Server.bat і Run-Client.bat запускають локальний Server і ClientGL як окремі процеси. Клієнт підключається через localhost. Створення світу, завантаження та збереження належать серверу. Сервер записує світ у `Server/save/worldNNNN.fo`, а записи персонажів — у `Server/save/clients/`. Для перенесення світу зупини сервер і збережи весь каталог `Server/save/` разом із `Server/save-backups/`. Копіювання лише файлу світу може залишити персонажів поза копією.
-
-Кожен компонент зберігає налаштування, журнали й кеш у власному каталозі. Спільну папку користувацьких даних не створюємо. Оновлення клієнта або редакторів не повинно змінювати світ сервера. `Content/` у репозиторії містить вихідні ресурси. Під час розгортання вони потрапляють до Client, Mapper і Server.
-
-### Хто за що відповідає
-
-| Компонент | Відповідальність | Приклад рішення |
+| Responsibility | Start here | Follow through |
 | --- | --- | --- |
-| Рушій | Виконання скриптів, мережа, графіка, введення, завантаження ресурсів і запис стану | Як передати подію скрипту |
-| Нативні розширення гри | Доступні скриптам операції, що потребують C++ або інтеграції з нативним API | Як отримати потрібні дані через наявний інтерфейс рушія |
-| Серверна логіка гри | Правила, перевірка дій, зміни стану світу й персонажів | Чи може персонаж отримати нагороду |
-| Клієнтська логіка гри | Введення, відображення відомого стану та результатів дій | Як показати отриману нагороду |
-| Контент | Конкретні персонажі, репліки, предмети, розміщення й параметри | Хто видає нагороду та яку саме |
-| Редактори й Mapper | Створення, перевірка та збереження сумісних даних | Чи існує прототип зазначеного предмета |
-| Інфраструктура | Збірка, підготовка файлів, тестування й пакування | Які ресурси потраплять до збірки |
+| Startup and options | [Client](../Source/Client/MainClient.cpp), [Server](../Source/Server/MainServer.cpp), [Mapper](../Source/Mapper/MainMapper.cpp) | [ConfigFile.cpp](../Source/Engine/Core/ConfigFile.cpp), [templates](../Config/) |
+| Protocol and shared simulation | [Network](../Source/Engine/Network/), [World](../Source/Engine/World/) | Client message handlers, server decisions and role-specific compile flags |
+| Drawing and interaction | [Graphics](../Source/Engine/Graphics/), [Input](../Source/Engine/Input/) | ClientInterface files, Mapper interface and respective script callbacks |
+| File lookup, loading and archives | [Shared](../Source/Engine/Shared/), [Resources](../Source/Engine/Resources/) | FileManager path IDs, process working directory and the deployment map |
+| Script runtime and native API | [Scripting](../Source/Engine/Scripting/), [ASCompiler](../Source/ASCompiler/) | [SDK](../Source/Extensions/SDK/), [extensions](../Source/Extensions/), [module registration](../Scripts/scripts.cfg) |
+| Game rules and assets | [Scripts](../Scripts/), [Content](../Content/) | [Script modules](SCRIPT-MODULES.md), [data consumers](DEPENDENCY-MAP.md) |
+| Programs for authors | [Tools](../Tools/), [FOCmd](../Source/Engine/Cmd/) | [Tool integration](TOOLS-INTEGRATION.md) |
 
-**Правило вибору місця зміни.** Якщо наявна механіка вже виражає потрібну поведінку, змінюємо контент. Нове ігрове правило додаємо до відповідної системи гри. За браком можливостей скриптового API визначаємо, чи достатньо розширення. Зміну загальної можливості рушія обґрунтовуємо окремо.
+See [the full tree](PROJECT-STRUCTURE.md) for every tracked directory and [the native index](native-inventory.csv) for actual compilation and inclusion.
 
-## 3. Як взаємодіють модулі
+## 2. Source, build and installation
 
-Типовий шлях ігрової дії проходить від запиту клієнта через серверну перевірку до зміни світу. Клієнт показує результат, який підтвердив сервер. Серверна подія, наприклад спрацювання таймера, може починатися одразу з перевірки правила.
+`Source`, `Scripts`, `Config`, `Content` and `Tools` are the editable inputs. The root [CMake project](../CMakeLists.txt) enters [engine configuration](../cmake/Engine/CMakeLists.txt) before building extensions against generated headers. Native Release outputs live under `build/x64/Source`. Managed outputs live under `build/tools-x64`. Each build configuration has its own generated files.
 
-Для залежностей у коді пропонуємо такий напрямок. Стрілка означає «використовує».
+`Game` is a tracked distribution. `runtime/x64` is a local deployment with its own mutable data. A preset build can also stage isolated test directories. Changing a source file affects a running process only after the corresponding build, stage or reload. [Deployment](../cmake/StageGame.ps1) builds each role's directory from inputs. [Publication](../cmake/PublishGame.ps1) requires a new destination.
 
-```text
-Обробники подій, діалогів, квестів
-                ↓
-Ігрові системи (навички, інвентар, бій)
-                ↓
-Спільні типи й допоміжні функції
-```
+## 3. Runtime boundaries
 
-- Обробник координує дію кількох систем. Кожна система відповідає за власні правила та зміни свого стану.
-- Для виклику іншої системи використовуємо її публічні функції. Якщо дві системи потребують одна одну, спочатку перевіряємо, чи можна перенести координацію до обробника або передати готовий результат.
-- У спільні модулі виносимо операції без знань про конкретний квест, NPC чи механіку. Спільні для клієнта й сервера типи мають компілюватися в обох середовищах.
-- Рушій викликає ігрові обробники через зареєстровані прив’язки. Конкретні PID, діалоги та правила квестів залишаються в грі.
-- Граф імпортів кожної ролі має залишатися ациклічним. Check-x64.bat перевіряє [скомпільовані модулі](SCRIPT-MODULES.md) разом з імпортами із заголовків.
+ClientGL reads `Engine.cfg` for connection and engine settings. The client scripts read `Client.cfg`, including `[General]` and `[Bindings]`. FOConfig edits both beside the client. `DataFiles.cfg` includes `Resources.cfg`. Mapper reads `Mapper.cfg`, resolves ClientPath and ServerPath relative to the installation, and uses ClientName to select Engine.cfg. Changing a working directory can change asset lookup even when a configuration file exists.
 
-### Як групуємо ігрову логіку
+A player action passes through input, interface state, a script or native handler and, when authoritative state is involved, the network. Check the server's acceptance and the state sent back to the client. A local animation alone cannot establish that an action succeeded. A content ID may be referenced by maps, dialogs, prototypes, text tables and scripts simultaneously.
 
-- Повторювані правила групуємо за механікою, наприклад `Scripts/Server/Combat/` або `Scripts/Server/AI/`.
-- Сценарії окремої локації, її NPC та квестів тримаємо разом у `Scripts/Server/Locations/<location>/`. Вони викликають загальні механіки. Механіки не імпортують код локацій.
-- Дані групуємо за форматом, який відкриває редактор, наприклад `Content/dialogs/` і `Content/maps/`. Зв’язок зі сценарієм задають реєстрація та ідентифікатори.
-- Нативне відображення належить `Client/`, логіка інтерфейсу на AngelScript — `Scripts/Client/`. Скрипти редагування карти належать `Scripts/Mapper/`.
+## 4. Version boundaries
 
-Це цільові шляхи вихідних файлів. Перед перенесенням перевіряємо пошук модулів, включень і ресурсів у всіх споживачах. Якщо потрібен інший формат розміщення під час запуску, його формує розгортання.
+Build client, mapper, server, ASCompiler and the eight extension DLLs from compatible inputs. Regenerate the SDK after ABI changes. Verify field sizes, alignment and ownership on both sides. For a protocol change, inspect `NetProtocol.h` and generated `CMake.Net.h`, then test communication with the matching client and server. Shared source may compile differently for each role.
 
-### Приклад із наявного коду
+## 5. Persistence
 
-[main.fos](../Scripts/Server/main.fos) викликає FixDrugs на початку critter_init. Перевірка версії LVAR_drug_fix і скидання ефектів належать [drugs.fos](../Scripts/Server/drugs.fos). Це усуває зворотний імпорт drugs із utils.
+Only the server owns the world and character files. A normal shutdown completes pending writes. Keep `Server/save`, `Server/save-backups` and recovery snapshots outside distribution inputs. Keep each component's logs, caches and settings with that component. See [recovery procedures](../BUILD-x64.md#world-saves-and-recovery).
 
-Обробник world_save залишається у main.fos. Правило вибору індексів для видалення винесено в [world_save_retention.fos](../Scripts/Server/world_save_retention.fos). Його перевіряє [WorldSaveRetention.fos](../tests/WorldSaveRetention.fos) для всього діапазону 1–9999 без запису на диск.
+## 6. Verify a change
 
-## 4. Узгодженість компонентів однієї версії
-
-Посилання на код можуть зберігатися в текстових даних, конфігурації та збереженому світі. Перед перейменуванням або зміною формату визначаємо всі місця, де значення записується й читається.
-
-| Контракт | Що змінюємо разом |
-| --- | --- |
-| Контент | PID, ID діалогів, вузлів і текстів, посилання з карт та прототипів |
-| Скрипти | Назви модулів, сигнатури, прив’язки подій, виклики з діалогів і карт |
-| Стан світу | Значення та зміст індексів параметрів, глобальних змінних, збережених подій і структур |
-| Нативний код | ABI рушія й DLL, розміри та розташування полів, типи аргументів |
-| Ресурси | Шляхи пошуку, імена файлів, кодування й формат, який читають гра та редактори |
-
-Наприклад, [cath_barber.fodlg](../Content/dialogs/cath_barber.fodlg) зареєстрований як `cath_barber = 1113` у [dialogs.cfg](../Content/dialogs/dialogs.cfg). У [_dialogs.fos](../Scripts/Shared/_dialogs.fos) цьому відповідає `DIALOG_cath_barber` зі значенням `1113`. Для правки репліки зберігаємо цю відповідність. Заміна ID потребує перевірки всіх споживачів старого значення.
-
-Якщо зміна вимагає нового світу або повторного експорту даних, документуємо це явно. Конвертація попередніх форматів потребує окремого рішення. Працюємо на копіях і зберігаємо оригінали даних користувача.
-
-## 5. Межі між вихідними даними та робочою копією
-
-- Постійні зміни вносимо у вихідні файли. Якщо редактор працює з розгорнутою копією, переносимо перевірений результат до джерела й перевіряємо його після чистого розгортання.
-- Для згенерованого файлу визначаємо вхідні дані та генератор. Для готового бінарника з’ясовуємо, хто його використовує і як отримати сумісну версію.
-- Під час оновлення окремо обробляємо файли постачання, локальну конфігурацію, авторські зміни карт і збереження. Увесь `runtime/` не можна вважати одноразовим кешем.
-- Тестова та ігрова збірки мають використовувати узгоджені правила добору ресурсів. Тестові порти, діагностику та тимчасові дані задаємо окремо.
-
-## 6. Як перевіряємо архітектурні зміни
-
-Добираємо перевірки за тим, який контракт зачіпає зміна. Для рефакторингу порівнюємо поведінку до і після на тому самому сценарії.
-
-| Зміна | Що має підтвердити перевірка |
-| --- | --- |
-| Модуль AngelScript | Усі зачеплені середовища компілюються, прив’язки завантажуються, ігровий сценарій дає очікуваний результат |
-| Діалог, карта або прототип | Посилання розв’язуються, редактор повторно відкриває дані, гра використовує змінений об’єкт |
-| Стан персонажа або світу | Світ поточної версії зберігається й завантажується після перезапуску зі зміненим станом |
-| Рушій або DLL | Сумісні компоненти збираються й завантажуються, перевірено зачеплений виклик через межу API |
-| Розгортання | Чиста інсталяція запускається, оновлення наявної копії зберігає локальні дані |
-
-[Check-Scripts.bat](../Check-Scripts.bat) перевіряє розгорнуті скрипти в `runtime/x64/Server/scripts`. Після правки джерел спочатку перевіряємо актуальність копії або використовуємо ізольовану [перевірку з джерел](../tests/CheckScriptsX64.cmake) через CMake.
-
-### Перевірка перенесення каталогів
-
-Переносимо по одній групі пов’язаних файлів. У тій самій зміні оновлюємо завантажувачі, конфігурації, збірку, розгортання й усі зачеплені редактори.
-
-1. До перенесення визначаємо, хто читає і записує файли. Фіксуємо робочий сценарій і відомі помилки на тестових даних.
-2. Готуємо чисту інсталяцію в іншому каталозі без залишків попередньої структури. Запускаємо сервер, підключаємо клієнт і перевіряємо змінений сценарій.
-3. У Mapper та кожному зачепленому редакторі відкриваємо копію даних, змінюємо її, зберігаємо й повторно відкриваємо. Перевіряємо збереження сторонніх полів і посилань. Для утиліт без редактора перевіряємо результат їхньої основної операції.
-4. Завантажуємо результат у грі й перевіряємо, що вона бачить саме внесену зміну. Фіксуємо окремо результати кожного інструмента та пропущені перевірки.
-
-## 7. Що уточнити перед перенесенням
-
-- Скласти перелік шляхів читання й запису для кожного інструмента. Наприклад, [Deploy-Tools.bat](../Deploy-Tools.bat) сьогодні перевіряє наявність `Server/scripts/critical_table.fos`. Перенесення цього файлу зачіпає розгортання редакторів.
-- Визначити, чи можуть усі споживачі читати спільний `Content/` напряму, і які файли потрібно підготувати окремо.
-- Перевірити збереження локальних налаштувань компонентів і робочих копій авторського контенту під час оновлення.
+1. Trace the source, generator, deployed copy, reader and writer. Check both grouped Game paths and local runtime paths.
+2. Build affected roles and run [the test matrix](REGRESSION.md). Use a fresh stage plus an update containing a local edit.
+3. Verify the observable result. For an editor, save, reopen and load the result in its game consumer. For persistence, compare a known field after restart.
+4. Update affected links, dependency indexes and [the refactoring record](REFACTORING.md). Report any test you could not run.

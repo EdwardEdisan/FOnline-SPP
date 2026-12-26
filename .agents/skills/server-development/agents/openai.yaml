@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Server development"
+  short_description: "Implement server simulation and lifecycle changes"
+  default_prompt: "Use $server-development to implement server simulation and lifecycle changes in FOnline SPP. Verify the outcome and report limitations."

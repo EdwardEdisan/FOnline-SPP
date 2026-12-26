@@ -1,3 +1,4 @@
 interface:
-  display_name: "Інтерфейс клієнта SPP"
-  short_description: "HUD, екрани, введення та масштабування ClientGL"
+  display_name: "SPP Client interface"
+  short_description: "Implement screens, input, scaling and HUD behavior"
+  default_prompt: "Use $client-interface to implement screens, input, scaling and HUD behavior in FOnline SPP. Verify the outcome and report limitations."

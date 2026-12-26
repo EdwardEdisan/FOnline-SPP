@@ -1,31 +1,42 @@
-# FOnline SPP
+# Working on FOnline SPP
 
-Перед роботою прочитай [архітектуру](docs/ARCHITECTURE.md). Розділ 1 описує фактичні шляхи, розділ 2 пропонує цільові. Звіряй їх із робочим деревом. Старий ROADMAP відкладено.
+Read [the architecture](docs/ARCHITECTURE.md) first and verify paths against the working tree. For a continuation, compare [the refactoring record](docs/REFACTORING.md) with Git and the named component. The [old roadmap](ROADMAP.md) is historical.
 
-## Вибір процедури
+## Choose a workflow
 
-- Для аналізу структури, залежностей, шляхів і впливу перенесень використовуй [project-audit](.agents/skills/project-audit/SKILL.md).
-- Для перенесення файлів, поділу модулів і продовження рефакторингу використовуй [project-refactoring](.agents/skills/project-refactoring/SKILL.md).
-- Для збірки, пакування та розгортання гри й редакторів використовуй [build-deploy](.agents/skills/build-deploy/SKILL.md).
-- Для C++ рушія, API та нативних розширень використовуй [engine-development](.agents/skills/engine-development/SKILL.md).
-- Для ігрових механік і обробників AngelScript використовуй [angelscript-development](.agents/skills/angelscript-development/SKILL.md).
-- Для діалогів, карт, прототипів, текстів і ресурсів використовуй [game-content](.agents/skills/game-content/SKILL.md).
-- Для екранів, введення й масштабування ClientGL використовуй [client-interface](.agents/skills/client-interface/SKILL.md).
-- Для коду MapperGL та його плагінів використовуй [mapper-development](.agents/skills/mapper-development/SKILL.md).
-- Для інших редакторів і утиліт, включно з TiledMapper і WorldEditor, використовуй [tools-development](.agents/skills/tools-development/SKILL.md).
-- Для ведення документації та передачі стану роботи використовуй [documentation](.agents/skills/documentation/SKILL.md).
-- Для відтворення помилок, перевірки регресій та інтеграції компонентів використовуй [testing](.agents/skills/testing/SKILL.md).
-- Якщо скіл відсутній у каталозі поточної сесії, прочитай файл за посиланням. Для звичайної правки достатньо правил нижче.
-- На запит «продовжуй» звір [стан роботи](docs/REFACTORING.md) з Git і фактичними файлами. Продовжуй у межах названого компонента.
+Use the relevant project skill for the task. If the catalog omits it, read its linked file directly. Combine workflows when a change crosses boundaries.
 
-## Робота з файлами
+| Skill | Scope |
+| --- | --- |
+| [Project audit](.agents/skills/project-audit/SKILL.md) | Trace ownership, dependencies and deployment paths |
+| [Project refactoring](.agents/skills/project-refactoring/SKILL.md) | Move code and data without changing runtime behavior |
+| [Build and deployment](.agents/skills/build-deploy/SKILL.md) | Build Windows x64 targets and stage isolated copies |
+| [Native engine](.agents/skills/engine-development/SKILL.md) | Change C++ subsystems and verify shared consumers |
+| [AngelScript development](.agents/skills/angelscript-development/SKILL.md) | Change gameplay modules and verify role bindings |
+| [Game content](.agents/skills/game-content/SKILL.md) | Edit maps, prototypes, text and dialogue references |
+| [Client interface](.agents/skills/client-interface/SKILL.md) | Implement screens, input, scaling and HUD behavior |
+| [Mapper development](.agents/skills/mapper-development/SKILL.md) | Modify MapperGL, plugins and map editing workflows |
+| [Editor development](.agents/skills/tools-development/SKILL.md) | Build and exercise desktop editors and utilities |
+| [Regression testing](.agents/skills/testing/SKILL.md) | Run reproducible tests on isolated installations |
+| [Documentation](.agents/skills/documentation/SKILL.md) | Maintain English guides, indexes and agent instructions |
+| [Server development](.agents/skills/server-development/SKILL.md) | Implement server simulation and lifecycle changes |
+| [World persistence](.agents/skills/world-recovery/SKILL.md) | Test save generations, corruption and recovery |
+| [Extension ABI](.agents/skills/native-extensions/SKILL.md) | Keep SDK headers and script DLLs compatible |
+| [Graphics and media](.agents/skills/graphics-media/SKILL.md) | Check OpenGL, resource decoding and audio playback |
+| [Configuration files](.agents/skills/configuration/SKILL.md) | Trace configuration readers and preserve user settings |
+| [Dependency maintenance](.agents/skills/dependency-maintenance/SKILL.md) | Update pinned archives and verify offline builds |
+| [Release packaging](.agents/skills/release-packaging/SKILL.md) | Publish a clean Game tree and verify its contents |
+| [Script indexes](.agents/skills/script-indexes/SKILL.md) | Audit compiled imports and content callback bindings |
+| [Repository maintenance](.agents/skills/repository-maintenance/SKILL.md) | Review Git moves, LFS files and repository hygiene |
 
-1. Перевір `git status --short` і наявні зміни у потрібних файлах. Збережи чужі правки. Відрізняй джерела від копій у `runtime/` та `build/`. Готові бінарники в `Game/` відстежуються в Git.
-2. Дотримуйся стилю сусіднього коду, правил локального форматування та назв відповідної підсистеми. Відокремлюй механічні перенесення від змін поведінки. Нові правила гри розміщуй у модулі відповідної механіки.
-3. Нову документацію пиши українською в UTF-8. Для наявних файлів зберігай кодування, BOM і закінчення рядків. Для старих ресурсів перевір байти та спосіб читання редактором. У Windows PowerShell для читання UTF-8 вказуй `-Encoding UTF8`. Переглянь diff на випадок масового перекодування.
-4. Працюй з копіями карт, збережень і локальних налаштувань під час тестів. Не використовуй робочу інсталяцію гравця як тимчасову папку.
-5. Стан світу й персонажів належить серверу. Залишай `Server/save/` та `Server/save-backups/` поза набором файлів постачання. Налаштування, журнали й кеш зберігай у межах відповідного компонента.
+## Protect the workspace
 
-## Перевірка та передача роботи
+1. Run `git status --short` and inspect existing changes. Preserve others' edits. Distinguish source from the tracked package in `Game`, generated outputs in `build` and mutable installations in `runtime`.
+2. Follow local formatting and naming conventions. Separate mechanical moves from behavior changes. Put game rules in the module that owns the mechanic.
+3. Write project documentation and skill metadata in English. Use UTF-8 for new documents. Preserve existing BOM, line endings and encoding. In Windows PowerShell use `-Encoding UTF8` to read UTF-8. Inspect legacy resource bytes and the actual reader before editing. Check diffs for unintended conversions.
+4. Test with copies of settings, maps, accounts and saves. Never use the player's installation as a scratch directory. Do not publish logs, caches, `Server/save`, `Server/save-backups` or recovery snapshots.
+5. Keep world and character persistence on the server. Preserve component-specific configuration. Trace shared inputs and all consumers before deleting files.
 
-Обери перевірки за розділом 6 архітектури. Звір команду з актуальними сценаріями збірки. Після змін переглянь diff, нові файли й `git diff --check`. За зміни шляхів або відповідальності онови відповідну документацію. Для тривалої реорганізації онови стан роботи. У відповіді вкажи результат, виконані перевірки й те, що лишилося неперевіреним.
+## Finish the task
+
+Select tests using [architecture section 6](docs/ARCHITECTURE.md#6-verify-a-change) and [the regression matrix](docs/REGRESSION.md). Verify commands against current scripts. Inspect new files, both staged and unstaged diffs, and `git diff HEAD --check`. Update documentation and skill paths with ownership changes. Report results, assumptions, failed attempts that affect interpretation and outstanding coverage. Keep long-running work in [the handoff](docs/REFACTORING.md).

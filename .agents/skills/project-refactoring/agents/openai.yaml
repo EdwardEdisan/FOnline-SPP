@@ -1,3 +1,4 @@
 interface:
-  display_name: "Рефакторинг SPP"
-  short_description: "Перенесення файлів і поділ модулів SPP"
+  display_name: "SPP Project refactoring"
+  short_description: "Move code and data without changing runtime behavior"
+  default_prompt: "Use $project-refactoring to move code and data without changing runtime behavior in FOnline SPP. Verify the outcome and report limitations."

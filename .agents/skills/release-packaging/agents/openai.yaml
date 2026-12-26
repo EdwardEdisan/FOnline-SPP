@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Release packaging"
+  short_description: "Publish a clean Game tree and verify its contents"
+  default_prompt: "Use $release-packaging to publish a clean Game tree and verify its contents in FOnline SPP. Verify the outcome and report limitations."

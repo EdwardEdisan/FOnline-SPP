@@ -1,29 +1,20 @@
 ---
 name: build-deploy
-description: Збирає й розгортає FOnline SPP на Windows x64, діагностує помилки CMake, MSBuild, пакування та розбіжності між локальною збіркою і готовими файлами. Використовуй для підготовки інсталяції або зміни правил постачання.
+description: "Use for CMake, MSVC, BAT entry points, tool builds, staging and installation updates. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Збірка й розгортання SPP
+# SPP Build and deployment
 
-Звір [маршрути файлів](../../../docs/DEPENDENCY-MAP.md) зі сценаріями у корені. Визнач потрібну конфігурацію, походження EXE і DLL та каталог призначення. Команди нижче виконуються з кореня у PowerShell. Перевіряй $LASTEXITCODE після кожного BAT.
+## Locate the inputs
 
-## Вибір маршруту
+From the repository root run Build.bat Release and Build-Tools.bat. For a single role pass client, mapper or server as the second Build.bat argument. Check-x64.bat Release includes native tests and scripts.
 
-| Завдання | Команда та результат |
-| --- | --- |
-| Зібрати гру локально | `.\Build.bat Release`. Для діагностики звір підтримувані конфігурації з Build.bat і CMakePresets.json |
-| Підготувати окремий тестовий компонент | `.\Build.bat Release server`, замість server можна вказати client або mapper. Ці цілі створюють тестові копії |
-| Розгорнути готовий пакет | `.\Deploy.bat prebuilt` бере файли з Game. Виклик без аргументів має ту саму поведінку |
-| Розгорнути локальну збірку | `.\Deploy.bat Release` після збірки або `.\Build-Deploy.bat Release` для обох дій. FOConfig надходить з Game/Client. Deploy також приймає Debug і RelWithDebInfo |
-| Зібрати редактори | `.\Build-Tools.bat` використовує MSBuild та .NET Framework 4.8 targeting pack, результат у build/tools-x64/bin |
-| Розгорнути редактори | `.\Deploy-Tools.bat` після гри перевіряє Server/scripts/critical_table.fos і бере програми з Game/Tools та Game/Client, шаблони з Tools/Resources |
+## Work in the right tree
 
-## Захист робочих даних
+Choose Deploy.bat prebuilt for Game binaries or Deploy.bat Release for local native outputs. Both take FOConfig from Game. Use a disposable checkout for deployment tests. Deploy-Tools.bat expects deployed server scripts.
 
-Перед записом у runtime/x64 перевір запущені процеси й локальні правки. Порівняй файли, що можуть бути замінені, з джерелами. Особливо перевір scripts, dialogs, proto, text і config. За наявності цінних відмінностей збережи їх окремо або розгорни в ізольованій копії дерева. BAT використовують фіксований корінь відносно самого сценарію. Зміна робочої папки не ізолює запуск.
+## Verify and report
 
-Для тесту нового редактора використовуй локальний результат із потрібними залежностями. Режим PUBLISH у cmake/ToolFolders.cmake оновлює програми у Game/Tools і FOConfig у Game/Client. UPDATE у cmake/SyncPrebuilt.cmake переносить 4 EXE та 8 DLL з локальної Release-збірки в Game. Застосовуй ці режими лише в межах завдання на оновлення пакета.
+Run tests/TestStageGame.ps1 and tests/TestDeployServerData.ps1. Verify actual EXE and DLL sources, port substitution and preservation of locally edited files. Never discard a conflict manifest to force an update.
 
-## Перевірка
-
-Якщо бракує ресурсів, перевір Git LFS для fallout.dat і base.zip. Якщо зміни не видно, порівняй Get-FileHash джерела та фактично запущеного EXE, DLL чи скрипта. Для зміни правил пакування перевір чисте й повторне розгортання за [процедурою тестування](../testing/SKILL.md). Вкажи конфігурацію, джерело бінарників, фактичну папку результату й окремо статус запуску.
+Use [the project guide](../../../docs/DEPENDENCY-MAP.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

@@ -1,59 +1,37 @@
-# Як файли потрапляють у гру
+# Source to installation map
 
-## Джерела після перенесення
+[StageGame.ps1](../cmake/StageGame.ps1) selects the profile. [DeployServerData.ps1](../cmake/DeployServerData.ps1) handles server data and conflict detection. [PublishGame.ps1](../cmake/PublishGame.ps1) assembles the grouped distribution.
 
-| Джерело | Копія в інсталяції | Споживачі |
+| Source | Installation path | Readers and behavior |
 | --- | --- | --- |
-| Content/dialogs | Server/dialogs | DialogEditor, WorldEditor, сервер |
-| Content/maps | Server/maps | Mapper, TiledMapper, WorldEditor, редактор NPC, сервер |
-| Content/proto | Server/proto | CritterProtoEditor, ObjectEditor, WorldEditor, сервер |
-| Content/text | Server/text | CritableEditor, ObjectEditor, WorldEditor, сервер |
-| Content/assets | Client/data | ClientGL, MapperGL, попередній перегляд портретів |
-| Config/{Client,Mapper,Server} | Client, Mapper, Server | StageGame.ps1 бере файли .cfg і .txt для відповідної ролі |
-| Content/config | Server/config | Серверні скрипти |
-| Content/data | Server/data | Сервер і редактори |
-| Scripts/{Server,Client,Mapper,Shared} та Scripts/scripts.cfg | Server/scripts | ScriptSources.ps1 бере scripts.cfg і файли .fos, .h, .header тільки з дерева Scripts. Компілятор і DLL додаються окремо |
-| Content/mapper | Mapper/data | MapperGL та його плагіни |
-| Content/fallout.dat | Client/fallout.dat | Клієнт і Mapper |
+| Config/Client/Engine.cfg | Client/Engine.cfg | ClientGL and Mapper engine options, host, port and display |
+| Config/Client/Client.cfg | Client/Client.cfg | Client scripts, FOConfig, preferences and bindings |
+| Config/Client/DataFiles.cfg and Resources.cfg | Client/ | Ordered archive list and include |
+| Config/Client/*.txt | Client/ | Map buttons and name styling |
+| Config/Mapper | Mapper/ | Mapper.cfg, tabs and instructions |
+| Config/Server/Server.cfg | Server/Server.cfg | Server settings, listening port and persistence |
+| Content/assets | Client/data | Client, mapper and portrait readers |
+| Content/fallout.dat | Client/fallout.dat | Archive at the client root, tracked by LFS |
+| Content/mapper | Mapper/data | Panel images, plug-in defaults and interface data |
+| Content/config | Server/config | Access rules, trains, weather, statistics and caravans |
+| Content/data | Server/data | Type editor, engine and scripts |
+| Content/dialogs | Server/dialogs | DialogEditor, WorldEditor and server |
+| Content/maps | Server/maps | Mapper, TiledMapper, WorldEditor, NPC editor and server |
+| Content/proto | Server/proto | CritterProtoEditor, ObjectEditor, WorldEditor and server |
+| Content/text | Server/text | Message consumers, critical table and item editors |
+| Scripts/{Server,Client,Mapper,Shared} | Server/scripts | Role prefix removed. Gameplay groups flatten to filenames. Client subdirectories remain |
+| Scripts/scripts.cfg | Server/scripts/scripts.cfg | Role loading and bindings |
+| Tools/WorldRecovery/Restore-World.ps1 | Server/Restore-World.ps1 | Recovery relative to the installed script |
+| Tools/Resources and Tools/ThirdParty | Component-specific directories | [Tool mapping](TOOLS-INTEGRATION.md) |
 
-Для зміни у репозиторії відкрий файл у Content або перенеси туди перевірений результат із робочої копії. Автоматичного зворотного копіювання немає. Ключі маніфесту відносні до Server. Клієнтські ресурси копіюються окремо без захисту маніфестом.
+## How to follow a path
 
-## Локальні дані компонентів
+Start at the actual EXE working directory. Check [FileManager.cpp](../Source/Engine/Shared/FileManager.cpp), direct filesystem accesses and [GamePaths.cs](../Tools/Shared/GamePaths.cs). A relative path can mean a different file after Mapper switches roots. Prototype previews opened from Content use Content/data/CritterTypes.cfg and Content/assets. A deployed document resolves against sibling Server and Client directories.
 
-Шляхи нижче відносні до кореня інсталяції. У тестах кожна копія сервера має власний світ.
+## Profile boundaries
 
-| Компонент | Файли та каталоги | Хто ними керує |
-| --- | --- | --- |
-| Server | `Server/save/`, зокрема `clients/` і `bans/`, `Server/save-backups/` | Сервер записує світ. [Restore-World.ps1](../Tools/WorldRecovery/Restore-World.ps1) шукає резервні копії відносно своєї папки |
-| Server | `Server/Server.cfg`, `Server/FOnlineServer.log` | Сервер і його діагностика |
-| Client | `Client/Engine.cfg`, `Client/Client.cfg`, `Client/clientlogs/`, `Client/data/cache/` | ClientGL і FOConfig |
-| Mapper | `Mapper/Mapper.cfg`, `Mapper/Mapper.log` | MapperGL. Карти відкриває з налаштованого дерева Server |
-| Tools | `Tools/<програма>/` | Окремі утиліти зберігають власну конфігурацію. Шляхи редагованих даних наведено в [карті інструментів](TOOLS-INTEGRATION.md) |
-
-[FileManager.cpp](../Source/Engine/Shared/FileManager.cpp) визначає шляхи збережень і кешу. Каталоги світу та резервних копій не входять до маніфесту постачання. Відновлення світу перевіряємо на ізольованій копії.
-
-## Початковий аудит
-
-База аудиту — `f32ffaf`. Нижче наведено висновки з коду. Фактичне завантаження DLL процесами не вимірювали.
-
-| Маршрут | Доказ і наслідок |
-| --- | --- |
-| Джерела → збірка x64 | [Кореневий CMake](../CMakeLists.txt) підключає рушій та розширення. Ціль `x64-tools` збирає також ClientGL, MapperGL, Server і ASCompiler. Назва цілі не означає збірку всіх редакторів |
-| Готова гра → runtime | `Deploy.bat` без аргументів бере EXE та DLL з `Game`. Для Release бере їх з `build/x64/Source/Engine` та `build/x64/Source/Extensions`. В обох режимах FOConfig надходить із `Game/Client` |
-| Пакет → копії в дереві джерел | `cmake/SyncPrebuilt.cmake:3–27` порівнює копії з пакетом і записує їх за умови UPDATE. `cmake/ToolFolders.cmake` у гілці PUBLISH окремо копіює FOConfig. Перевіряти обидва маршрути перед видаленням EXE |
-| Скрипт → DLL | `broadcast.fos:34` прив’язує String_ReplaceText до Utils.dll. `Source/Engine/Scripting/Script.cpp:523–555` додає суфікс 64 і розширення платформи, для клієнта окремо перетворює шлях. [CMake розширень](../Source/Extensions/CMakeLists.txt) задає імена восьми DLL, зокрема Utils64.dll |
-| Mapper → клієнт і сервер | `Config/Mapper/Mapper.cfg:7,12` задає сусідні Client і Server. `Source/Mapper/Mapper.cpp:135,175–177,196,293–312` перемикає шлях FileManager. Зміна одного шляху вплине лише на частину завантажень |
-
-## Спільна підготовка середовищ
-
-[StageGame.ps1](../cmake/StageGame.ps1) отримує профіль, каталог призначення, порт і каталог DLL. Його викликають Deploy.bat та [StageGame.cmake](../tests/StageGame.cmake). Для кожного середовища з серверними даними [DeployServerData.ps1](../cmake/DeployServerData.ps1) веде окремий маніфест у корені цього середовища. Для Client і Mapper діє спільне копіювання data без cache. Наявні кореневі конфігурації зберігаються, тож новий порт застосовується лише при створенні конфігурації.
-
-| Середовище | Політика підготовки |
-| --- | --- |
-| Звичайне розгортання | Після аудиту Deploy.bat передає сім каталогів сервера до [DeployServerData.ps1](../cmake/DeployServerData.ps1). [Правила конфліктів](REFACTORING.md) діють лише для цих даних. Ресурси Client і Mapper копіює robocopy |
-| Сервер тестів | Server у корені dest, порт 2239 або 2242 для ASan. stability_port має пріоритет. Копіюються DLL і Restore-World.ps1 |
-| Mapper тестів | Три сусідні папки. Порти вихідних конфігурацій збережено. Локально змінені карти захищено, чисті оновлюються |
-| Клієнт тестів | Client у корені dest, тестовий порт і заголовок вікна для нової конфігурації |
-| Перевірка AngelScript | [CheckTargets.cmake](../cmake/CheckTargets.cmake) передає вихідні скрипти до `tests/CheckScriptsX64.cmake` у script-check. `Check-Scripts.bat:3–14` використовує розгорнуті файли |
-
-Виконувані файли вибирає відповідний сценарій запуску збірки. Діагностику ASan додає CMake. Маніфест описує версії джерел. Зняті з постачання серверні файли й пов’язані кеші переходять до архіву поруч із маніфестом за [правилами оновлення](REFACTORING.md).
+- Runtime stages Server, Client and Mapper. The server and client test profiles can each stage a single component. Mapper stages all three data roots and omits the recovery helper.
+- StageGame substitutes ports for new Server.cfg and Engine.cfg outside the mapper profile. It preserves existing settings, with a hash allowlist for historical unchanged archive lists and mapper defaults.
+- Server deployment compares source, destination and recorded baseline. Review conflicts in the reported relative paths and keep the manifest with its deployment. Client assets are copied independently.
+- Prebuilt gets binaries from Game. Release gets them from build/x64/Source/Engine and build/x64/Source/Extensions. Both use Game/Client/FOConfig.exe.
+- Installation edits never flow back automatically. Review changes in an isolated installation, then apply them to the owning source. Keep caches, logs, checkpoints and saves local.

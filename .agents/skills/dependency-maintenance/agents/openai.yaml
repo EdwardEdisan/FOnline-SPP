@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Dependency maintenance"
+  short_description: "Update pinned archives and verify offline builds"
+  default_prompt: "Use $dependency-maintenance to update pinned archives and verify offline builds in FOnline SPP. Verify the outcome and report limitations."

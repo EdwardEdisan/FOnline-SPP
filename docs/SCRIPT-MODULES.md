@@ -1,130 +1,42 @@
-# Залежності AngelScript
+# AngelScript modules and content bindings
 
-## Етап 5. Межі модулів і структура джерел
+## Registration and deployment
 
-Команда `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestScriptRoles.ps1` звірила реєстрації з індексом, буквальні цілі включень та імпортів на вказаних рядках і приклади прив’язок з контенту. Параметр `-ListModules` виводить модулі з ролями. Перевірка окремо шукає прямі взаємні імпорти в джерелах, не розгортає препроцесор і не перевіряє сигнатури функцій.
+Start at [scripts.cfg](../Scripts/scripts.cfg). A role's scripts section selects modules and its bindings section selects functions. A physical source may serve multiple roles. The [source collector](../cmake/ScriptSources.ps1) collects .fos, .h and .header inputs. It removes each role prefix. `Server/{AI,Combat,Locations,Maps,NPC,Quests}` and `Shared/Combat` are organizational groups whose files deploy by basename. Other relative subdirectories remain intact. For example, `Scripts/Client/client/client_CarTracker.fos` becomes `Server/scripts/client/client_CarTracker.fos`. Case-insensitive collisions block staging.
 
-| Ролі одного модуля | Кількість | Джерело |
-| --- | ---: | --- |
-| Тільки Server | 292 | `Scripts/Server/` |
-| Тільки Client | 41 | `Scripts/Client/` |
-| Тільки Mapper | 9 | `Scripts/Mapper/` |
-| Server і Client | 16 | `Scripts/Shared/` |
-| Client і Mapper | 1 | `Scripts/Shared/` |
-| Усі три | 3 | `Scripts/Shared/` |
+Server mechanics live under [Scripts/Server](../Scripts/Server/) with Combat, NPC, AI, Maps, Quests and Locations. Keep a location's behavior together. Client presentation belongs in Scripts/Client and editing callbacks in Scripts/Mapper. Scripts/Shared carries reusable definitions. The prefix disappears in the installation, so moving a file may change its registered identifier.
 
-Разом 362 модулі. У `scripts.cfg:115` залишено одну реєстрацію `spawner_nc`. Контрольний запуск `Check-x64.bat Release` скомпілював 311 серверних, 61 клієнтський і 13 модулів Mapper. Усі 84 скриптові прив’язки посилаються на модулі своєї ролі. Дві прив’язки `check_look extension` належать нативному розширенню. Спільні для всіх ролей `config`, `buffer` і `strtoint`. Модуль `client_mapper_animation` використовують Client та Mapper. Для заголовків і файлів без `load` потрібно окремо простежити включення з кожної ролі.
+## Review a change
 
-### Структура для бою, NPC, AI та квестів
+1. Find the registration, includes, imports, event signatures and all string-based callbacks. A content field may specify the module and function in different records.
+2. Update the smallest coherent set. Keep prototypes, text IDs and dialog references aligned. Resolve a cycle by placing the shared contract below both callers or moving behavior to its owner.
+3. Run `Check-x64.bat Release`. Review Server.log, Client.log and Mapper.log under build/x64/script-check. Run `tests/TestScriptRoles.ps1`, `tests/TestScriptCycles.ps1` and `tests/TestScriptBindings.ps1` from PowerShell. Use `Check-Scripts.bat` after deployment to check installed scripts.
+4. For a runtime callback load the actual map, dialog or item. Verify the expected state change and any persistence after restart. The compiler generates an IntelliSense header in its test folder. The game server does not need the old IDE projects.
 
-[Інвентаризація](script-inventory.csv) охоплює 189 вибраних файлів. Поле source містить чинний шлях від Scripts, group — групу в дереві джерел. Для Server це 12 файлів Combat, 16 AI, 32 NPC, 20 Quests, 11 Maps і 94 Locations. Чотири файли спільної бойової логіки залишаються в ролі Shared. Усі 189 файлів перенесено.
+## Indexes
 
-- Combat відповідає за бій та наслідки ударів, AI за поведінку й патрулювання, NPC за типи персонажів та взаємодію з ними.
-- Locations/<назва> об’єднує карту, місцевих NPC і квести однієї локації. Наприклад, map_bhcave належить BountyHunters за визначеннями карт 580–582 у _maps.fos.
-- Maps містить повторно використовувані сценарії карт, зокрема map_public_mines. Quests охоплює загальну логіку та сценарії без однозначної прив’язки до міста. Наприклад, quest_caravan_box використовують карти кількох міст.
-
-У server позначено 148 реєстрацій load. З решти 41 файла для 34 є прямі включення в індексі (includedBy). Сім файлів без обох ознак потребують окремої перевірки перед зміною реєстрацій. Порожнє поле не доводить, що файл не використовується.
-
-ScriptModule і ScriptName перелічують карти за точним іменем модуля в заголовку та об’єктах відповідно. dialogs перелічує діалоги з _script module@function. Назви файлів без розширень розділено символом |. Це перелік текстових посилань без перевірки функцій, активності карт і динамічних викликів.
-
-**Приклад групування — Junktown.** map_junktown включає npc_junktown_tasks та junktown_skumpitt. Окремо завантажуються junktown_guard, quest_jt_power і quest_jt_scorpion. Останній пов’язаний із картами q_jt_scorpion1, q_jt_scorpion2 та діалогом junktown_doctor. Охорона також використовується в шахті й на тестових картах.
-
-У Scripts/Server каталоги AI, Combat, Locations, Maps, NPC і Quests та в Scripts/Shared каталог Combat визначають групу лише в репозиторії. Для вкладених файлів у цих групах ScriptSources.ps1 використовує ім’я файла без каталогу. Наприклад, Scripts/Server/Locations/Junktown/map_junktown.fos розгортається в Server/scripts/map_junktown.fos. Імена файлів у цих групах мають бути унікальними в межах пакета.
-
-### Дерево джерел і пакет
-
-У [Scripts](../Scripts/) зберігаються 576 файлів .fos, два заголовки та єдиний [scripts.cfg](../Scripts/scripts.cfg). У Server 435 файлів, у Client 70, у Mapper 16, у Shared 57. Це включає допоміжні файли та модулі без активного load. Роль зареєстрованого модуля визначають секції scripts.cfg. Для включень враховуємо споживачів і нативні залежності. Файли без підтверджених споживачів збережено за призначенням і назвою, їх не активовано.
-
-[ScriptSources.ps1](../cmake/ScriptSources.ps1) прибирає префікс ролі при складанні дерева компілятора та Server/scripts у пакеті. Наприклад, Scripts/Client/client/client_CarTracker.fos відповідає імені client/client_CarTracker.fos. Дублікати шляхів без урахування регістру блокують запис. Джерела беруться лише з Scripts. Службові файли та скомпільовані кеші не копіюються. Під час перевірки ASCompiler визначає __ASCOMPILER і генерує intellisense.h у тестовому scripts/_solution. Ігровий сервер завантажує модуль intellisense без генерації заголовків.
-
-- [TestScriptRoles.ps1](../tests/TestScriptRoles.ps1) звіряє розташування зареєстрованих модулів із ролями та перевіряє індекс за шляхами пакета.
-- [TestStageGame.ps1](../tests/TestStageGame.ps1) перевіряє чотири джерела, конфігурацію, вкладені імена, конфлікти та локальні зміни.
-- [MapperUtils.cpp](../Source/Extensions/MapperUtils/MapperUtils.cpp) включає Scripts/Mapper/_mapper_defines.fos. [reloaded.h](../Source/Extensions/reloaded.h) включає спільні FOClassic.fos і _defines.fos. Після зміни цих файлів перебудуй розширення.
-- Для компіляції з кореня виконай `Check-x64.bat Release`.
-
-### Посилання з контенту
-
-Зі 113 унікальних цілей індексу три не мають відповідного серверного `load` у перевіреній конфігурації.
-
-| Джерело в Content | Виклик |
+| File | Purpose |
 | --- | --- |
-| `dialogs/q_cooper.fodlg:9,32` | `quest_raiders@d_WrongPlayer`, `quest_raiders@r_MapDataFree` |
-| `maps/arena.fomap:7–8` | `map_arena@map_init` |
-| `maps/sierra_caves_lvl1_vault9.fomap:7–8` | `Mk2@MapWaste::WasteLvl1` |
+| [script-inventory.csv](script-inventory.csv) | Group and source, server loading, includes and observed content fields |
+| [script-dependencies.csv](script-dependencies.csv) | Source, relation kind, target and line, including scripts.cfg registrations |
+| build/x64/script-check/BindingIssues.txt | Diagnostics from the current binding run, including review items |
 
-Назви цих файлів не знайдено в `dialogs.cfg` і `Locations.cfg`. Активність у грі не підтверджено. Перед вилученням або відновленням перевірити інші джерела завантаження. Тест виводить попередження для таких цілей.
+Keep registration rows and line numbers in sync. A textual include, a module import, a loader binding and a content callback are different relationships. Use compiled imports for graph analysis. TestScriptRoles compares the literal loader index and warns on unregistered content targets. The current index covers 362 distinct module names, 84 script bindings and 113 content targets.
 
-### Перевірка прив’язок після компіляції
+| Role | Compiled modules | Import edges before and after cleanup | Modules in cycles after cleanup |
+| --- | ---: | ---: | ---: |
+| Server | 311 | 1483 → 1442 | 0 |
+| Client | 61 | 209 → 205 | 0 |
+| Mapper | 13 | 24 → 24 | 0 |
 
-З кореня запусти Check-x64.bat Release. ASCompiler з параметром --ListFunctions записує сигнатури скомпільованих функцій у журнали ролей. [TestScriptBindings.ps1](../tests/TestScriptBindings.ps1) читає їх напряму. За наявності актуальних журналів перевірку можна повторити командою `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestScriptBindings.ps1`.
+The per-role total of 385 includes modules shared across roles. The cleanup removed 17 direct mutual import pairs. TestScriptCycles checks the wider graph too.
 
-| Джерело | Що перевіряється | Кількість |
-| --- | --- | ---: |
-| Карти | Заголовки, персонажі, предмети, декорації та тригери | 10 665 |
-| Діалоги | Умови D, результати R та функції вузлів | 3 945 |
-| Прототипи | ScriptModule і ScriptFunc у секціях Proto | 248 |
-| Скрипти | Буквальні адреси module@function у RunClientScript, RunServerScript та RunServerScriptUnsafe | 216 |
+## Content references requiring review
 
-У build/x64/script-check/BindingIssues.txt позначка Registered означає наявність файла в Locations.cfg, dialogs.cfg або items.lst. Для об’єктів карти вказано PID/X/Y. Реєстрація сама по собі не доводить виклик обробника під час гри.
+| Source under Content | Target |
+| --- | --- |
+| dialogs/q_cooper.fodlg, lines 9 and 32 | quest_raiders@d_WrongPlayer and quest_raiders@r_MapDataFree |
+| maps/arena.fomap, lines 7–8 | map_arena@map_init |
+| maps/sierra_caves_lvl1_vault9.fomap, lines 7–8 | Mk2@MapWaste::WasteLvl1 |
 
-Збірка завершується помилкою для будь-якої невідповідності повної прив’язки зареєстрованого контенту. Винятків немає.
-
-- На sad_level3 медичний термінал PID 4608 у точці (91, 24) має тип предмета. Карта задає workbench@_SierraMed, а прототип і надалі задає _VCMed для випадків без перевизначення.
-- На landersp_Gate плакат PID 3228 і анімацію PID 26777 залишено без відсутнього prod_fishing@item_init. Обробник _EncFish використовується для іншого PID 26770. Умови появи риби не змінено.
-- З прототипів 25468–25471 вилучено посилання на відсутній модуль item_dungeon_map (_MapInit_RaidersCave, _MapInit_MutantsHideout, _MapInit_RuinedMilitaryBase, _MapInit_FakeVault). З PID 9915 вилучено посилання на відсутній item_stealth@_MagicDebugTool. Самі предмети й описи збережено. Використання карт для відкриття локацій та спеціальна поведінка налагоджувальної зброї залишаються нереалізованими. Опис PID 9915 не гарантує, що атака буде скасована.
-- Unregistered охоплює 568 діагностичних записів для файлів поза реєстрами. Ще п’ять записів RPC потребують перевірки умов компіляції та досяжності коду.
-- Окремо пораховано 4 094 неповні пари полів карт. Серед них є залишкові поля редактора. Такі поля не входять до числа повних прив’язок. Зібрані під час виконання рядки, інші API подій і поведінку обробників ця перевірка не охоплює.
-
-## Склад індексу
-
-[Індекс CSV](script-dependencies.csv) містить 3 218 записів. Шляхи `scripts/` відносні до Server у пакеті й зіставляються з джерелами через ScriptSources.ps1, а `dialogs/` і `maps/` — до `Content/`, рядки рахуються від одиниці. Для кожного запису перевірено наявність цілі або ключа прив’язки у вказаному рядку.
-
-| Роль у scripts.cfg | Точне значення load | Записи binds |
-| --- | ---: | ---: |
-| Server | 311 | 42 |
-| Client | 61 | 40 |
-| Mapper | 13 | 4 |
-
-Рахуємо рядки після відкидання коментарів `#`. Порожні значення, `load skip` та інші тестові комбінації виключено. Один модуль може належати кільком ролям. Уже є вкладені імена, наприклад `client/client_buffs` на рядку 439. Перед перенесенням перевірити аналогічний шлях у кожному цільовому середовищі.
-
-## Як читати індекс
-
-- 2 094 пари `include` та 531 пару `import` отримано з відстежуваних .fos. Для кожної пари файл → буквальна ціль наведено перший рядок директиви з подвійними лапками. Відносні шляхи збережено без нормалізації.
-- 62 значення `ScriptModule` з .fomap та 60 імен модулів після `_script` з .fodlg представлені одним прикладом на ім’я для кожного формату. Перед зміною шукати всі входження. Наприклад, `dialogs/cath_barber.fodlg:19` викликає і npc_barber, і dialog.
-- Це текстовий зріз. Він не розкриває макроси, умовну компіляцію, багаторядкові імпорти, динамічні імена чи всі функції модуля. Перевіряй імена також у заголовках і даних. Після зміни рядків звіряй індекс із кодом.
-
-### Прямі взаємні імпорти
-
-Усунено всі 17 пар. TestScriptRoles.ps1 читає файли .fos незалежно від CSV і завершується помилкою, якщо A імпортує B і B імпортує A. Перевірка охоплює буквальні однорядкові імпорти без розгортання включень. Для довших циклів використовуємо граф імпортів після компіляції.
-
-- На сервері client_notifications надсилає інформацію про автомобілі й зображення. define_lookup завантажує довідники під час запуску main.
-- combat відповідає за PostDamage і включає projectile_impacts.fos. Модулі hexShot та hexThrow реєструють події combat@e_HexShotExplode, combat@e_HexThrowExplode і combat@e_HexThrowSpear без запису у світ.
-- На клієнті client_state зберігає стан GM, ремонту та індикатора рівня. client_item_text і client_radiation формують підказки. client_interface керує індикатором масштабу. client_gmtools включає client_gmtools_menu.fos.
-
-### Граф скомпільованих модулів
-
-Запусти `Check-x64.bat Release` з кореня. ASCompiler з параметром `--ListImports` виводить кількість і сигнатури імпортів після обробки включень та умовних блоків. [TestScriptCycles.ps1](../tests/TestScriptCycles.ps1) читає журнали кожної ролі в build/x64/script-check. Перевірка виявляє відсутні модулі, неповні звіти, самоімпорти та компоненти з взаємною досяжністю. Декілька функцій з одного джерела до однієї цілі дають одне ребро.
-
-| Роль | Модулі | Ребра до змін | Ребра після змін | Модулі в циклах до → після |
-| --- | ---: | ---: | ---: | ---: |
-| Server | 311 | 1 483 | 1 442 | 82 + 2 → 0 |
-| Client | 61 | 209 | 205 | 30 → 0 |
-| Mapper | 13 | 24 | 24 | 0 → 0 |
-
-Цей граф відображає оголошені імпорти конкретної збірки. Окремо перевіряй зворотні виклики через інтерфейси, події та рядкові імена у скриптах і контенті.
-
-- Нові файли використовують нижній регістр і підкреслення. Заголовки з інтерфейсами й визначеннями мають суфікс _h.fos, наприклад formation_h.fos. Реалізації, які підключаються через include, наприклад formation.fos і route_reader.fos, не потребують load. Зареєстровані імена модулів збережено.
-- town зберігає реєстр міст, towns наповнює його. main викликає InitMachines перед InitProduction. Під час WorldmapInit модуль worldmap передає economy реалізацію IWorldValue для журналу економіки.
-- На клієнті показ Fixboy використовує IGUIScreenCallbackShow. client_timeouts оновлює підказки після зміни часу ефекту. У config обробники досвіду та прихованості клієнта прив’язані до client_messages і client_interface відповідно. На сервері обидві прив’язки залишилися в parameters.
-
-Функцію TeleportCar перенесено з utils у [car.fos:535](../Scripts/Server/car.fos#L535) поруч із DriveToGlobal. Залишилися імпорти з utils у car.fos:25–26,29. Прямих викликів TeleportCar в ігрових скриптах і контенті не знайдено. Після збірки Release запусти [TestCarTransfer.ps1](../tests/TestCarTransfer.ps1) на вільному порту (типово 36249). Він додає виклик лише в тестову копію main.fos, створює багі й перевіряє відмову для неіснуючої карти та карти без стоянки, а потім переміщення на іншу карту за ID автомобіля.
-
-127 файлів прямо включають "utils_h.fos". Після перенесення FixDrugs у drugs.fos:357 модуль utils більше не імпортує drugs або radiation. Імпорти повідомлень у drugs.fos:19–23 залишилися. У main.fos:130 джерелом FixDrugs став drugs, а виклик у critter_init розташовано на рядку 1839.
-
-Для пошуку за модулем із кореня репозиторію у PowerShell
-
-```powershell
-Import-Csv docs/script-dependencies.csv |
-    Where-Object { $_.target -eq 'utils' -or $_.source -eq 'scripts/utils.fos' }
-git grep -n -I 'npc_barber@' -- Content/dialogs
-```
+The earlier audit did not find these files in dialogs.cfg or Locations.cfg. Check dynamic loading before changing or deleting them. Warnings are tracked separately from compiler errors. See [the regression report](REGRESSION.md) for the current diagnostic counts.

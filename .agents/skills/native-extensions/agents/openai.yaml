@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Extension ABI"
+  short_description: "Keep SDK headers and script DLLs compatible"
+  default_prompt: "Use $native-extensions to keep SDK headers and script DLLs compatible in FOnline SPP. Verify the outcome and report limitations."

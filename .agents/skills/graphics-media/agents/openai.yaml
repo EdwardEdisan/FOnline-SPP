@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Graphics and media"
+  short_description: "Check OpenGL, resource decoding and audio playback"
+  default_prompt: "Use $graphics-media to check OpenGL, resource decoding and audio playback in FOnline SPP. Verify the outcome and report limitations."

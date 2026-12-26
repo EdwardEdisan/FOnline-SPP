@@ -1,14 +1,5 @@
-# Win32 — архівна версія
+# Archived Win32 build
 
-Підтримку Win32 у кореневій збірці SPP припинено. Основні команди описано в [інструкції для x64](BUILD-x64.md). У каталогах Client, Mapper, Server і Server/scripts встановлено x64-версії ClientGL, MapperGL, Server, ASCompiler і восьми розширень. DirectX 9 доступний в архіві. Updater залишено без змін.
+The root project targets Windows x64. Use [the x64 guide](BUILD-x64.md) for the current build. Revision `f0d1381` retains the former Win32 environment and DirectX 9 path for historical reference. Inspect it in a separate checkout.
 
-Остання версія з профілями x86 та DirectX 9 збережена в коміті `f0d1381` (локальний тег `legacy-win32`). Для роботи з нею створи окремий робочий каталог і користуйся інструкцією в ньому.
-
-```bat
-git worktree add --detach ..\SPP-win32 f0d1381
-cd ..\SPP-win32
-git lfs pull
-Build-Deploy.bat Release
-```
-
-Збереження Win32 залишаються в попередньому `runtime/Server/save`. Автоматичного перенесення до `runtime/x64/Server/save` немає. Для перевірок використовуй копію світу зі зупиненого сервера.
+The old installation stored worlds in `runtime/Server/save`. The current one uses `runtime/x64/Server/save`. There is no automatic conversion or compatibility guarantee. Preserve the complete original installation when studying an old save. Never mix 32-bit extensions with the current server or compiler.

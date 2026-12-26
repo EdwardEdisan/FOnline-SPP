@@ -1,19 +1,20 @@
 ---
 name: project-audit
-description: Простежує залежності компонентів FOnline SPP, шляхи читання й запису даних та вплив запланованих перенесень. Використовуй для архітектурного аудиту, карти модулів або оцінки ризиків реорганізації.
+description: "Use for repository inventories, dependency analysis, duplicate files and impact reviews before a move. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Аудит залежностей SPP
+# SPP Project audit
 
-Відкрий [архітектуру](../../../docs/ARCHITECTURE.md). Обмеж аналіз запитаним компонентом. Для запиту лише на аналіз поверни висновки без правок репозиторію. Для документованого аудиту додай результати до відповідного документа.
+## Locate the inputs
 
-## Як простежити залежність
+Start with git ls-files and git status --short --ignored for the affected path. Record the tracked source, generated copy, shipped copy and mutable installation separately. Compare hashes before classifying duplicates.
 
-- Почни з конкретного файлу, символу або операції. Встанови джерело, генератор, копії та робочий каталог процесу. Для відстежуваних файлів використовуй `git ls-files` і `git grep -n -I`. Окремо перевір локальні копії, якщо вони стосуються запиту.
-- Для AngelScript розрізняй включення, імпорт функції, реєстрацію модуля й виклик за іменем. Перевір секції scripts і binds у `Scripts/scripts.cfg`, заголовки, діалоги й карти. Для циклу наведи кожне ребро з місцем виклику або імпорту.
-- Для даних зістав `Deploy.bat`, `Deploy-Tools.bat`, `cmake/ToolFolders.cmake`, відповідні `tests/Stage*X64.cmake` та код редактора. Простеж складання шляхів із частин, конфігурацію, робочий каталог, запис і повторне розгортання. Умова існування файлу доводить лише перевірку наявності.
-- Для нативного коду звір ціль CMake, підключені заголовки, реєстрацію API й реально завантажувану DLL. Познач зовнішні програми без доступних джерел.
+## Work in the right tree
 
-## Результат
+Trace reads and writes through cmake/StageGame.ps1, cmake/DeployServerData.ps1 and cmake/PublishGame.ps1. Include paths assembled from components and relative working directories. Check the native and script CSV indexes against their generators.
 
-Для кожного суттєвого зв’язку наведи джерело → операцію → споживача, шлях і символ або номер рядка. Відділи підтверджене кодом від спостережень під час запуску та припущень. Вкажи наслідок перенесення, спосіб відтворення на копії й найменшу окремо перевірювану зміну. Познач межі пошуку, якщо споживача знайти не вдалося.
+## Verify and report
+
+Report one row per dependency with the consumer, evidence and action. Flag ignored player data separately. A matching filename alone does not establish ownership.
+
+Use [the project guide](../../../docs/DEPENDENCY-MAP.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

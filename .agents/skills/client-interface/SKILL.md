@@ -1,22 +1,20 @@
 ---
 name: client-interface
-description: Зміни ігрового інтерфейсу ClientGL у FOnline SPP. Використовуй для HUD, екранів, віджетів, оформлення, тексту, координат, миші, клавіатури й масштабування. Вікна настільних редакторів належать tools-development.
+description: "Use for ClientGL layouts, interface scripts, mouse and keyboard input, inventory, HUD or world map interaction. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Інтерфейс ClientGL
+# SPP Client interface
 
-## Локалізувати поведінку
+## Locate the inputs
 
-Спільну обробку клавіш дивись у [Source/Engine/Input](../../../Source/Engine/Input/). Після її зміни перевір обидві програми через `Check-x64.bat Release`. Тест `--CheckGraphicsResources` охоплює зіставлення клавіш, скидання стану й редагування UTF-8.
+Trace the screen through Source/Client/ClientInterface files and Scripts/Client. Locate the input handler, coordinate transform, layout rectangle and rendering call. Inspect Engine.cfg and Client.cfg separately.
 
-Почни з екрана та конкретної дії. Зістав [клієнтські прив’язки](../../../Scripts/scripts.cfg) з [client_interface.fos](../../../Scripts/Client/client_interface.fos), [клавіатурою](../../../Source/Client/ClientKeyboard.cpp), [мишею](../../../Source/Client/ClientMouse.cpp), [прокручуванням](../../../Source/Client/ClientScroll.cpp) та [ClientInterface.cpp](../../../Source/Client/ClientInterface.cpp). Перевір, хто малює елемент, хто приймає клік і де зберігається стан. Для оформлення знайди фактичний шлях ресурсу в [Content/assets](../../../Content/assets/) та його завантажувач.
+## Work in the right tree
 
-## Змінити й перевірити
+Keep hit testing and drawing in the same coordinate space. Check automatic scaling and a manual scale with different aspect ratios. Account for modal overlays, focus and cancellation.
 
-- Розрізняй координати вікна, ігрового поля та логічного інтерфейсу. Зістав перетворення для малювання й визначення області кліку. Перевір обрізання, перекриття, перетягування, втрату фокуса та закриття екрана в межах задачі.
-- Перевір короткий і довгий текст, стан без даних та оновлення після відповіді сервера. Для зміни ігрових правил використовуй [angelscript-development](../angelscript-development/SKILL.md).
-- Для масштабу зістав InterfaceScale у ConfigFile.cpp і [FOConfig](../../../Tools/FOConfig/FOConfig.cs). Перевір автоматичний та ручний режими. Якщо змінено спільні перетворення координат, повтори перевірку в MapperGL.
+## Verify and report
 
-Підготуй клієнт через `.\Build.bat Release client`. Для графічної перевірки запусти з build/x64/client-test команду `.\ClientGL.exe --GraphicsSmoke 30 --FileLog`. За потреби додай `--CheckScale` або `--CheckBorderless` за [BUILD-x64.md](../../../BUILD-x64.md). Перевір свіжий журнал clientlogs та код завершення.
+Build.bat Release client stages ClientGL. Run --GraphicsSmoke 60 with --CheckHud or --CheckInventory and --FileLog. Test --CheckScale and --CheckWorldmap separately where appropriate. Record viewport and interaction results.
 
-Тест кадрів не відкриває автоматично потрібний ігровий екран. Перевір сам екран і введення в тестовій сесії. Зафіксуй роздільність, масштаб, очікуваний і фактичний результат. Якщо немає графічного контексту, явно вкажи межі виконаної перевірки.
+Use [the project guide](../../../docs/ARCHITECTURE.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

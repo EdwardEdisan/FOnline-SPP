@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP World persistence"
+  short_description: "Test save generations, corruption and recovery"
+  default_prompt: "Use $world-recovery to test save generations, corruption and recovery in FOnline SPP. Verify the outcome and report limitations."

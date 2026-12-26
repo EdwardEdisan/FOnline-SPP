@@ -1,3 +1,4 @@
 interface:
-  display_name: "Тестування SPP"
-  short_description: "Перевірки гри, скриптів, редакторів і збережень"
+  display_name: "SPP Regression testing"
+  short_description: "Run reproducible tests on isolated installations"
+  default_prompt: "Use $testing to run reproducible tests on isolated installations in FOnline SPP. Verify the outcome and report limitations."

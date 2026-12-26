@@ -1,3 +1,4 @@
 interface:
-  display_name: "Контент SPP"
-  short_description: "Карти, діалоги, прототипи й локалізація гри"
+  display_name: "SPP Game content"
+  short_description: "Edit maps, prototypes, text and dialogue references"
+  default_prompt: "Use $game-content to edit maps, prototypes, text and dialogue references in FOnline SPP. Verify the outcome and report limitations."

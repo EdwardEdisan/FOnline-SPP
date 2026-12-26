@@ -1,3 +1,4 @@
 interface:
-  display_name: "Документація SPP"
-  short_description: "Архітектура, довідники й передача стану роботи"
+  display_name: "SPP Documentation"
+  short_description: "Maintain English guides, indexes and agent instructions"
+  default_prompt: "Use $documentation to maintain English guides, indexes and agent instructions in FOnline SPP. Verify the outcome and report limitations."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Script indexes"
+  short_description: "Audit compiled imports and content callback bindings"
+  default_prompt: "Use $script-indexes to audit compiled imports and content callback bindings in FOnline SPP. Verify the outcome and report limitations."

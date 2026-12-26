@@ -1,3 +1,4 @@
 interface:
-  display_name: "Рушій SPP"
-  short_description: "C++ рушія, нативні розширення та межі API"
+  display_name: "SPP Native engine"
+  short_description: "Change C++ subsystems and verify shared consumers"
+  default_prompt: "Use $engine-development to change C++ subsystems and verify shared consumers in FOnline SPP. Verify the outcome and report limitations."

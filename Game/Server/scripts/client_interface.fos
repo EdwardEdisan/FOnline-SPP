@@ -568,7 +568,7 @@ void render_iface(uint layer)
         {
             // Most Important Feature Ever Made By Human Race For FOnline Game
 			int yy = 15;
-            DrawText( "FOClassic: Brave New World", 0, 5, __ScreenWidth-5, 10, 0, FONT_TYPE_DEFAULT, FONT_FLAG_CENTERR );
+            DrawText( "FOnline Single Player Project", 0, 5, __ScreenWidth-5, 10, 0, FONT_TYPE_DEFAULT, FONT_FLAG_CENTERR );
             string date = DateTimeToString( __FullSecond );
             DrawText( date, 0, yy, __ScreenWidth-5, 10, 0, FONT_TYPE_DEFAULT, FONT_FLAG_CENTERR );
 

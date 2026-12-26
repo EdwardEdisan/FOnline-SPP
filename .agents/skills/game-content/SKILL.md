@@ -1,23 +1,20 @@
 ---
 name: game-content
-description: Редагування ігрових даних FOnline SPP у Content, зокрема .fodlg, .fomap, .fopro, прототипів NPC, текстів MSG та ресурсів. Використовуй для змін самого світу, реплік, розміщення й параметрів. Код редактора карт належить mapper-development.
+description: "Use for Content data, locations, maps, dialogs, critters, items, text tables or script identifiers. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Контент гри
+# SPP Game content
 
-## Визначити джерело
+## Locate the inputs
 
-Звір [карту розгортання](../../../docs/DEPENDENCY-MAP.md). З Content у Server потрапляють dialogs, maps, proto, text, config та data. Типи персонажів визначає Content/data/CritterTypes.cfg. Content/mapper копіюється до Mapper/data, Content/assets до Client/data, Content/fallout.dat до Client.
+Identify the ID, registration, source encoding and reader. Trace references across Content and Scripts, including dialog conditions, map placements, prototype inheritance and language message IDs.
 
-Перед записом редактором перевір вибраний файл. Поверни до джерел лише потрібні зміни з перевіреної копії. Врахуй локальні правки й конфлікти маніфесту. Не додавай резервні копії, кеші та результати компіляції. Для архіву перевір, що доступний вміст Git LFS, і встанови пріоритет розпакованого файлу та пакета.
+## Work in the right tree
 
-## Перевірити зв’язки
+Edit the smallest source set. Preserve delimiters, placeholders, line endings and stable IDs. For maps check entrances, exits, directions, coordinates and script names. Avoid direct edits in the installed game.
 
-- **Діалог.** Зістав [dialogs.cfg](../../../Content/dialogs/dialogs.cfg), [_dialogs.fos](../../../Scripts/Shared/_dialogs.fos) та файл діалогу. Перевір ID реплік у мовних секціях, переходи, умови, наслідки, лексеми, маркери завершення та `module@function`. Для заміни тексту збережи ідентифікатори й скриптові аргументи.
-- **Карта.** Перевір реєстрацію карти й локації, координати та напрямки, PID об’єктів, призначення діалогів, входи, виходи й обробники. Для групової правки звір кількість об’єктів до запису та фактичні відмінності після відкриття.
-- **Прототип.** Зістав PID з усіма завантажуваними колекціями, списками, картами, константами й описами. Перевір, що сервер справді читає колекцію. Для нової механіки застосуй [angelscript-development](../angelscript-development/SKILL.md).
-- **Текст і ресурси.** Збережи кодування, переноси, підстановки та ключі. Перевір згадки в конфігураціях і фактичний вибір ресурсу у грі.
+## Verify and report
 
-## Підтвердити результат
+Build tools and Release, then run tests/TestContent.ps1 on an unused port. Add a round-trip in the owning editor and exercise the specific map, dialog or item in the game.
 
-Для зміни даних перевір конкретний файл після повторного відкриття та відповідну дію в грі. Для змін маршруту розгортання після збірки Release і Build-Tools.bat використовуй [TestContent.ps1](../../../tests/TestContent.ps1). Він змінює три контрольні копії у build, потребує OpenGL і вільного порту 2251 або параметра -Port. Окремо перевір бажану поведінку власного NPC чи діалогу.
+Use [the project guide](../../../docs/SCRIPT-MODULES.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

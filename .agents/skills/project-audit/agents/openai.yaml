@@ -1,3 +1,4 @@
 interface:
-  display_name: "Аудит SPP"
-  short_description: "Залежності гри, редакторів і розгортання"
+  display_name: "SPP Project audit"
+  short_description: "Trace ownership, dependencies and deployment paths"
+  default_prompt: "Use $project-audit to trace ownership, dependencies and deployment paths in FOnline SPP. Verify the outcome and report limitations."

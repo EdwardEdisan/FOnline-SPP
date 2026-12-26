@@ -1,26 +1,20 @@
 ---
 name: project-refactoring
-description: Виконує структурний рефакторинг FOnline SPP зі збереженням поведінки гри та редакторів. Використовуй для перенесення каталогів, декомпозиції модулів, усунення циклів або продовження реорганізації.
+description: "Use for reorganizing modules, splitting files, renaming directories and retiring compatibility paths. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Рефакторинг SPP
+# SPP Project refactoring
 
-Звір [архітектуру](../../../docs/ARCHITECTURE.md) та [поточний стан](../../../docs/REFACTORING.md) з робочим деревом. Визнач конкретний результат у межах доручення. Для продовження перевір, чи попередній крок уже виконано.
+## Locate the inputs
 
-## Перед зміною
+Review docs/REFACTORING.md and establish a passing baseline. Check encoding, line endings, LFS attributes, imports, command-line entry points and package templates. Preserve local edits.
 
-Встанови, хто читає, записує, копіює й завантажує зачеплені дані. За прогалин застосуй потрібну частину [аудиту](../project-audit/SKILL.md). Вибери сценарій, який покаже зміну поведінки. Зафіксуй вихідний результат або причину, чому його неможливо отримати.
+## Work in the right tree
 
-## Виконання
+Move a cohesive unit with git mv. Update the build graph, includes, string identifiers, role registrations and consumers together. Keep behavior changes reviewable separately. Search slash variants, filename case and bare names.
 
-- Перенось одну пов’язану групу за раз. Одночасно оновлюй реєстрацію, конфігурацію, проєкти збірки, розгортання, тестові копії та читачів у редакторах. Збережи окремі точки запуску Client, Server, Mapper і Tools.
-- Для поділу AngelScript перевір прямі імпорти, спільні заголовки й рядкові прив’язки. Повтори пошук зворотних залежностей після виділення функцій. Зберігай семантику поточного сценарію.
-- Перевір залишкові посилання на старий шлях, включно з варіантами роздільників. Відрізняй історичні згадки від активних залежностей. Для зміни лише регістру на Windows перевір написання в індексі Git.
+## Verify and report
 
-## Доказ результату
+Use clean and incremental deployments, compare inventories and run the affected component. Check git diff HEAD --check and inspect untracked files. Record the evidence and outstanding scenarios.
 
-Для скриптів із кореня в PowerShell використовуй `.\Check-x64.bat Release` для перевірки з джерел через CMake. `.\Check-Scripts.bat` працює з розгорнутими файлами. Перевір актуальність копії перед запуском.
-
-Для змін шляхів перевір чисте розміщення без залишків старих файлів і повторне розгортання на тестовій копії. Виконай сценарії з розділу 6 архітектури для кожного зачепленого інструмента. Вкажи, який файл фактично прочитала гра. Якщо запуск недоступний, виконай доступні статичні перевірки й явно познач невиконані сценарії.
-
-Онови стан тривалої роботи за компонентом. Зазнач зміни, команди, результати, відомі обмеження та наступну конкретну дію. Збережи записи інших напрямків.
+Use [the project guide](../../../docs/REFACTORING.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

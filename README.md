@@ -1,8 +1,8 @@
 # FOnline-SPP
 
-[Готова гра для Windows x64](Game/README.md) міститься в `Game/`. Після клонування з Git LFS запустіть `Game/Server/Server.exe`, потім `Game/Client/ClientGL.exe`. Якщо великі ресурси не завантажилися, виконайте `git lfs pull`.
+[Play the Windows x64 package](Game/README.md) or [build from source](BUILD-x64.md). See the [architecture](docs/ARCHITECTURE.md), [complete directory guide](docs/PROJECT-STRUCTURE.md), [test report](docs/REGRESSION.md) and [agent workflows](AGENTS.md).
 
-FOnline-SPP is a single-player project for Windows x64. The OpenGL client connects to a local server by default. Development takes place on `main`, with its own [roadmap](ROADMAP.md) and release builds.
+FOnline-SPP is a single-player project for Windows x64. The OpenGL client connects to a local server by default. Development takes place on `main`, with [refactoring notes](docs/REFACTORING.md) and an [archived roadmap](ROADMAP.md).
 
 The project builds on [FOnline-BraveNewWorld](https://github.com/Sasabmeg/FOnline-BraveNewWorld), FOClassic and PReloaded. See the [license](LICENSE) and the original project notes below for attribution.
 
@@ -24,7 +24,7 @@ Deploy.bat
 Run-Server.bat
 ```
 
-Wait for `Starting game loop` in `runtime/x64/Server/FOnlineServer.log`, then run `Run-Client.bat`. Use `Run-Mapper.bat` to edit maps offline. The server saves hourly by default and on normal shutdown. The [x64 guide](BUILD-x64.md) covers updates and [world recovery](BUILD-x64.md#збереження-й-відновлення-світу).
+Wait for `Starting game loop` in `runtime/x64/Server/FOnlineServer.log`, then run `Run-Client.bat`. Use `Run-Mapper.bat` to edit maps offline. The server saves hourly by default and on normal shutdown. The [x64 guide](BUILD-x64.md) covers updates and [world recovery](BUILD-x64.md#world-saves-and-recovery).
 
 Windows x64 with OpenGL is the supported engine configuration. Use `Build-Deploy.bat` to build and deploy locally, then `Check-Scripts.bat` to verify the deployed scripts. See [legacy Win32](BUILD-x86.md) and [editor builds](docs/TOOLS.md).
 

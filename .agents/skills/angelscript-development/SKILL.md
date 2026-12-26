@@ -1,27 +1,20 @@
 ---
 name: angelscript-development
-description: Створення й виправлення модулів .fos, ігрових механік, NPC, квестових обробників, імпортів і прив’язок AngelScript у SPP. Для суто текстових та ресурсних змін використовуй game-content.
+description: "Use for .fos modules, script API calls, events, imports, shared declarations and gameplay changes. Applies to the FOnline SPP Windows x64 repository."
 ---
 
-# Ігрові скрипти
+# SPP AngelScript development
 
-## Знайти точку входу
+## Locate the inputs
 
-Нативні прив’язки та обробники прагм шукай у [Source/Engine/Scripting](../../../Source/Engine/Scripting/). Для змін API звір прив’язку в Bindings/*.inl та порядок реєстрації у ScriptBind.cpp з роллю скрипта й окремою збіркою ScriptBindDummy.
+Follow Scripts/scripts.cfg into the correct role and trace literal callbacks from Content. Keep combat, AI, NPC, quest and location logic in the owning module. Use Scripts/Shared only for declarations or logic required by multiple roles.
 
-Для пошуку джерела використовуй `cmake/ScriptSources.ps1`. Джерела лежать у Scripts/Server, Scripts/Client, Scripts/Mapper і Scripts/Shared. Реєстрації визначає Scripts/scripts.cfg. Індекс CSV використовує шляхи скриптів у пакеті. Виконай `tests/TestScriptRoles.ps1` після зміни шляхів або реєстрацій.
+## Work in the right tree
 
-Відкрий [scripts.cfg](../../../Scripts/scripts.cfg). Визнач роль за секціями scripts і binds. Тут є серверні, клієнтські та Mapper-модулі. Врахуй вкладені імена, порожні значення, skip і спеціальні прив’язки. Для зміни атаки, наприклад, простеж `critter_attack` до функції обробника та її викликів бойової системи.
+Preserve function signatures and module identifiers. Check includes and imports separately. Avoid mutual imports by extracting the minimum stable contract. Inspect cmake/ScriptSources.ps1 before moving a module.
 
-Використовуй [індекс](../../../docs/SCRIPT-MODULES.md) для навігації. Звір поточні `#include`, `import ... from`, заголовки, умовну компіляцію та рядкові посилання в Content. Індекс містить вибіркові приклади з даних.
+## Verify and report
 
-## Внести зміну
+Run Check-x64.bat Release and tests/TestScriptRoles.ps1. Inspect all three compiler logs, cycle output and BindingIssues.txt. Execute the changed event with the corresponding content and verify the resulting state.
 
-- Сервер перевіряє дію й змінює стан. Обробник події координує механіки. Специфічні правила локації тримай у відповідному сценарії.
-- Зістав сигнатури у визначенні та споживачах, включно з @, &, напрямком параметрів і типовими аргументами. Перевір можливість відсутнього об’єкта, особливо після таймера або переходу на іншу карту.
-- Для нового модуля визнач роль і реєстрацію за сусідніми робочими прикладами. Для перейменування перевір усі `module@function` в діалогах та ScriptModule у картах. Перевір зворотні імпорти перед виділенням спільної функції.
-- Якщо зміна потребує нативної прив’язки, застосуй [engine-development](../engine-development/SKILL.md). Для клієнтського відображення звір [client-interface](../client-interface/SKILL.md).
-
-## Перевірити поведінку
-
-`.\Check-x64.bat Release` перевіряє скрипти з джерел. `.\Check-Scripts.bat` використовує runtime. Перевір у журналі компіляцію потрібної ролі та завантаження прив’язки. Відтвори подію для дозволеної і відхиленої дії. Для винагород або витрат перевір повторний виклик, а для постійних змін — стан після перезапуску. Вкажи, що перевірено лише компіляцією.
+Use [the project guide](../../../docs/SCRIPT-MODULES.md) for context. Record the input revision, commands, changed paths and any untested behavior. Keep runtime data and test fixtures outside the deliverable.

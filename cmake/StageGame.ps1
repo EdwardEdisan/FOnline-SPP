@@ -66,9 +66,6 @@ foreach ($name in $components) {
                 $settings = $settings.Replace('Port=2238', "Port=$Port")
             } else {
                 $settings = $settings.Replace('RemotePort = 2238', "RemotePort = $Port")
-                if ($Profile -eq 'Client') {
-                    $settings = $settings.Replace('WindowName=FOClassic','WindowName=FOClassic x64')
-                }
             }
             [IO.File]::WriteAllText($path, $settings, $encoding)
         } else {

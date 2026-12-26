@@ -1,3 +1,4 @@
 interface:
-  display_name: "Редактори SPP"
-  short_description: "Розробка редакторів і перевірка ігрових даних"
+  display_name: "SPP Editor development"
+  short_description: "Build and exercise desktop editors and utilities"
+  default_prompt: "Use $tools-development to build and exercise desktop editors and utilities in FOnline SPP. Verify the outcome and report limitations."

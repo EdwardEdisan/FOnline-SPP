@@ -1,238 +1,32 @@
-# Стан рефакторингу SPP
+# Refactoring record
 
-Архітектурні рішення зберігаємо в [ARCHITECTURE.md](ARCHITECTURE.md). Тут фіксуємо останній перевірений стан і наступну конкретну дію для іншої сесії.
+The seven-stage restructuring finished at [d7a5509](https://github.com/EdwardEdisan/FOnline-SPP/commit/d7a5509). Current work is tracked by actual changes and [regression evidence](REGRESSION.md). The [archived roadmap](../ROADMAP.md) uses a different numbering scheme.
 
-## Робочий план
+## Completed work
 
-Після кожної задачі онови відповідні позначки, докази перевірки та наступну дію. Відкриті перевірки етапу 1 залишаються актуальними під час перенесення відповідних компонентів.
+| Stage | Result | Where to verify |
+| --- | --- | --- |
+| 0. Architecture and audit | Defined ownership, runtime boundaries, path checks and migration evidence. | [Architecture](ARCHITECTURE.md), [directory inventory](PROJECT-STRUCTURE.md) |
+| 1. Baseline | Isolated game, editor, content and world checks. Tested backup recovery and protected mutable state. | [Windows guide](../BUILD-x64.md) |
+| 2. Deployment | Unified stage profiles, component-specific ports, manifest conflict detection and retirement of replaced source files. | [Deployment map](DEPENDENCY-MAP.md) |
+| 3. Tools | Centralized sources, shared libraries, resource templates and managed tests. Preserved separate tool entry points. | [Tool integration](TOOLS-INTEGRATION.md) |
+| 4. Content | Established Content roots for dialogs, maps, text, prototypes and art. Tested edits with actual readers. | [Content test](../tests/TestContent.ps1) |
+| 5. Scripts | Established role roots, grouped server logic, eliminated observed import cycles and checked data registrations. | [Module indexes](SCRIPT-MODULES.md) |
+| 6. Native roles | Split client, mapper, server and compiler implementation, removed the embedded single-player path and separated target builds. | [Native audit](NATIVE-AUDIT.md) |
+| 7. Cleanup | Retired obsolete trees and binary copies, consolidated deployment and verified a clean build and publication. | [Current layout](PROJECT-STRUCTURE.md) |
 
-### 0. Архітектура й аудит
+## Migration evidence
 
-- [x] Визначити незалежний розвиток SPP та цільову структуру.
-- [x] Створити AGENTS.md, п’ять скілів і документ передачі роботи.
-- [x] Провести статичний аудит редакторів і залежностей. Звірити 3 212 записів індексу скриптів.
-- [x] Опублікувати контрольний коміт `87e7705`.
+- [da7fbd0](https://github.com/EdwardEdisan/FOnline-SPP/commit/da7fbd0) removed the former Nevada art archive and dependent prototypes. The cleanup retired 1,393 dependent prototypes and resolved retained graphics references. Preserve the supported archive list when editing assets.
+- [9922e3b](https://github.com/EdwardEdisan/FOnline-SPP/commit/9922e3b) retired tracked PReloaded, other and legacy files. The editor migration retained 36 required inputs. Ten template and companion files moved into Config, five world configuration files into Content/config and 21 resource files into Content. Local installations stayed outside version control.
+- The client naming transition separated Engine.cfg, Client.cfg and Resources.cfg. Script options use [General]. DataFiles.cfg remains the entry point. Older customized settings may require manual reconciliation.
+- [d7a5509](https://github.com/EdwardEdisan/FOnline-SPP/commit/d7a5509) moved 225 inputs and retired four nested repository metadata files. The 461 native inventory rows retained the same compile and include consumers after path normalization. The three generated headers matched the earlier build. Six launcher modes were checked with temporary executable probes.
+- The clean local checkout built Release, the three isolated targets, C# tools and FOCmd. Publication matched all 2,453 tracked Game paths. Among non-EXE and non-DLL files, 79 text files differed only by line endings. Preserve existing bytes when reviewing regenerated packages.
 
-### 1. Контрольні перевірки й захист даних
+## Working conventions
 
-- [x] Перевірити Release x64, три ролі AngelScript, запуск сервера та відновлення світу.
-- [x] Перевірити з’єднання клієнта, OpenGL та відкриття карти в Mapper.
-- [x] Зібрати редактори й виконати автоматичні перевірки.
-- [x] Звірити контрольні суми 2 388 файлів.
-- [x] Відтворити втрату правок CritableEditor, захистити дані та додати перевірки конфліктів.
-- [x] Увійти персонажем після перезапуску й звірити змінений напрямок на карті.
-- [x] Перевірити запуск і відгук головних вікон усіх 18 утиліт.
-- [x] Перевірити в грі переміщення статичного об’єкта через Mapper.
-- [x] Перевірити результат редагування діалогу та прототипу NPC у грі.
+Edit the source that owns a file. For changes made through an installed editor, review the saved copy before moving it back to source. Test installation updates separately from first installation. Use an unused destination for publication. Keep server progress and backups out of Git.
 
-### 2. Спільне розгортання
+## Handoff
 
-- [x] Об’єднати підготовку ресурсів Server, Client, Mapper і восьми DLL для гри та тестів.
-- [x] Зберегти конфігурації, окремі порти й підключення діагностики ASan.
-- [x] Перевірити маніфести SHA-256, чисте й повторне розгортання.
-- [x] Обробити видалення й перейменування серверних файлів із маніфесту.
-- [x] Захистити локальні правки й перевірити вилучення старих модулів та їхніх кешів.
-- [x] Повторити перевірки Release, Deploy і тестових профілів.
-- [x] Створити контрольний коміт із логікою розгортання та тестами.
-
-### 3. Tools
-
-- [x] Зіставити 18 програм із маршрутами збірки й пакування. Для двох готових EXE походження вихідного коду потребує уточнення.
-- [x] Створити Tools і перенести перший редактор з перевіркою збірки та запису даних.
-- [x] Перевірити кнопки збереження й завантаження CritableEditor та перенести джерело FOConfig.
-- [x] Перенести Editor.cs, Utilities.cs, CritterPreview.cs і JavaTool.cs у Tools/Shared. Повторно зібрано 10 EXE x64. ToolsTest і тест форми CritableEditor пройшли. Попередній перегляд прототипів залишився на рівні 846 із 861.
-- [x] Перенести DialogGraph.cs і DialogView.cs до Tools/DialogEditor. Build-Tools.bat перевірив 828 діалогів, збереження та повторне відкриття зміненої копії intro_vaultexit.fodlg. До і після перенесення попередження були у 12 файлах.
-- [x] Перенести джерела CritterProtoEditor, NPCEditor, FOMonitor, ObjectEditor, WorldEditor, TiledMapper, бібліотеки DATLib, FOCommon і ScriptHost до Tools.
-- [x] Перенести zlib.net та CSScriptLibrary разом із ліцензіями до Tools/ThirdParty. Визначити шлях до пакетних DLL у ToolPaths.props.
-- [x] Зібрати проєкти з Tools та винести пошук даних табличних редакторів і FOConfig до Shared/GamePaths.cs.
-- [x] Перевірити пакування, запуск і закриття 18 програм у копії інсталяції.
-- [x] Перевірити запуск 14 програм із власним кодом C# з іншого каталогу. Для CritableEditor, FOMonitor, ObjectEditor, TiledMapper і WorldEditor окремо перевірено запуск із порожньої папки. Після завершення вона залишилася порожньою.
-
-### 4. Контент і локальні дані компонентів
-
-- [x] Визначити джерела контенту й робочі копії редакторів у [карті розгортання](DEPENDENCY-MAP.md).
-- [x] Перенести карти, діалоги, прототипи й локалізацію до Content. Зберегти шляхи в маніфесті.
-- [x] Перенести графіку, інтерфейс і звук до Content/assets зі збереженням Git LFS.
-- [x] Перевірити запис копій діалогу, карти й прототипу, доставку до сервера та відкриття карти у Mapper.
-- [x] Закріпити в архітектурі збереження світу в Server/save та резервних копій у Server/save-backups. Налаштування, журнали й кеш залишаються у відповідних компонентах.
-- [x] Перевірити на копії, що повторне розгортання зберігає файли світу, персонажів, резервні копії та локальні налаштування.
-- [x] Адаптувати Mapper і редактори. Перевірити цикл від запису до гри для карти, діалогу й прототипу NPC.
-
-### 5. AngelScript
-
-- [x] Перенести 9 власних модулів Mapper та допоміжні файли. Звірити компіляцію, розгортання і запис карти.
-- [x] Перенести 39 модулів Client та клієнтські включення, перевірити вкладені шляхи й локальні правки.
-- [x] Зібрати джерела в Scripts та розділити модулі Server, Client, Mapper і Shared.
-- [x] Перенести FixDrugs із utils.fos у drugs.fos і виділити з main.fos правило вибору старих збережень.
-- [x] Упорядкувати бій, NPC, AI та квести за локаціями. Перенесено [189 файлів](script-inventory.csv). Імена й SHA-256 усіх 576 файлів джерел, заголовків та конфігурації в зіставленні компілятора збігаються з попередніми.
-- [x] Усунути взаємні імпорти utils з drugs і car. Перевірити FixDrugs та TeleportCar на ізольованих серверах.
-- [x] Усунути решту підтверджених циклів, узгодити назви й оновити індекс залежностей.
-- [x] Перевірити компіляцію трьох ролей та прив’язки з даних. [Результати та обмеження](SCRIPT-MODULES.md) зафіксовано окремо.
-
-### 6. Engine, Client, Server, Mapper
-
-[Аудит нативного коду](NATIVE-AUDIT.md) і [розподіл файлів за цілями](native-inventory.csv) підготовлено. FOCmd збирається в Release x64. Перевірка ShowWorld для формату V1 входить до check-x64-tools.
-
-- [x] Розділити правила CMake для ClientGL, MapperGL, Server і ASCompiler та звірити граф збірки.
-- [x] Перенести власний код MapperGL у Source/Mapper, перевірити збірку, збереження та повторне відкриття копії карти.
-- [x] Перенести власні файли ClientGL у Source/Client, звірити залежності та перевірити запуск ClientGL і MapperGL.
-- [x] Перенести власні файли Server у Source/Server, перевірити ServerPngX64, збереження та повторне завантаження світу.
-- [x] Виділити Source/ASCompiler, перевірити компіляцію трьох ролей і прив’язки з даних.
-- [x] Виділити Source/Engine/Network, перевірити генерацію протоколу, буфери та підключення клієнта до сервера.
-- [x] Перенести Keyboard у Source/Engine/Input і перевірити обробку клавіш у ClientGL та MapperGL.
-- [x] Виділити Source/Engine/Graphics, перевірити рендеринг ClientGL і MapperGL та використання палітри в редакторах.
-- [x] Перенести ResourceManager у Source/Engine/Resources і перевірити кеш анімацій, спрайти та рендеринг ClientGL і MapperGL.
-- [x] Перенести HexManager, CritterCl та ItemHex у Source/Engine/World, перевірити камеру, рендеринг і повторне відкриття карти.
-- [x] Перенести ProtoMap і Deprecated у Source/Engine/World, зберегти копію карти в MapperGL та завантажити її сервером без кешу.
-- [x] Перенести CritterManager, CritterData.h та CritterType у Source/Engine/World, перевірити типи персонажів і 54 NPC на копії ares_enter.
-- [x] Перенести Item і ItemManager в Source/Engine/World, звірити залежність FOCmd й перевірити 14 предметів на копії ares_enter.
-- [x] Виділити Source/Engine/Scripting, звірити параметри компіляції, перевірити три ролі, завантаження DLL і відновлення байткоду.
-- [x] Перенести App.cpp, ConfigFile, IniParser і Log у Source/Engine/Core. Перевірити налаштування та журнали трьох програм.
-- [x] Перенести ConstantsManager, MsgFiles і Utils у Source/Engine/Core та звірити залежності трьох програм.
-- [x] Завершити розподіл реалізацій із кореня foclassic/Source. Window і DataMask перенесено в Core, Access у Network, CraftManager у World. Порожній Client_Font.cpp вилучено.
-- [x] Перенести вісім нативних розширень у Source/Extensions. Звірити залежності та контрольні суми DLL у тестовому пакеті.
-- [x] Вилучити --SinglePlayer, клієнтські слоти та команду збереження через мережу. Залишити окремий локальний сервер і серверні збереження.
-- [x] Розділити CMake за відповідальністю цілей та звірити команди Ninja в чотирьох конфігураціях.
-- [x] Винести завантаження та ініціалізацію інтерфейсу в Source/Client/ClientInterfaceInit.cpp і перевірити обидва режими масштабування.
-- [x] Виділити інвентар і контейнери. Перевірити прокручування, вибір рядка, відображення та введення кількості через --CheckInventory.
-- [x] Завершити поділ ClientInterface.cpp. Перевірити консоль, HUD, інвентар та карту світу.
-- [x] Винести 37 методів Net_Send* у ClientNetSend.cpp, звірити їхні тіла та перевірити підключення з порожнім кешем.
-- [x] Винести NetProcess і 63 обробники Net_On* у сім груп. Звірити спільну перевірку читання буфера та всі виклики диспетчера.
-- [x] Винести підключення, обмін через сокет та розпакування в ClientNetTransport.cpp. Звірити життєвий цикл буферів і відключення.
-- [x] Завершити поділ Client.cpp за відповідальністю. Виділити введення, дії, персонажів, вікно, ефекти, медіа, тексти та клієнтський API AngelScript.
-- [x] Розділити Mapper.cpp за відповідальністю. Виділено 18 модулів, у Mapper.cpp залишилося 559 рядків. Перевірено збірку Release, камеру, масштаб і кеш SPR на landersp_Gate. Після повторного відкриття та збереження обидві копії ares_enter збігаються з оригіналом за SHA-256.
-- [x] Розділити ServerScript.cpp за групами серверного API. Виділено 19 модулів, звірено 426 реалізацій SScriptFunc. У головному файлі залишилося 283 рядки.
-- [x] Розділити ScriptBind.cpp на 13 груп у Source/Engine/Scripting/Bindings. Звірено порядок і вміст викликів реєстрації. У Release x64 скомпільовано скрипти трьох ролей, звіт BindingIssues.txt збігається з попереднім побайтово. ClientGL і MapperGL відтворили по 60 кадрів у тестових копіях.
-- [x] Перевірити окремі збірки та запуск готового пакета з відповідними DLL.
-
-### 7. Очищення
-
-- [x] Вилучити додатковий архів графіки та 1 393 залежні прототипи. PID 9654 використовує базові спрайти, для 25444, 25445 і 25452 підібрано наявну графіку. Повторне розгортання оновлює лише незмінений список архівів клієнта з aecb80a. Користувацькі списки потребують ручного звіряння з Config/Client/DataFiles.cfg. Перевірено копію world0003.fo, підключення клієнта, MapperGL, FOCmd і запуск 18 графічних інструментів. Усі 2 473 файли повторно сформованого пакета збіглися з Game. Статична перевірка графіки залишила ті самі 87 непідтверджених посилань, що й до очищення.
-
-- [x] Підготувати готову гру в Game/ з одним FOConfig, чотирма категоріями інструментів і FOCmd. На копії з індексу Git відкрито 18 вікон, перевірено FOCmd V1, підключення клієнта до сервера, завантаження скриптів, клієнтські DLL та карту landersp_Gate в MapperGL.
-
-- [x] Інвентаризувати other, legacy, залежності та підтверджені дублікати.
-- [x] Прибрати other/ та foclassic/Legacy/. Перенести [посібник із діалогів](reference/FOClassic-ArtOfDialogs_by_ghosthack.pdf), [матеріали про конвертер](reference/tutorials/fodev.net/map-converter.txt) та ілюстрації до docs/reference, а іконку до Tools/FOConfig. Попередній стан відстежуваних файлів доступний у da7fbd0.
-- [x] Прибрати з Game/Server/scripts 20 службових файлів, включно з проєктами Visual Studio та заголовками IntelliSense. Збірка й розгортання беруть ігрові скрипти тільки з Scripts. Генерацію заголовка перевіряє CheckScriptsX64.cmake.
-- [x] Прибрати PReloaded/Tools. Перенесено 36 файлів до Tools. Перевірено чисту збірку редакторів, запуск 18 програм і повторне розгортання зі збереженням локальних налаштувань.
-- [x] Перенести 10 шаблонів і супровідних файлів у Config та 5 конфігурацій світу в Content/config. Перевірено всі профілі StageGame та конфлікти оновлення даних сервера.
-- [x] Перенести дані Server і Mapper та fallout.dat до Content. Редактори знаходять типи й графіку як у Content, так і у встановленій грі. Тести перегляду прототипів до й після перенесення дали 846 із 861.
-- [x] Розділити назви конфігурацій клієнта за призначенням. Engine.cfg читають рушій та Mapper, Client.cfg із секцією [General] читають скрипти, DataFiles.cfg підключає Resources.cfg.
-- [x] Прибрати відстежувані файли PReloaded. Обидва режими Deploy.bat перевірено в ізоляції за контрольними сумами п’яти EXE та восьми DLL і запуском сервера. Відновлення світу з Tools/WorldRecovery перевірено на копії. Локальні дані старої інсталяції залишаються поза Git.
-- [x] Прибрати каталог foclassic. Перенести 225 файлів, вилучити чотири файли метаданих та зайві BAT. Збірка формує EXE в build/x64/Source/Engine, DLL у build/x64/Source/Extensions. Готова гра залишається в Game.
-- [x] Оновити документацію та перевірити збірку з чистого локального клону зі знімком змін.
-
-### Скіли
-
-- [x] project-audit, project-refactoring, build-deploy, tools-development, testing.
-- [x] engine-development, angelscript-development, game-content, client-interface, mapper-development, documentation.
-
-## Стан і докази
-
-**Стан.** Етап 2 зафіксовано у `7ffea61`. На етапі 3 доступні джерела всіх програм зібрано в Tools. Готові пакети залишено без змін. У build/deploy-check-fedf42 виконано PUBLISH та Deploy-Tools на копії. Звірено SHA-256 усіх 18 EXE. Усі головні вікна, включно з обома Java-програмами, відкрилися та закрилися з кодом 0. Це перевірка запуску. Функціональні перевірки окремих редакторів описано нижче й у [карті інструментів](TOOLS-INTEGRATION.md).
-
-Після збірки запускай `powershell.exe -NoProfile -STA -ExecutionPolicy Bypass -File tests/TestCritableEditor.ps1`. На прихованій формі перевірено кнопки збереження й завантаження, побайтне збереження без змін і всі 7 560 значень після зміни першого множника. Візуальне розташування елементів не оцінювали.
-
-Матеріали аудиту — [структура](PROJECT-STRUCTURE.md), [збірка й розгортання](DEPENDENCY-MAP.md), [скрипти](SCRIPT-MODULES.md), [інструменти](TOOLS-INTEGRATION.md).
-
-- [x] Усунути решту 17 пар прямих взаємних імпортів. TestScriptRoles.ps1 перевіряє джерела й індекс. Check-x64.bat Release скомпілював 311 модулів Server, 61 Client та 13 Mapper.
-- [x] На ізольованих копіях перевірено перенесення багі, вхід клієнта, завантаження й запис світу. Сервер видав ненульові ID для всіх трьох подій combat. Тест скасував їх до виконання.
-
-- [x] Check-x64.bat Release перевіряє граф імпортів кожної ролі після препроцесора. Циклів немає. Тест відхилив штучний цикл із трьох модулів. Ізольований сервер повернув шість міст, однакову вартість світу через обидва виклики (0 у новому світі) й підтвердив прапорець пастки та складність 125. Вхід клієнта, запис світу й перевірка резервної копії пройшли.
-
-Check-x64.bat Release перевірив 311 модулів Server, 61 Client і 13 Mapper, 14 858 повних прив’язок даних і 216 буквальних міжрольових викликів. У зареєстрованому контенті немає невідповідностей повних прив’язок. Виправлено тип медичного термінала та вилучено сім посилань на відсутні функції. В ізольованому новому світі термінал отримав workbench@_SierraMed, решта сім об’єктів створилися з нульовим ScriptId. На тестових копіях відхилено відсутню функцію карти, некоректну кількість аргументів діалогу та невідомий модуль прототипу.
-
-**Етап 7 завершено.** Подальший напрям рефакторингу потребує окремого узгодження.
-
-### Етап 7. Перевірка після перенесення рушія
-
-У чистій робочій копії пройшли Release, окремі збірки client, server і mapper, Build-Tools.bat, Check-x64.bat Release та PublishGame.ps1. Перевірено 385 модулів AngelScript. Для всіх 461 файлу нативного індексу набори цілей компіляції та включення збіглися після заміни шляхів.
-
-Deploy.bat Release розгорнув п’ять EXE та вісім DLL із перевіреними SHA-256. ClientGL та MapperGL відмалювали по 30 кадрів. TestContent.ps1 перевірив запуск сервера й відкриття ares_enter. Шість режимів Run-*.bat перевірено підставними EXE на робочий каталог і параметри запуску.
-
-Склад нового пакета збігається з Game за всіма 2 453 шляхами. Серед файлів поза EXE та DLL у 79 текстових файлах відрізняються тільки закінчення рядків. Збережено наявне кодування й закінчення рядків у Game.
-
-Після вилучення двох каталогів пройшли Build-Tools.bat і Check-x64.bat Release. У тестовому пакеті 2 473 файли. Відкрито 18 графічних програм. Відмінності 11 EXE стосуються метаданих компілятора.
-
-### Етап 7. Інвентаризація на da7fbd0
-
-Перевірено 8 544 відстежувані файли робочого дерева з розгорнутими ресурсами Git LFS. Для пошуку збігів згруповано непорожні файли за SHA-256. Із Game отримано 2 629 груп, без Game — 367 груп і 450 додаткових копій (52,7 МіБ). Це обсяг копій у робочому дереві. Він не прогнозує скорочення історії Git. Game зберігаємо як самостійний пакет.
-
-| Ділянка | Результат | Дія перед очищенням |
-|---|---|---|
-| other | 1 529 файлів, 118,3 МіБ. Прямих шляхів до цих підкаталогів у перевірених сценаріях збірки, коді й конфігураціях поза архівними деревами не знайдено | Зберегти оригінали графіки, документацію й матеріали з непідтвердженим походженням до окремої перевірки |
-| foclassic/Legacy | 846 файлів, 25,7 МіБ. Із 557 файлів у [нативному індексі](NATIVE-AUDIT.md) жоден не компілюється й не включається у перевіреній Release x64 | [Build-Config.bat](../Build-Config.bat#L7) використовує FOConfig/app.ico. Перенести іконку в Tools/FOConfig, змінити шлях і перевірити збірку та запуск FOConfig |
-| third_party/sources | SHA-256 усіх 12 tar.gz збігаються з [Dependencies.cmake](../cmake/Dependencies.cmake#L5). Контрольна сума SDK AngelScript збігається з [описом залежностей](DEPENDENCIES.md) | Зберегти всі 13 архівів. SDK потрібен для відтворення змін, компілюється адаптована версія |
-| Tools/ThirdParty | DATLib використовує zlib.net, ScriptHost використовує CSScriptLibrary | Зберегти DLL та обидві ліцензії. ObjectListView та Ionic.Zip також зберігаються в Tools/ThirdParty. |
-| Game | ClientGL, MapperGL, Server, ASCompiler та 8 DLL | Deploy.bat використовує файли з готової інсталяції. SyncPrebuilt.cmake звіряє їх із Release |
-
-Для other/uncompressed звірено SHA-256 з файлами поза other та Game і з розпакованими записами ZIP із Content/assets. Збіг міг мати інше ім’я. Він не доводить взаємозамінність шляхів чи відсутність ручного використання.
-
-| Набір | Файлів | Збігів | Без збігу |
-|---|---:|---:|---:|
-| base | 550 | 536 | 14 |
-| fishing | 209 | 191 | 18 |
-| JinxedJack | 128 | 107 | 21 |
-| PureBlackBlue | 271 | 12 | 259 |
-| PureEvil | 268 | 6 | 262 |
-| traps | 1 | 1 | 0 |
-| Разом | 1 427 | 853 | 574 |
-
-Спочатку перевіряти зміни на окремій копії. Після зміни джерел бінарників порівняти склад обох пакетів, запустити сервер, клієнт, Mapper і редактори. Динамічні шляхи та ручні операції старих редакторів статичний аудит не виключає.
-
-### Етап 6. Перевірка пакетів 26 грудня 2026
-
-Окремо виконано `Build.bat Release client`, `server` і `mapper`. SHA-256 трьох EXE та восьми DLL у кожній тестовій копії Server і Mapper збіглися зі збіркою. У `build/package-51c036eb` запущено копії Deploy.bat зі зміненими шляхами й портами для Release (36265) і prebuilt (36266). У кожному пакеті звірено п’ять EXE та вісім DLL із відповідними джерелами. FOConfig в обох випадках походить із PReloaded/Client.
-
-Обидва сервери завантажили вісім розширень із власного Server/scripts. MapperGL завантажив MapperUtils64.dll, відкрив landersp_Gate та пройшов перевірки камери й масштабу. Після окремого графічного тесту клієнти з порожнім кешем підключилися до локальних серверів, завантажили скрипти й відтворили по 400 кадрів. SHA-256 завантажених із кешу client_parameters64.dll і client_utils64.dll збіглися з копіями відповідного сервера. Вхід персонажем і геймплей не перевіряли.
-
-**Ручні перевірки етапу 5.** Перевірити у грі Fixboy, зміну досвіду й прихованості, підказки ефектів, оновлення списку автомобілів після зміни карти, влучання снарядів і списа, меню GM, ремонт та індикатори рівня й масштабу.
-
-**Вікна утиліт.** Після чистого розгортання всі 18 головних вікон відповіли на перевірку. FOMonitor 0.76 запустився без config.ini після виправлення обробки відсутніх значень. Локальний журнал — `build/windows-76393989/windows.log`. Команда й межі перевірки описані в [TOOLS.md](TOOLS.md).
-
-**Діалог та NPC.** Код редакторів зберіг і повторно відкрив змінений вузол 4 у `intro_vaultexit.fodlg` та прототип NPC 266 у `proto/critters/2238` зі збільшеною з 5 до 6 силою. Під час входу BirchFox тестовий обробник AngelScript викликав RunDialog і AddNpc. Клієнт отримав текст `SPP staging test`, а сервер прочитав у створеного NPC `StatBase[ST_STRENGTH] = 6`. Локальні журнали — `build/redeploy-44bdde8c/qa/contentclient.log` і `contentserver.log`. Автоматичний TestContent.ps1 охоплює запис, повторне читання, розгортання та запуск сервера й Mapper. Перевірка з діагностичним клієнтом була окремою. Штатний тригер діалогу й поведінку NPC в бою не перевіряли.
-
-**Перевірка Mapper.** На ізольованій копії `Server/maps/start_vault.fomap` (PID 2) тестовий AngelScript у MapperGL зберіг карту без змін із тим самим SHA-256, потім перемістив світильник PID 2141 з (72, 28) на (73, 28) через `MoveToHex` і `SaveMap`. Змінився лише рядок `MapX`. Другий процес MapperGL відкрив карту й зберіг ідентичну копію. Обидва запуски показали по 90 кадрів. Сервер завантажив `world0002.fo` з наявним кешем карти. Після входу BirchFox тестовий ClientGL знайшов нуль таких об’єктів на старому гексі й один на новому. Ручне керування редактором і візуальний ефект освітлення не перевірялися. Локальні журнали в `build/redeploy-44bdde8c/qa/` — `edit.log`, `reopen.log` і `mapclient.log`.
-
-**Вхід після перезапуску.** В окремому світі на `localhost:36241` тестова збірка ClientGL автоматизувала реєстрацію BirchFox і вхід через штатні функції клієнта. На карті персонаж змінив напрямок із 2 на 3. Сервер зберіг `world0001.fo` і перевірив резервну копію. Після перезапуску сервер завантажив цей світ і один запис персонажа. Новий процес клієнта увійшов на карту з напрямком 3, ID 1, координатами (72, 29), силою 6 та досвідом 0. Перевірка охоплює зміну напрямку. Ручне введення в інтерфейсі, накопичення досвіду, інвентар і квести залишаються поза її межами. Локальні журнали в `build/redeploy-44bdde8c/qa/` — `Client/clientlogs/`, `first.log`, `Server/FOnlineServer.log` та `relogin.log`.
-
-**Повторне розгортання Release.** У тестовій інсталяції після повторного запуску `Deploy.bat Release` збіглися SHA-256 усіх 21 перевіреного файлу в `Server/save/`, `Server/save-backups/` та серед конфігурацій компонентів, включно із сімома зміненими файлами CFG. Сервер завантажив `world0003.fo`. На двох окремих копіях `Restore-World.ps1` відновив `world0003.fo` з `current` і `world0002.fo` з `previous`. Усі три запуски завершилися з кодом 0 після запису світу й перевірки нової резервної копії. Локальні результати збережені в `build/redeploy-44bdde8c/`. Тест `tests/TestStageGame.ps1` перевіряє також файли персонажів в обох резервних копіях і налаштування мапера.
-
-### Етап 4. Перевірка Content
-
-Перенесено 1 757 файлів без змін вмісту. Після Build-Tools.bat і збірки Release запусти `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestContent.ps1`. Тест використовує код запису редакторів, звіряє SHA-256 трьох змінених копій та запускає сервер і Mapper у build. Потрібні вільний порт 2251 або параметр -Port та OpenGL.
-
-Сервер завантажив intro_vaultexit і ares_enter. Mapper відкрив ares_enter. Окремо клієнт підключився до localhost:2251 і показав 90 кадрів, сервер завантажив world0001.fo й записав world0002.fo. Вхід персонажем і зміни поведінки NPC у грі не перевірялися.
-
-### Спільне розгортання
-
-Deploy.bat і три цілі stage-x64 використовують [спільну процедуру](DEPENDENCY-MAP.md). Перевірено Deploy на копії та Build.bat Release для server, mapper і client. У копії Deploy збережена правка critical_table.fos. Маніфести Deploy, Server і Mapper збігаються побайтно.
-
-Запускай `tests/TestStageGame.ps1` для перевірки чотирьох профілів на тимчасових даних. Тест перевіряє початкові порти, повторне розгортання зі зміненими конфігураціями й картою, збереження світу, виключення кешу й наявність ресурсів. Конфлікти окремо перевіряє `tests/TestDeployServerData.ps1`.
-
-### Захист серверних даних під час Deploy
-
-[DeployServerData.ps1](../cmake/DeployServerData.ps1) перевіряє data, maps, config, dialogs, proto, scripts і text перед копіюванням. Для кожного шляху порівнює SHA-256 джерела, робочої копії та останньої доставленої версії з `runtime/x64/server-data.sha256.csv`.
-
-- Відсутній файл доставляється, чиста копія оновлюється. Однакові файли встановлюють спільну базу.
-- Локальна правка зберігається, поки джерело не змінилося. Для постійної зміни перенеси перевірений результат до джерела.
-- Якщо обидві версії змінилися по-різному або відрізняються без історії, Deploy показує конфлікти та зупиняється до копіювання. Збережи обидва варіанти окремо, узгодь робочу копію у runtime/x64/Server з джерелом у Content або Scripts та повтори Deploy.
-- Коли шлях зникає з джерел, незмінену копію з попереднього маніфесту й відповідні кеші .fosb, .fosp або .fomapb переносимо до `.retired-<GUID>` поруч із маніфестом. Перейменування означає додавання нового шляху та вилучення старого. Локальна правка старого шляху зупиняє оновлення до копіювання. Файли поза обліком залишаються на місці, крім пов’язаних кешів. Видалений локально файл відновлюється з джерела. Заміна атомарна для окремого файлу. Збій вводу-виводу може залишити частково оновлений набір.
-
-Регресійний тест — `powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestDeployServerData.ps1`. У копії build/deploy-check-fedf42 чистий Deploy доставив 2 061 файл. Повторний Deploy зберіг SHA-256 edited.fos з контрольного запуску нижче.
-
-### Контрольний запуск 25 грудня 2026
-
-Локальні журнали та копії розміщено у `build/baseline-87e7705/`. Каталог не входить до Git.
-
-| Сценарій | Результат |
-| --- | --- |
-| Build.bat Release check | Код 0, CarTracker пройшов. Скомпільовано Server 309, Client 59, Mapper 13. Число серверних модулів відрізняється від 310 текстових записів load в аудиті |
-| Build.bat Release з аргументами server, client, mapper окремо | Три тестові середовища підготовлено. Для запуску створено копії без старих збережень і кешу |
-| Server --Start --FileLog --SmokeTest | Ігровий цикл запущено, створено world0001.fo, резервну копію перевірено |
-| ClientGL і MapperGL --GraphicsSmoke 30 | OpenGL 4.6, по 30 кадрів, код 0. Mapper відкрив landersp_Gate (264 × 231). Під час окремого запуску клієнта сервер уже завершив роботу |
-| Повторний запуск клієнта з активним сервером | Сервер завантажив world0001.fo і записав world0002.fo з перевіркою резервної копії. Клієнт підтвердив з’єднання з localhost:2239, потім відключився, показав 90 кадрів. Вхід персонажем не перевірено |
-| Build-Tools.bat | Код 0. Пройшли тести FOConfig та повторного читання DialogEditor, CritterTypesCFG_Editor, CritterProtoEditor і масового редактора NPC |
-| Маніфест data.csv | Повторно звірено 2 388 SHA-256 для відстежуваних файлів Client/data, Client/fallout.dat, Mapper/data і Server/{maps,dialogs,scripts,config,text,proto,data}. Розбіжностей немає |
-
-**Відтворено втрату правки.** У тестовому дереві викликано Data.Init, LoadTable і SaveTable зі зібраного CritableEditor.exe. Запис без правок зберіг SHA-256. Після зміни першого множника з 6 на 7 повторне читання підтвердило всі 7 560 очікуваних значень. Змінений файл збережено як edited.fos. Копіювання лише critical_table.fos з параметрами robocopy із Deploy.bat повернуло початковий SHA-256 і множник 6. Повне розгортання на робочій інсталяції не запускали. Інтерфейси всіх утиліт і вплив множника на бій ще не перевірено.
+For the post-migration validation, see [the regression matrix](REGRESSION.md). Preserve the first failure and rerun evidence for any change to test infrastructure. Review remaining data diagnostics before interpreting an unregistered string as a live defect. Record future work against the revision and component actually changed.

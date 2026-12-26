@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Configuration files"
+  short_description: "Trace configuration readers and preserve user settings"
+  default_prompt: "Use $configuration to trace configuration readers and preserve user settings in FOnline SPP. Verify the outcome and report limitations."

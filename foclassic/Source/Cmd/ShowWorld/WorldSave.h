@@ -7,7 +7,7 @@
 #include "Types.h"
 
 #include "../AI.h"
-#include "../Item.h"
+#include "Item.h"
 
 typedef std::function<void (uint value, const std::string& name)>                                     WorldSaveCallbackCounter;
 typedef std::function<void (void*& object, const std::string& name, const uint& version)>             WorldSaveCallbackObject;

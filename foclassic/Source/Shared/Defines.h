@@ -31,8 +31,6 @@
 // World dump versions
 #define WORLD_SAVE_V1                         (1)  // legacy
 #define WORLD_SAVE_LAST                       (WORLD_SAVE_V1)
-#define SINGLEPLAYER_SAVE_V1                  (1)  // legacy
-#define SINGLEPLAYER_SAVE_LAST                (SINGLEPLAYER_SAVE_V1)
 // Client save
 #define CLIENT_SAVE_V1                        (1)  // legacy
 #define CLIENT_SAVE_LAST                      (CLIENT_SAVE_V1)

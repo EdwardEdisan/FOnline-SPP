@@ -51,7 +51,6 @@ public:
     static bool Process_UserConnect( Client* cl );
     static void Process_UserRegister( Client* cl );
     static void Process_UserLogin( ClientPtr& cl );
-    static void Process_SingleplayerSaveLoad( Client* cl );
     static void Process_Dir( Client* cl );
     static void Process_ChangeItem( Client* cl );
     static void Process_RateItem( Client* cl );
@@ -363,7 +362,7 @@ public:
     static bool SaveClient( Client* cl, bool deferred );
     static bool LoadClient( Client* cl );
     static bool NewWorld();
-    static void SaveWorld( const char* fname );
+    static void SaveWorld();
     static bool LoadWorld( const char* fname );
     static void UnloadWorld();
     static void ClearWorldCaches();
@@ -477,13 +476,6 @@ public:
     static const char* GetScores();     // size == MAX_NAME*SCORES_MAX
     static void        ClearScore( int score );
 
-    // Singleplayer save
-    struct SingleplayerSave_
-    {
-        bool           Valid;
-        ClientSaveData CrData;
-        UInt8Vec       PicData;
-    } static SingleplayerSave;
 
     // Script functions
     #define SCRIPT_ERROR( error )          do { SScriptFunc::ScriptLastError = error; Script::LogError( _FUNC_, error ); } while( 0 )

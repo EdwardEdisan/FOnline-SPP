@@ -17,12 +17,8 @@ set( CLIENT_MAPPER_SOURCES
 	"${GRAPHICS_SOURCE_DIR}/GraphicStructures.h"
 	"${WORLD_SOURCE_DIR}/HexManager.cpp"
 	"${WORLD_SOURCE_DIR}/HexManager.h"
-	Item.cpp
-	Item.h
 	"${WORLD_SOURCE_DIR}/ItemHex.cpp"
 	"${WORLD_SOURCE_DIR}/ItemHex.h"
-	ItemManager.cpp
-	ItemManager.h
 	"${INPUT_SOURCE_DIR}/Keyboard.cpp"
 	"${INPUT_SOURCE_DIR}/Keyboard.h"
 	"${RESOURCES_SOURCE_DIR}/ResourceManager.cpp"
@@ -38,56 +34,62 @@ set( CLIENT_MAPPER_SOURCES
 
 set( CLIENT_SERVER_SOURCES
 	${ENGINE_NET_HEADER_FILE}
-	Access.cpp
-	Access.h
+	"${NETWORK_SOURCE_DIR}/Access.cpp"
+	"${NETWORK_SOURCE_DIR}/Access.h"
 	"${NETWORK_SOURCE_DIR}/BufferManager.cpp"
 	"${NETWORK_SOURCE_DIR}/BufferManager.h"
-	CraftManager.cpp
-	CraftManager.h
-	DataMask.cpp
-	DataMask.h
+	"${WORLD_SOURCE_DIR}/CraftManager.cpp"
+	"${WORLD_SOURCE_DIR}/CraftManager.h"
+	"${CORE_SOURCE_DIR}/DataMask.cpp"
+	"${CORE_SOURCE_DIR}/DataMask.h"
 	"${NETWORK_SOURCE_DIR}/NetProtocol.h"
 	"${NETWORK_SOURCE_DIR}/Network.cpp"
 	"${NETWORK_SOURCE_DIR}/Network.h"
 )
 
 set( MAPPER_SERVER_SOURCES
-	Deprecated.cpp
-	Deprecated.h
-	ProtoMap.cpp
-	ProtoMap.h
+	"${WORLD_SOURCE_DIR}/CritterData.h"
+	"${WORLD_SOURCE_DIR}/CritterManager.cpp"
+	"${WORLD_SOURCE_DIR}/CritterManager.h"
+	"${WORLD_SOURCE_DIR}/Deprecated.cpp"
+	"${WORLD_SOURCE_DIR}/Deprecated.h"
+	"${WORLD_SOURCE_DIR}/ProtoMap.cpp"
+	"${WORLD_SOURCE_DIR}/ProtoMap.h"
 )
 
 set( CLIENT_MAPPER_SERVER_SOURCES
-	App.cpp
-	ConfigFile.cpp
-	ConfigFile.h
-	ConstantsManager.cpp
-	ConstantsManager.h
-	CritterType.cpp
-	CritterType.h
-	IniParser.cpp
-	IniParser.h
+	"${WORLD_SOURCE_DIR}/Item.cpp"
+	"${WORLD_SOURCE_DIR}/Item.h"
+	"${WORLD_SOURCE_DIR}/ItemManager.cpp"
+	"${WORLD_SOURCE_DIR}/ItemManager.h"
+	"${CORE_SOURCE_DIR}/App.cpp"
+	"${CORE_SOURCE_DIR}/ConfigFile.cpp"
+	"${CORE_SOURCE_DIR}/ConfigFile.h"
+	"${CORE_SOURCE_DIR}/ConstantsManager.cpp"
+	"${CORE_SOURCE_DIR}/ConstantsManager.h"
+	"${WORLD_SOURCE_DIR}/CritterType.cpp"
+	"${WORLD_SOURCE_DIR}/CritterType.h"
+	"${CORE_SOURCE_DIR}/IniParser.cpp"
+	"${CORE_SOURCE_DIR}/IniParser.h"
 	LineTracer.h
-	Log.cpp
-	Log.h
-	MsgFiles.cpp
-	MsgFiles.h
+	"${CORE_SOURCE_DIR}/Log.cpp"
+	"${CORE_SOURCE_DIR}/Log.h"
+	"${CORE_SOURCE_DIR}/MsgFiles.cpp"
+	"${CORE_SOURCE_DIR}/MsgFiles.h"
 	MsgStr.h
-	Script.cpp
-	Script.h
-	ScriptBind.cpp
-	ScriptBind.h
-	ScriptReservedFunctions.cpp
-	ScriptReservedFunctions.h
-	ScriptPragmas.cpp
-	ScriptPragmas.h
-	ScriptUtils.cpp
-	ScriptUtils.h
-	SinglePlayer.cpp
-	SinglePlayer.h
-	Utils.cpp
-	Utils.h
-	Window.cpp
-	Window.h
+	"${SCRIPTING_SOURCE_DIR}/Script.cpp"
+	"${SCRIPTING_SOURCE_DIR}/Script.h"
+	"${SCRIPTING_SOURCE_DIR}/ScriptBind.cpp"
+	"${SCRIPTING_SOURCE_DIR}/ScriptBind.h"
+	"${SCRIPTING_SOURCE_DIR}/ScriptContextPool.h"
+	"${SCRIPTING_SOURCE_DIR}/ScriptReservedFunctions.cpp"
+	"${SCRIPTING_SOURCE_DIR}/ScriptReservedFunctions.h"
+	"${SCRIPTING_SOURCE_DIR}/ScriptPragmas.cpp"
+	"${SCRIPTING_SOURCE_DIR}/ScriptPragmas.h"
+	"${SCRIPTING_SOURCE_DIR}/ScriptUtils.cpp"
+	"${SCRIPTING_SOURCE_DIR}/ScriptUtils.h"
+	"${CORE_SOURCE_DIR}/Utils.cpp"
+	"${CORE_SOURCE_DIR}/Utils.h"
+	"${CORE_SOURCE_DIR}/Window.cpp"
+	"${CORE_SOURCE_DIR}/Window.h"
 )

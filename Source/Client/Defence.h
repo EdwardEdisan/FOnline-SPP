@@ -19,24 +19,15 @@
 
 uint UIDDUMMY0 = 0xF145668A;
 uint UIDDUMMY1 = 321125;
-uint UIDCACHE2[5];
 uint UIDDUMMY2 = UINT_MAX;
-uint UIDXOR = 0xF145668A;
 uint UIDDUMMY3[33];
-uint UIDCALC = 0x45012345;
 uint UIDDUMMY4[13];
-uint UIDOR = 0;
 uint UIDDUMMY5 = 23423111;
 uint UIDDUMMY6[17];
 uint UIDDUMMY7 = UINT_MAX;
-uint UIDCACHE[5];
 uint UIDDUMMY8 = 23423111;
 uint UIDDUMMY9[55];
 uint UIDDUMMY10 = UINT_MAX;
-
-#define CHECK_UID0( uid )                  (uid[0] != *UID0 || uid[1] != *UID1 || uid[2] != *UID2 || uid[3] != *UID3 || uid[4] != *UID4)
-#define CHECK_UID1( uid )                  (uid[0] != UIDCACHE[0] || uid[1] != UIDCACHE[1] || uid[2] != UIDCACHE[2] || uid[3] != UIDCACHE[3] || uid[4] != UIDCACHE[4])
-#define CHECK_UID2( uid )                  (uid[0] != UIDCACHE2[0] || uid[1] != UIDCACHE2[1] || uid[2] != UIDCACHE2[2] || uid[3] != UIDCACHE2[3] || uid[4] != UIDCACHE2[4])
 
 #define UID_FLAGS( result, set, unset )    SETFLAG( result, set ); UNSETFLAG( result, unset )
 #define UID_CALC( result )                 UIDXOR ^= result; UIDOR |= result; UIDCALC += result

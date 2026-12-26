@@ -24,7 +24,6 @@
 #include "ScriptBind.h"
 #include "ScriptUtils.h"
 #include "Server.h"
-#include "SinglePlayer.h"
 #include "Text.h"
 #include "Vars.h"
 #include "WorldStorage.h"
@@ -99,7 +98,6 @@ Mutex                       FOServer::ClientsDataLocker;
 volatile uint               FOServer::LastClientId = 0;
 ScoreType                   FOServer::BestScores[SCORES_MAX];
 Mutex                       FOServer::BestScoresLocker;
-FOServer::SingleplayerSave_ FOServer::SingleplayerSave;
 MutexSynchronizer           FOServer::LogicThreadSync;
 
 BINARY_SIGNATURE( ClientSaveSignature, BINARY_TYPE_CLIENTSAVE, CLIENT_SAVE_LAST );
@@ -152,7 +150,6 @@ FOServer::FOServer()
     memzero( &Statistics, sizeof(Statistics) );
     memzero( &ServerFunctions, sizeof(ServerFunctions) );
     LastClientId = 0;
-    SingleplayerSave.Valid = false;
     VarsGarbageLastTick = 0;
     RequestReloadClientScripts = false;
     MEMORY_PROCESS( MEMORY_STATIC, sizeof(FOServer) );
@@ -452,9 +449,6 @@ void FOServer::DeleteClientFile( const char* client_name )
 
 void FOServer::AddSaveClient( Client* cl )
 {
-    if( Singleplayer )
-        return;
-
     SCOPE_LOCK( SaveClientsLocker );
 
     cl->AddRef();
@@ -540,33 +534,11 @@ void FOServer::MainLoop()
         // Synchronize point
         LogicThreadSync.SynchronizePoint();
 
-        // Synchronize single player data
-        #ifdef FO_WINDOWS
-        if( Singleplayer )
-        {
-            // Check client process
-            if( WaitForSingleObject( SingleplayerClientProcess, 0 ) == WAIT_OBJECT_0 )
-            {
-                FOQuit = true;
-                break;
-            }
-
-            SingleplayerData.Refresh();
-
-            if( SingleplayerData.Pause != Timer::IsGamePaused() )
-            {
-                SynchronizeLogicThreads();
-                Timer::SetGamePause( SingleplayerData.Pause );
-                ResynchronizeLogicThreads();
-            }
-        }
-        #endif
-
         // World saver
         if( static_cast<int>( Timer::FastTick() - SaveWorldNextTick ) >= 0 )
         {
             SynchronizeLogicThreads();
-            SaveWorld( NULL );
+            SaveWorld();
             SaveWorldNextTick = Timer::FastTick() + SaveWorldTime;
             ResynchronizeLogicThreads();
         }
@@ -646,7 +618,7 @@ void FOServer::MainLoop()
     Job::ProcessDeferredReleasing();
 
     WriteLog( "Final world save requested.\n" );
-    SaveWorld( NULL );
+    SaveWorld();
 
     // Last unlock
     sync_mngr->UnlockAll();
@@ -1120,8 +1092,7 @@ void FOServer::Net_Listen( void* )
         static ev_token_bucket_cfg* rate_cfg = NULL;
         if( !rate_cfg )
             rate_cfg = ev_token_bucket_cfg_new( rate, rate, rate, rate, NULL );
-        if( !Singleplayer )
-            bufferevent_set_rate_limit( bev, rate_cfg );
+        bufferevent_set_rate_limit( bev, rate_cfg );
 
         // Setup callbacks
         Client::NetIOArg* arg = new Client::NetIOArg();
@@ -1253,7 +1224,7 @@ void FOServer::NetIO_Input( bufferevent* bev, void* arg )
     if( read_len )
     {
         cl->Bin.Lock();
-        if( read_len > INT_MAX || (!Singleplayer && cl->Bin.GetCurPos() + read_len >= GameOpt.FloodSize) )
+        if( read_len > INT_MAX || (cl->Bin.GetCurPos() + read_len >= GameOpt.FloodSize) )
         {
             WriteLogF( _FUNC_, " - Flood.\n" );
             cl->Disconnect();
@@ -1425,7 +1396,7 @@ void FOServer::NetIO_Input( Client::NetIOArg* io )
     }
 
     cl->Bin.Lock();
-    if( cl->Bin.GetCurPos() + io->Bytes >= GameOpt.FloodSize && !Singleplayer )
+    if( cl->Bin.GetCurPos() + io->Bytes >= GameOpt.FloodSize )
     {
         WriteLogF( _FUNC_, " - Flood.\n" );
         cl->Bin.Reset();
@@ -1574,10 +1545,6 @@ void FOServer::Process( ClientPtr& cl )
                     Process_UserRegister( cl );
                     BIN_END( cl );
                     break;
-                case NETMSG_SINGLEPLAYER_SAVE_LOAD:
-                    Process_SingleplayerSaveLoad( cl );
-                    BIN_END( cl );
-                    break;
                 default:
                     cl->Bin.SkipMsg( msg );
                     BIN_END( cl );
@@ -1598,7 +1565,7 @@ void FOServer::Process( ClientPtr& cl )
     else if( cl->GameState == STATE_TRANSFERRING )
     {
         #define CHECK_BUSY                                                                                          \
-            if( cl->IsBusy() && !Singleplayer ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; \
+            if( cl->IsBusy() ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; \
             }
 
         BIN_BEGIN( cl );
@@ -1642,7 +1609,7 @@ void FOServer::Process( ClientPtr& cl )
         #define MESSAGES_PER_CYCLE    (5)
         #define CHECK_BUSY_AND_LIFE                                                                                            \
             if( !cl->IsLife() )                                                                                                \
-                break; if( cl->IsBusy() && !Singleplayer ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; \
+                break; if( cl->IsBusy() ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; \
             }
         #define CHECK_NO_GLOBAL \
             if( !cl->GetMap() ) \
@@ -1651,14 +1618,14 @@ void FOServer::Process( ClientPtr& cl )
                 if( cl->GetMap() || !cl->GroupMove ) \
                     break;
                 #define CHECK_AP_MSG                                                                                                      \
-                    uint8 ap; cl->Bin >> ap; if( !Singleplayer ) { if( !cl->IsTurnBased() ) { if( ap > cl->GetParam( ST_ACTION_POINTS ) ) \
-                                                                                                  break; if( (int)ap > cl->GetParam( ST_CURRENT_AP ) ) { cl->Bin.MoveReadPos( -int(sizeof(msg) + sizeof(ap) ) ); BIN_END( cl ); return; } } }
+                    uint8 ap; cl->Bin >> ap; if( !cl->IsTurnBased() ) { if( ap > cl->GetParam( ST_ACTION_POINTS ) ) \
+                                                                                                  break; if( (int)ap > cl->GetParam( ST_CURRENT_AP ) ) { cl->Bin.MoveReadPos( -int(sizeof(msg) + sizeof(ap) ) ); BIN_END( cl ); return; } }
         #define CHECK_AP( ap )                                                                                  \
-            if( !Singleplayer ) { if( !cl->IsTurnBased() ) { if( (int)(ap) > cl->GetParam( ST_ACTION_POINTS ) ) \
-                                                                 break; if( (int)(ap) > cl->GetParam( ST_CURRENT_AP ) ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; } } }
+            if( !cl->IsTurnBased() ) { if( (int)(ap) > cl->GetParam( ST_ACTION_POINTS ) ) \
+                                                                 break; if( (int)(ap) > cl->GetParam( ST_CURRENT_AP ) ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; } }
         #define CHECK_REAL_AP( ap )                                                                                          \
-            if( !Singleplayer ) { if( !cl->IsTurnBased() ) { if( (int)(ap) > cl->GetParam( ST_ACTION_POINTS ) * AP_DIVIDER ) \
-                                                                 break; if( (int)(ap) > cl->GetRealAp() ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; } } }
+            if( !cl->IsTurnBased() ) { if( (int)(ap) > cl->GetParam( ST_ACTION_POINTS ) * AP_DIVIDER ) \
+                                                                 break; if( (int)(ap) > cl->GetRealAp() ) { cl->Bin.MoveReadPos( -int(sizeof(msg) ) ); BIN_END( cl ); return; } }
 
         for( int i = 0; i < MESSAGES_PER_CYCLE; i++ )
         {
@@ -1920,12 +1887,6 @@ void FOServer::Process( ClientPtr& cl )
                 case NETMSG_SEND_KARMA_VOTING:
                 {
                     Process_KarmaVoting( cl );
-                    BIN_END( cl );
-                    continue;
-                }
-                case NETMSG_SINGLEPLAYER_SAVE_LOAD:
-                {
-                    Process_SingleplayerSaveLoad( cl );
                     BIN_END( cl );
                     continue;
                 }
@@ -3415,27 +3376,9 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
 
 void FOServer::SaveGameInfoFile()
 {
-    // Singleplayer info
-    uint sp = (SingleplayerSave.Valid ? SINGLEPLAYER_SAVE_LAST : 0);
-    AddWorldSaveData( &sp, sizeof(sp) );
-    if( SingleplayerSave.Valid )
-    {
-        // Critter data
-        ClientSaveData& csd = SingleplayerSave.CrData;
-        AddWorldSaveData( csd.Name, sizeof(csd.Name) );
-        AddWorldSaveData( &csd.Data, sizeof(csd.Data) );
-        AddWorldSaveData( &csd.DataExt, sizeof(csd.DataExt) );
-        uint te_count = (uint)csd.TimeEvents.size();
-        AddWorldSaveData( &te_count, sizeof(te_count) );
-        if( te_count )
-            AddWorldSaveData( &csd.TimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) );
-
-        // Picture data
-        uint pic_size = (uint)SingleplayerSave.PicData.size();
-        AddWorldSaveData( &pic_size, sizeof(pic_size) );
-        if( pic_size )
-            AddWorldSaveData( &SingleplayerSave.PicData[0], pic_size );
-    }
+    // Keep the world header layout. Character data lives in save/clients.
+    uint reserved = 0;
+    AddWorldSaveData( &reserved, sizeof(reserved) );
 
     // Time
     AddWorldSaveData( &GameOpt.YearStart, sizeof(GameOpt.YearStart) );
@@ -3455,47 +3398,9 @@ bool FOServer::LoadGameInfoFile( void* f )
 {
     WriteLog( "Load game info...\n" );
 
-    // Singleplayer info
-    uint sp = 0;
-    if( !FileRead( f, &sp, sizeof(sp) ) )
+    uint reserved = 0;
+    if( !FileRead( f, &reserved, sizeof(reserved) ) || reserved != 0 )
         return false;
-    if( sp != 0 )
-    {
-        WriteLog( "Load singleplayer info...\n" );
-
-        // Critter data
-        ClientSaveData& csd = SingleplayerSave.CrData;
-        csd.Clear();
-
-        if( !FileRead( f, csd.Name, sizeof(csd.Name) ) )
-            return false;
-
-        if( !FileRead( f, &csd.Data, sizeof(csd.Data) ) )
-            return false;
-        if( !FileRead( f, &csd.DataExt, sizeof(csd.DataExt) ) )
-            return false;
-        uint te_count = (uint)csd.TimeEvents.size();
-        if( !FileRead( f, &te_count, sizeof(te_count) ) )
-            return false;
-        if( te_count )
-        {
-            csd.TimeEvents.resize( te_count );
-            if( !FileRead( f, &csd.TimeEvents[0], te_count * sizeof(Critter::CrTimeEvent) ) )
-                return false;
-        }
-
-        // Picture data
-        uint pic_size = 0;
-        if( !FileRead( f, &pic_size, sizeof(pic_size) ) )
-            return false;
-        if( pic_size )
-        {
-            SingleplayerSave.PicData.resize( pic_size );
-            if( !FileRead( f, &SingleplayerSave.PicData[0], pic_size ) )
-                return false;
-        }
-    }
-    SingleplayerSave.Valid = (sp != 0);
 
     // Time
     if( !FileRead( f, &GameOpt.YearStart, sizeof(GameOpt.YearStart) ) )
@@ -3644,7 +3549,6 @@ bool FOServer::InitReal()
         Script::SetConcurrentExecution( false );
     LogicMT = (LogicThreadCount != 1);
 
-    if( !Singleplayer )
     {
         // Reserve memory
         ConnectedClients.reserve( MAX_CLIENTS_IN_GAME );
@@ -3665,15 +3569,14 @@ bool FOServer::InitReal()
     {}                                                // Mapper scripts
     if( !ReloadExternalScripts( APP_TYPE_CLIENT ) )
         return false;                                 // Client scripts, after language packs initialization
-    if( !Singleplayer && FileExist( "save/publishing" ) )
+    if( FileExist( "save/publishing" ) )
     {
         WriteLog( "Interrupted world publication. Restore from save-backups before starting.\n" );
         return false;
     }
-    if( !Singleplayer && !LoadClientsData() )
+    if( !LoadClientsData() )
         return false;
-    if( !Singleplayer )
-        LoadBans();
+    LoadBans();
 
     // Managers
     if( !AIMngr.Init() )
@@ -3711,7 +3614,6 @@ bool FOServer::InitReal()
     Script::RunPrepared();
 
     // World loading
-    if( !Singleplayer )
     {
         // Copy of data
         if( !LoadWorld( NULL ) || (SaveWorldIndex && !MapMngr.GetLocationsCount()) )
@@ -3736,7 +3638,7 @@ bool FOServer::InitReal()
     Statistics.ServerStartTick = Timer::FastTick();
 
     // Net
-    const int configured_port = Singleplayer ? 0 : ConfigFile->GetInt( "Server", "Port", 4000 );
+    const int configured_port = ConfigFile->GetInt( "Server", "Port", 4000 );
     if( configured_port < 0 || configured_port > UINT16_MAX )
     {
         WriteLog( "Invalid server port<%d>.\n", configured_port );
@@ -3759,16 +3661,10 @@ bool FOServer::InitReal()
     #endif
 
     uint16 port;
-    if( !Singleplayer )
     {
         port = static_cast<uint16>( configured_port );
 
         WriteLog( "Starting server on port<%u>.\n", port );
-    }
-    else
-    {
-        port = 0;
-        WriteLog( "Starting server on free port.\n", port );
     }
 
     sockaddr_in sin;
@@ -3788,24 +3684,13 @@ bool FOServer::InitReal()
         return false;
     }
 
-    if( Singleplayer )
-    {
-        socklen_t namelen = sizeof(sin);
-        if( getsockname( ListenSock, (sockaddr*)&sin, &namelen ) )
-        {
-            WriteLog( "Getsockname error.\n" );
-            return false;
-        }
-        WriteLog( "Taked port<%u>.\n", sin.sin_port );
-    }
-
     if( listen( ListenSock, SOMAXCONN ) == SOCKET_ERROR )
     {
         WriteLog( "Listen error!" );
         return false;
     }
 
-    if( !Singleplayer && SaveWorldIndex )
+    if( SaveWorldIndex )
     {
         char loaded[MAX_FOPATH];
         Str::Format( loaded, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), SaveWorldIndex );
@@ -3942,8 +3827,6 @@ bool FOServer::InitReal()
     ScriptSystemUpdate();
 
     // World saver
-    if( Singleplayer )
-        WorldSaveManager = 0;                // Disable deferred saving
     if( WorldSaveManager )
     {
         DumpBeginEvent.Disallow();
@@ -3961,19 +3844,6 @@ bool FOServer::InitReal()
     SaveWorldNextTick = Timer::FastTick() + SaveWorldTime;
 
     Active = true;
-
-    // Inform client about end of initialization
-    #ifdef FO_WINDOWS
-    if( Singleplayer )
-    {
-        if( !SingleplayerData.Lock() )
-        {
-            return false;
-        }
-        SingleplayerData.NetPort = sin.sin_port;
-        SingleplayerData.Unlock();
-    }
-    #endif
 
     return true;
 }
@@ -4601,9 +4471,6 @@ bool FOServer::LoadClientsData()
 
 bool FOServer::SaveClient( Client* cl, bool deferred )
 {
-    if( Singleplayer )
-        return true;
-
     if( Str::Compare( cl->Name, "err" ) || !cl->GetId() )
     {
         WriteLogF( _FUNC_, " - Trying save not valid client.\n" );
@@ -4638,9 +4505,6 @@ bool FOServer::SaveClient( Client* cl, bool deferred )
 
 bool FOServer::LoadClient( Client* cl )
 {
-    if( Singleplayer )
-        return true;
-
     CritDataExt* data_ext = cl->GetDataExt();
     if( !data_ext )
     {
@@ -4752,14 +4616,11 @@ namespace
     };
 }
 
-void FOServer::SaveWorld( const char* fname )
+void FOServer::SaveWorld()
 {
-    if( !fname && Singleplayer )
-        return;                           // Disable autosaving in singleplayer mode
-
     DirectWorldSave output;
     char auto_fname[MAX_FOPATH] = {};
-    if( !WorldSaveManager && !fname && FileExist( "save/publishing" ) )
+    if( !WorldSaveManager && FileExist( "save/publishing" ) )
     {
         WorldStorage::Error( "previous interrupted publication" );
         return;
@@ -4780,11 +4641,11 @@ void FOServer::SaveWorld( const char* fname )
         // Save directly to file
         tick = Timer::AccurateTick();
         Str::Format( auto_fname, "%sworld%04d.fo", FileManager::GetFullPath( NULL, PATH_SERVER_SAVE ), SaveWorldIndex + 1 );
-        output.file = std::make_unique<WorldStorage::PendingFile>( fname ? fname : auto_fname );
+        output.file = std::make_unique<WorldStorage::PendingFile>( auto_fname );
         directWorldOutput = output.file->Get();
         if( !directWorldOutput )
         {
-            WorldStorage::Error( fname ? fname : auto_fname );
+            WorldStorage::Error( auto_fname );
             return;
         }
     }
@@ -4834,7 +4695,7 @@ void FOServer::SaveWorld( const char* fname )
     AddWorldSaveData( &version, sizeof(version) );
 
     FileHandle marker;
-    if( !WorldSaveManager && !fname )
+    if( !WorldSaveManager )
     {
         marker.reset( FileOpen( "save/publishing", true, true ) );
         if( !marker )
@@ -4875,20 +4736,17 @@ void FOServer::SaveWorld( const char* fname )
     {
         if( WorldStorage::failed || !output.file->Commit() )
         {
-            WorldStorage::Error( fname ? fname : auto_fname );
+            WorldStorage::Error( auto_fname );
             return;
         }
-        if( !fname )
+        marker.reset();
+        if( !FileDelete( "save/publishing" ) )
         {
-            marker.reset();
-            if( !FileDelete( "save/publishing" ) )
-            {
-                WorldStorage::Error( "cannot finalize publication" );
-                return;
-            }
-            WriteLog( "World committed <%s>.\n", auto_fname );
-            WorldStorage::Backup( auto_fname );
+            WorldStorage::Error( "cannot finalize publication" );
+            return;
         }
+        WriteLog( "World committed <%s>.\n", auto_fname );
+        WorldStorage::Backup( auto_fname );
         SaveWorldIndex = (SaveWorldIndex + 1) % WORLD_SAVE_MAX_INDEX;
     }
 
@@ -5127,9 +4985,6 @@ void FOServer::ClearWorldCaches()
 
     // Script functions
     Script::ResizeCache( 0 );
-
-    // Singleplayer header
-    SingleplayerSave.Valid = false;
 }
 
 void FOServer::AddWorldSaveData( void* data, size_t size )
@@ -5358,14 +5213,9 @@ void FOServer::VarsGarbarger( bool force )
 
     // Get client and npc ids
     UIntSet ids_clients;
-    if( !Singleplayer )
     {
         for( auto it = ClientsData.begin(), end = ClientsData.end(); it != end; ++it )
             ids_clients.insert( (*it).ClientId );
-    }
-    else
-    {
-        ids_clients.insert( 1 );
     }
 
     // Get npc ids

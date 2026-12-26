@@ -385,8 +385,7 @@
 #define CLIENT_SCREEN_USE                                 (31)
 #define CLIENT_SCREEN_PERK                                (32)
 #define CLIENT_SCREEN_WM_TOWNVIEW                         (33)
-#define CLIENT_SCREEN_LOADSAVE                            (34)
-#define CLIENT_SCREEN_LAST                                (CLIENT_SCREEN_LOADSAVE) // extensions/scripts
+#define CLIENT_SCREEN_LAST                                (CLIENT_SCREEN_WM_TOWNVIEW) // extensions/scripts
 
 // Colors
 // not included (see SpriteManager.h):

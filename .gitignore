@@ -83,10 +83,10 @@ CrashDump*.txt
 /Scripts/**/*.fosp
 /PReloaded/Server/cache_fail
 
-/PReloadedServer/extensions/Debug/
-/PReloadedServer/extensions/Release/
-/PReloadedServer/extensions/**/Debug/
-/PReloadedServer/extensions/**/Release/
+/Source/Extensions/Debug/
+/Source/Extensions/Release/
+/Source/Extensions/**/Debug/
+/Source/Extensions/**/Release/
 
 /PReloaded/Tools/WorldEditor/Cache.dat
 /PReloaded/Tools/WorldEditor/WorldEditor.user.cfg

@@ -5,7 +5,7 @@
 #include <cstring>
 #include <vector>
 #include "ScriptABI64.h"
-#include "../foclassic/Source/ScriptContextPool.h"
+#include "../Source/Engine/Scripting/ScriptContextPool.h"
 
 extern "C" asQWORD CallX64(const asQWORD*, const asQWORD*, int, asQWORD);
 extern "C" asQWORD GetReturnedDouble();

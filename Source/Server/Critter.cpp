@@ -12,7 +12,6 @@
 #include "NetProtocol.h"
 #include "Random.h"
 #include "Script.h"
-#include "SinglePlayer.h"
 #include "ThreadSync.h"
 #include "Text.h"
 #include "Timer.h"
@@ -3758,7 +3757,7 @@ uint Client::GetOfflineTime()
 
 bool Client::IsToPing()
 {
-    return GameState == STATE_PLAYING && Timer::FastTick() >= pingNextTick && !GetParam( TO_TRANSFER ) && !Singleplayer;
+    return GameState == STATE_PLAYING && Timer::FastTick() >= pingNextTick && !GetParam( TO_TRANSFER );
 }
 
 void Client::PingClient()

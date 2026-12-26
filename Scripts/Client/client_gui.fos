@@ -389,7 +389,6 @@ void GUI_Init()
     CreateScreen(CLIENT_SCREEN_USE, null);
     CreateScreen(CLIENT_SCREEN_PERK, null);
     CreateScreen(CLIENT_SCREEN_WM_TOWNVIEW, null);
-    CreateScreen(CLIENT_SCREEN_LOADSAVE, null);
     for(uint i = 0, j = AllScreens.length(); i < j; i++)
         AllScreens[i].IsHardcoded = true;
 }

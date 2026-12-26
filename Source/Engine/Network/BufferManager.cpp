@@ -572,7 +572,6 @@ bool BufferManager::NeedProcess()
         case NETMSG_CHECK_UID3:
         case NETMSG_CHECK_UID4:
         case NETMSG_REGISTER:
-        case NETMSG_SINGLEPLAYER_SAVE_LOAD:
         case NETMSG_ADD_PLAYER:
         case NETMSG_ADD_NPC:
         case NETMSG_CRITTER_LEXEMS:
@@ -841,7 +840,6 @@ void BufferManager::SkipMsg( uint msg )
         case NETMSG_CHECK_UID3:
         case NETMSG_CHECK_UID4:
         case NETMSG_REGISTER:
-        case NETMSG_SINGLEPLAYER_SAVE_LOAD:
         case NETMSG_ADD_PLAYER:
         case NETMSG_ADD_NPC:
         case NETMSG_CRITTER_LEXEMS:
@@ -929,7 +927,6 @@ bool BufferManager::IsValidMsg( uint msg )
         case NETMSG_LOGIN:
         case NETMSG_LOGIN_SUCCESS:
         case NETMSG_REGISTER:
-        case NETMSG_SINGLEPLAYER_SAVE_LOAD:
         case NETMSG_REGISTER_SUCCESS:
         case NETMSG_PING:
         case NETMSG_ADD_PLAYER:

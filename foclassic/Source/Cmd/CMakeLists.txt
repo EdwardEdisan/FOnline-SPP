@@ -8,7 +8,7 @@ project( FOClassic VERSION 0.1
 add_executable( FOCmd "" )
 target_sources( FOCmd
 	PRIVATE
-		${SOURCE_DIR}/App.cpp
+		"${CORE_SOURCE_DIR}/App.cpp"
 
 		Command.h
 		MainCmd.cpp
@@ -19,7 +19,7 @@ target_sources( FOCmd
 		ShowWorld/WorldSaveDump.cpp
 		ShowWorld/WorldSaveDump.h
 )
-target_include_directories( FOCmd PRIVATE ${FOCLASSIC_INCLUDE_DIR} ${CMAKE_CURRENT_LIST_DIR} )
+target_include_directories( FOCmd PRIVATE ${FOCLASSIC_INCLUDE_DIR} ${CMAKE_CURRENT_LIST_DIR} "${SOURCE_DIR}" "${CORE_SOURCE_DIR}" "${WORLD_SOURCE_DIR}" )
 target_link_libraries( FOCmd Platform Shared )
 
 if( MSVC )

@@ -17,7 +17,6 @@
 #include "Log.h"
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
-#include "SinglePlayer.h"
 #include "Timer.h"
 #include "Thread.h"
 #include "Version.h"
@@ -97,69 +96,6 @@ int main( int argc, char** argv )
     signal( SIGPIPE, SIG_IGN );
     #endif
 
-    // Singleplayer mode initialization
-    #ifdef FO_WINDOWS
-    char full_path[MAX_FOPATH] = { 0 };
-    char path[MAX_FOPATH] = { 0 };
-    char name[MAX_FOPATH] = { 0 };
-    GetModuleFileName( NULL, full_path, MAX_FOPATH );
-    FileManager::ExtractPath( full_path, path );
-    FileManager::ExtractFileName( full_path, name );
-    if( Str::Substring( name, "SinglePlayer" ) || CommandLine->IsOption( "SinglePlayer" ) )
-    {
-        WriteLog( "SinglePlayer mode.\n" );
-        Singleplayer = true;
-        Timer::SetGamePause( true );
-
-        // Create interprocess shared data
-        HANDLE map_file = SingleplayerData.Init();
-        if( !map_file )
-        {
-            WriteLog( "Can't map shared data to memory.\n" );
-            return 0;
-        }
-
-        // Fill interprocess initial data
-        if( SingleplayerData.Lock() )
-        {
-            // Initialize other data
-            SingleplayerData.NetPort = 0;
-            SingleplayerData.Pause = true;
-
-            SingleplayerData.Unlock();
-        }
-        else
-        {
-            WriteLog( "Can't lock mapped file.\n" );
-            return 0;
-        }
-
-        // Config parsing
-        string server_exe = ConfigFile->GetStr( SECTION_CLIENT, "ServerAppName", "Server.exe" );
-        string server_path = ConfigFile->GetStr( SECTION_CLIENT, "ServerPath", "..\\Server\\" );
-        string server_cmdline = ConfigFile->GetStr( SECTION_CLIENT, "ServerCommandLine" );
-
-        // Process attributes
-        PROCESS_INFORMATION server;
-        memzero( &server, sizeof(server) );
-        STARTUPINFOA        sui;
-        memzero( &sui, sizeof(sui) );
-        sui.cb = sizeof(sui);
-        HANDLE client_process = OpenProcess( SYNCHRONIZE, TRUE, GetCurrentProcessId() );
-        char   command_line[2048];
-
-        // Start server
-        Str::Format( command_line, "\"%s%s\" --SinglePlayer %p:%p --LogPath %s %s", server_path.c_str(), server_exe.c_str(), map_file, client_process, path, server_cmdline.c_str() );
-        if( !CreateProcess( NULL, command_line, NULL, NULL, TRUE, NORMAL_PRIORITY_CLASS, NULL, server_path.c_str(), &sui, &server ) )
-        {
-            WriteLog( "Can't start server process, error<%u>.\n", GetLastError() );
-            return 0;
-        }
-        CloseHandle( server.hProcess );
-        CloseHandle( server.hThread );
-    }
-    #endif
-
     // Check for already opened window
     #ifndef DEV_VERSION
     # ifdef FO_WINDOWS
@@ -206,6 +142,20 @@ int main( int argc, char** argv )
         {
             const bool passed = GraphicsResourcesX64::CheckScale();
             WriteLog( "Display scale check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        if( CommandLine->IsOption( "CheckHud" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckHud( *FOEngine );
+            WriteLog( "HUD check: %s.\n", passed ? "passed" : "failed" );
+            if( !passed )
+                GameOpt.Quit = true;
+        }
+        if( CommandLine->IsOption( "CheckInventory" ) )
+        {
+            const bool passed = GraphicsResourcesX64::CheckInventory( *FOEngine );
+            WriteLog( "Inventory check: %s.\n", passed ? "passed" : "failed" );
             if( !passed )
                 GameOpt.Quit = true;
         }
@@ -256,10 +206,6 @@ int main( int argc, char** argv )
     #endif
 
     // Finish
-    #ifdef FO_WINDOWS
-    if( Singleplayer )
-        SingleplayerData.Finish();
-    #endif
     WriteLog( "FOClassic finished.\n" );
     LogFinish();
     Timer::Finish();

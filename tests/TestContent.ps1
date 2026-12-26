@@ -6,7 +6,7 @@ $work = Join-Path $root "build\content-$([guid]::NewGuid())"
 $server = "$work\stage\Server"
 $mapper = "$work\stage\Mapper"
 $bin = "$root\build\x64\foclassic\Source"
-$libs = "$root\build\x64\PReloaded\Server\extensions"
+$libs = "$root\build\x64\Source\Extensions"
 function Invoke-Smoke($directory, $name, $options) {
     $p = Start-Process -FilePath "$directory\$name.exe" -WorkingDirectory $directory -ArgumentList $options -WindowStyle Hidden -PassThru
     if (!$p.WaitForExit(180000)) { $p.Kill(); throw "$name timed out" }

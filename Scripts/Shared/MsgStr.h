@@ -98,13 +98,9 @@
 #define STR_BARTER_OFFER                (280)
 #define STR_BARTER_TALK                 (281)
 #define STR_BARTER_END                  (282)
-#define STR_MENUOPT_SAVEGAME            (290)
-#define STR_MENUOPT_LOADGAME            (291)
 #define STR_MENUOPT_OPTIONS             (292)
 #define STR_MENUOPT_EXIT                (293)
 #define STR_MENUOPT_RESUME              (294)
-#define STR_LOGIN_NEWGAME               (300)
-#define STR_LOGIN_LOADGAME              (301)
 #define STR_LOGIN_PLAY                  (302)
 #define STR_LOGIN_REGISTRATION          (303)
 #define STR_LOGIN_OPTIONS               (304)
@@ -349,12 +345,6 @@
 #define STR_NET_LOGIN_SCRIPT_FAIL       (1048)
 #define STR_NET_PERMANENT_DEATH         (1049)
 
-#define STR_SP_SAVE_SUCCESS             (1070)
-#define STR_SP_SAVE_FAIL                (1071)
-#define STR_SP_LOAD_SUCCESS             (1072)
-#define STR_SP_LOAD_FAIL                (1073)
-#define STR_SP_NEW_GAME_SUCCESS         (1074)
-#define STR_SP_NEW_GAME_FAIL            (1075)
 
 // Parameters
 #define STR_PARAM_NAME_(index)          (100000+(index)*10+1)

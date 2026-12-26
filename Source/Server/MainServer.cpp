@@ -16,7 +16,6 @@
 #include "Network.h"
 #include "Script.h"
 #include "Server.h"
-#include "SinglePlayer.h"
 #include "Text.h"
 #include "Thread.h"
 #include "Vars.h"
@@ -120,7 +119,7 @@ int main( int argc, char** argv )
     #ifdef FO_WINDOWS
     // Own this installation before opening logs or touching the save directory.
     FileHandle instance;
-    if( !CommandLine->IsOption( "SinglePlayer" ) && !CommandLine->IsOption( "Service" ) )
+    if( !CommandLine->IsOption( "Service" ) )
     {
         HANDLE lock = CreateFileW( L"server.lock", GENERIC_WRITE, 0, nullptr, OPEN_ALWAYS,
                                    FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, nullptr );
@@ -168,48 +167,7 @@ int main( int argc, char** argv )
         return 0;
     }
 
-    // Check single player parameters
-    Singleplayer = CommandLine->IsOption( "SinglePlayer" );
-    if( Singleplayer )
-    {
-        # ifdef FO_WINDOWS
-        Timer::SetGamePause( true );
-
-        // Logging
-
-        if( !CommandLine->IsOption( "NoLogPath" ) )
-        {
-            string log_path = CommandLine->GetStr( "LogPath" );
-            if( !log_path.empty() )
-            {
-                // Str::EraseFrontBackSpecificChars( log_path );
-                log_path += "FOnlineServer.log";
-                LogToFile( log_path.c_str() );
-            }
-        }
-        WriteLog( "Singleplayer mode.\n" );
-
-        // Shared data
-        vector<string> sp = CommandLine->GetStrVec( "SinglePlayer", ':' );
-        if( sp.size() != 2 )
-        {
-            WriteLog( "Invalid SinglePlayer data" );
-            return 0;
-        }
-
-        HANDLE map_file = NULL;
-        if( sscanf( Str::FormatBuf( "%s %s", sp[0].c_str(), sp[1].c_str() ), "%p%p", &map_file, &SingleplayerClientProcess ) != 2 || !SingleplayerData.Attach( map_file ) )
-        {
-            WriteLog( "Can't attach to mapped file<%p>.\n", map_file );
-            return 0;
-        }
-        # else
-        return 0;
-        # endif
-    }
-
     // GUI
-    if( !Singleplayer || CommandLine->IsOption( "ShowUI" ) )
     {
         Fl::lock();         // Begin GUI multi threading
         GUIInit();
@@ -267,7 +225,7 @@ int main( int argc, char** argv )
     }
 
     // Autostart
-    if( Singleplayer || CommandLine->IsOption( "Start" ) )
+    if( CommandLine->IsOption( "Start" ) )
     {
         if( GuiWindow )
         {
@@ -286,7 +244,7 @@ int main( int argc, char** argv )
     SyncManager::GetForCurThread()->UnlockAll();
     if( GuiWindow )
     {
-        const bool exitOnFinish = Singleplayer || CommandLine->IsOption( "SmokeTest" );
+        const bool exitOnFinish = CommandLine->IsOption( "SmokeTest" );
         while( GuiWindow->shown() && !(exitOnFinish && LoopFinished) )
         {
             Fl::wait( 0.05 );

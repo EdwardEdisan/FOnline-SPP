@@ -12,7 +12,6 @@
 #include "Log.h"
 #include "Mapper.h"
 #include "Script.h"
-#include "SinglePlayer.h"
 #include "Thread.h"
 #include "Timer.h"
 #include "Version.h"
@@ -140,10 +139,6 @@ int main( int argc, char** argv )
     #endif
 
     // Finish
-    #ifdef FO_WINDOWS
-    if( Singleplayer )
-        SingleplayerData.Finish();
-    #endif
     WriteLog( "FOnline finished.\n" );
     LogFinish();
 

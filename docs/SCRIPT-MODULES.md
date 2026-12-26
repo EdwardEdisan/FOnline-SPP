@@ -39,7 +39,7 @@ ScriptModule і ScriptName перелічують карти за точним �
 
 - [TestScriptRoles.ps1](../tests/TestScriptRoles.ps1) звіряє розташування зареєстрованих модулів із ролями та перевіряє індекс за шляхами пакета.
 - [TestStageGame.ps1](../tests/TestStageGame.ps1) перевіряє чотири джерела, конфігурацію, вкладені імена, конфлікти та локальні зміни.
-- [MapperUtils.cpp](../PReloaded/Server/extensions/MapperUtils/MapperUtils.cpp) включає Scripts/Mapper/_mapper_defines.fos. [reloaded.h](../PReloaded/Server/extensions/reloaded.h) включає спільні FOClassic.fos і _defines.fos. Після зміни цих файлів перебудуй розширення.
+- [MapperUtils.cpp](../Source/Extensions/MapperUtils/MapperUtils.cpp) включає Scripts/Mapper/_mapper_defines.fos. [reloaded.h](../Source/Extensions/reloaded.h) включає спільні FOClassic.fos і _defines.fos. Після зміни цих файлів перебудуй розширення.
 - Для компіляції з кореня виконай `Check-x64.bat Release`. Окремий приклад для вкладеного модуля — `PReloaded\Server\scripts\compile_client.bat client\client_CarTracker.fos`.
 
 ### Посилання з контенту

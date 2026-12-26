@@ -96,6 +96,108 @@ struct GraphicsResourcesX64
     #endif
 
     #ifdef FOCLASSIC_CLIENT
+    static bool CheckHud( FOClient& client )
+    {
+        if( !SprMngr.BeginScene( 0xffff00ff ) )
+            return false;
+
+        // Use the world map console without a character or a network session.
+        const int screen = client.ScreenModeMain;
+        const Rect panel = client.WorldmapWPanel;
+        const int history = client.ConsoleHistoryCur;
+        const uint cursor = client.ConsoleCur;
+        const bool active = client.ConsoleActive;
+        const auto text = client.ConsoleStr;
+        client.ScreenModeMain = CLIENT_MAIN_SCREEN_WORLDMAP;
+        client.WorldmapWPanel = Rect( 32, 32, 288, 96 );
+        client.ConsoleActive = false;
+        client.ConsoleHistory.push_back( "HUD test" );
+        client.ConsoleKeyDown( DIK_RETURN, "" );
+        client.ConsoleKeyDown( DIK_UP, "" );
+        bool input = client.ConsoleActive && client.ConsoleStr == "HUD test" && client.ConsoleCur == 8;
+        client.ConsoleDraw();
+        client.ConsoleKeyDown( DIK_DOWN, "" );
+        input = input && client.ConsoleStr.empty() && !client.ConsoleCur;
+        client.ConsoleKeyDown( DIK_RETURN, "" );
+        input = input && !client.ConsoleActive;
+        client.ConsoleHistory.pop_back();
+        client.ConsoleHistoryCur = history;
+        client.ConsoleActive = active;
+        client.ConsoleStr = text;
+        client.ConsoleCur = cursor;
+        client.WorldmapWPanel = panel;
+        client.ScreenModeMain = screen;
+
+        Rect bar( 32, 128, 96, 144 );
+        PointVec points;
+        uint tick = 0;
+        client.DrawIndicator( bar, points, 0xffffffff, 50, tick, false, true );
+        SprMngr.Flush();
+        std::array<uint, 256 * 64> pixels {};
+        glReadPixels( 32, MODE_HEIGHT - 96, 256, 64, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+        const auto painted = []( uint color ) { return color != 0xffff00ffu; };
+        const bool console = std::count_if( pixels.begin(), pixels.end(), painted ) > 10;
+        glReadPixels( 28, MODE_HEIGHT - 132, 8, 8, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+        const bool indicator = points.size() == 1 && std::any_of( pixels.begin(), pixels.begin() + 64, painted );
+        SprMngr.EndScene();
+        WriteLog( "HUD input=%d console=%d indicator=%d.\n", input, console, indicator );
+        return input && console && indicator;
+    }
+
+    static bool CheckInventory( FOClient& client )
+    {
+        ProtoItem proto;
+        proto.PicInv = Str::GetHash( "art\\intrface\\scrnorth.frm" );
+        ItemVec items( 3 );
+        for( uint i = 0; i < items.size(); ++i )
+        {
+            items[i].Id = 101 + i;
+            items[i].Proto = &proto;
+        }
+
+        const Rect list( 20, 20, 100, 100 );
+        const int x = GameOpt.MouseX, y = GameOpt.MouseY;
+        auto pick = [&]( int mx, int my, int scroll ) {
+            GameOpt.MouseX = mx;
+            GameOpt.MouseY = my;
+            return client.GetCurContainerItemId( list, 40, scroll, items );
+        };
+        const bool selected = pick( 19, 20, 0 ) == 0 && pick( 20, 20, 0 ) == 101 &&
+                              pick( 30, 59, 1 ) == 102 && pick( 30, 60, 1 ) == 103 &&
+                              pick( 30, 60, 2 ) == 0;
+        GameOpt.MouseX = x;
+        GameOpt.MouseY = y;
+        if( !selected || client.GetContainerItem( items, 102 ) != &items[1] || client.GetContainerItem( items, 999 ) )
+            return false;
+
+        const int value = client.SplitValue;
+        const bool pressed = client.SplitValueKeyPressed;
+        client.SplitValueKeyPressed = false;
+        client.SplitKeyDown( DIK_2, "" );
+        client.SplitKeyDown( DIK_NUMPAD3, "" );
+        bool typed = client.SplitValue == 23;
+        client.SplitKeyDown( DIK_BACK, "" );
+        typed = typed && client.SplitValue == 2;
+        client.SplitKeyDown( DIK_DELETE, "" );
+        typed = typed && client.SplitValue == 0;
+        client.SplitValue = value;
+        client.SplitValueKeyPressed = pressed;
+        if( !typed || !ResMngr.GetInvAnim( proto.PicInv ) || !SprMngr.BeginScene( 0xffff00ff ) )
+            return false;
+
+        // Scroll past the first item and hide the dragged second item. Only one row remains.
+        client.ContainerDraw( list, 40, 1, items, 102 );
+        SprMngr.Flush();
+        auto painted = [&]( int top ) {
+            std::array<uint, 80 * 40> pixels {};
+            glReadPixels( list.L, MODE_HEIGHT - top - 40, 80, 40, GL_RGBA, GL_UNSIGNED_BYTE, pixels.data() );
+            return std::any_of( pixels.begin(), pixels.end(), []( uint pixel ) { return pixel != 0xffff00ffu; } );
+        };
+        const bool rendered = painted( list.T ) && !painted( list.T + 40 );
+        SprMngr.EndScene();
+        return rendered;
+    }
+
     static bool CheckWorldmapFrame( FOClient& client )
     {
         // Exercise the real map tiles and panel without opening a network session.

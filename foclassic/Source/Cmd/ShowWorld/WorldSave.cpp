@@ -11,7 +11,7 @@
 #include "WorldSave.h"
 
 #include "../AI.h"
-#include "../Item.h"
+#include "Item.h"
 
 using namespace std;
 
@@ -72,7 +72,6 @@ static void StaticAsserts()
 
     STATIC_ASSERT( sizeof(WorldSignature) == 6 );
 
-    static const uint sizeof_str = sizeof(string);
     static const uint sizeof_ptr = sizeof(void*);
     static const uint sizeof_vec = sizeof(vector<void*>);
 
@@ -89,16 +88,18 @@ static void StaticAsserts()
     STATIC_ASSERT( sizeof(WorldSave::Object::CritterTimeEventV1) == 16 );
     STATIC_ASSERT( sizeof(WorldSave::Object::ItemDataV1) == 120 ); // used in NetProtocol.h (sic!)
 
-    // constructed
+    // Constructed objects are read field by field. Account for native pointer
+    // alignment separately from the fixed sizes of the saved records above.
+    STATIC_ASSERT( sizeof_ptr == 4 || sizeof_ptr == 8 );
     STATIC_ASSERT( sizeof(WorldSave::Object::ScoreV1) == 76 );
-    STATIC_ASSERT( sizeof(WorldSave::Object::LocationV1) == 8 + sizeof_ptr + sizeof_vec );
+    STATIC_ASSERT( sizeof(WorldSave::Object::LocationV1) == (sizeof_ptr == 8 ? 24 : 12) + sizeof_vec );
     STATIC_ASSERT( sizeof(WorldSave::Object::MapV1) == 8 + sizeof_ptr );
-    STATIC_ASSERT( sizeof(WorldSave::Object::CritterV1) == 8 + (sizeof_ptr * 2) + sizeof_vec );
-    STATIC_ASSERT( sizeof(WorldSave::Object::ItemV1) == 20 + (sizeof_ptr * 2) );
+    STATIC_ASSERT( sizeof(WorldSave::Object::CritterV1) == (sizeof_ptr == 8 ? 32 : 16) + sizeof_vec );
+    STATIC_ASSERT( sizeof(WorldSave::Object::ItemV1) == (sizeof_ptr == 8 ? 40 : 28) );
     STATIC_ASSERT( sizeof(WorldSave::Object::VarV1) == 18 + /*padding*/ 2 );
     STATIC_ASSERT( sizeof(WorldSave::Object::HoloV1) == 13 + (sizeof_ptr * 2) + /*padding*/ 3 );
-    STATIC_ASSERT( sizeof(WorldSave::Object::AnyDataV1) == 12 + sizeof_ptr + sizeof_vec );
-    STATIC_ASSERT( sizeof(WorldSave::Object::TimeEventV1) == 22 + sizeof_ptr + sizeof_vec + /*padding*/ 2 );
+    STATIC_ASSERT( sizeof(WorldSave::Object::AnyDataV1) == (sizeof_ptr == 8 ? 24 : 16) + sizeof_vec );
+    STATIC_ASSERT( sizeof(WorldSave::Object::TimeEventV1) == (sizeof_ptr == 8 ? 40 : 28) + sizeof_vec );
     STATIC_ASSERT( sizeof(WorldSave::Object::ScriptFunctionV1) == 8 + sizeof_ptr );
 }
 

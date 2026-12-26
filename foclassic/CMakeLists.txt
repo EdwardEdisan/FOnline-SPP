@@ -53,6 +53,8 @@ set( FOCLASSIC_ROOT_DIR                  "${CMAKE_CURRENT_LIST_DIR}" )
 set( FOCLASSIC_BINARY_DIR                "${CMAKE_CURRENT_BINARY_DIR}" )
 
 # main directories
+set( CORE_SOURCE_DIR                     "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Core" )
+set( SCRIPTING_SOURCE_DIR                "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Scripting" )
 set( WORLD_SOURCE_DIR                    "${FOCLASSIC_ROOT_DIR}/../Source/Engine/World" )
 set( RESOURCES_SOURCE_DIR                "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Resources" )
 set( GRAPHICS_SOURCE_DIR                 "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Graphics" )

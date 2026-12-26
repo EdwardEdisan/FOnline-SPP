@@ -12,13 +12,15 @@
 
 | Що шукаємо | Де шукати |
 | --- | --- |
-| Гексагональна карта й представлення персонажів та предметів у ClientGL і MapperGL | [Source/Engine/World](../Source/Engine/World/) |
+| Спільний код запуску, конфігурації, журналювання, константи, тексти, вікна, бітові маски й утиліти | [Source/Engine/Core](../Source/Engine/Core/) |
+| Інтеграція AngelScript з рушієм, прив’язки API та завантаження DLL | [Source/Engine/Scripting](../Source/Engine/Scripting/) |
+| Крафт для ClientGL і Server, предмети та типи персонажів для трьох ролей, прототипи карт та NPC для MapperGL і Server, відображення карт та об’єктів у ClientGL і MapperGL | [Source/Engine/World](../Source/Engine/World/) |
 | Менеджер ресурсів і кеш анімацій ClientGL та MapperGL | [Source/Engine/Resources](../Source/Engine/Resources/) |
 | Рендеринг, спрайти, шейдери й 3D-анімації | [Source/Engine/Graphics](../Source/Engine/Graphics/) |
 | Клавіатурне введення ClientGL і MapperGL | [Source/Engine/Input](../Source/Engine/Input/) |
-| Мережа, буфери й протокол ClientGL і Server | [Source/Engine/Network](../Source/Engine/Network/) |
+| Мережа, пакування команд, буфери й протокол ClientGL і Server | [Source/Engine/Network](../Source/Engine/Network/) |
 | Решта рушія і спільний код клієнта, сервера та Mapper | [foclassic/Source](../foclassic/Source/) |
-| Нативні розширення гри та заголовки для взаємодії з рушієм | [PReloaded/Server/extensions](../PReloaded/Server/extensions/) |
+| Нативні розширення гри та заголовки для взаємодії з рушієм | [Source/Extensions](../Source/Extensions/) |
 | Власні модулі та включення Client | [Scripts/Client](../Scripts/Client/) |
 | Нативний код клієнта ClientGL | [Source/Client](../Source/Client/) |
 | Нативний код сервера | [Source/Server](../Source/Server/) |
@@ -32,6 +34,8 @@
 | Клієнтські ресурси й оформлення інтерфейсу | [Content/assets](../Content/assets/) |
 | Код додаткових редакторів та утиліт | [Tools](../Tools/) і [карта джерел](TOOLS-INTEGRATION.md) |
 | Збірка, підготовка тестових копій, розгортання | [CMakeLists.txt](../CMakeLists.txt), [cmake](../cmake/), [tests](../tests/), [Deploy.bat](../Deploy.bat) |
+| Параметри програм рушія, системні бібліотеки й копіювання EXE та PDB | [foclassic/Source/cmake](../foclassic/Source/cmake/) |
+| Тестові програми, інструментування ASan, підготовка копій та перевірки | [TestPrograms](../cmake/TestPrograms.cmake), [AddressSanitizer](../cmake/AddressSanitizer.cmake), [StageTargets](../cmake/StageTargets.cmake), [CheckTargets](../cmake/CheckTargets.cmake) |
 
 Назва каталогу не завжди вказує, де виконується код. Для скрипта спочатку перевіряємо секції Server, Client і Mapper у `scripts.cfg`, потім його імпорти, включення та прив’язки з даних.
 
@@ -98,7 +102,7 @@ FOnline-SPP/
 
 ### Де зберігається прогрес
 
-Навіть в одиночній грі прогрес належить серверному світу. Сервер записує світ у `Server/save/worldNNNN.fo`, а записи персонажів — у `Server/save/clients/`. Для перенесення світу зупини сервер і збережи весь каталог `Server/save/` разом із `Server/save-backups/`. Копіювання лише файлу світу може залишити персонажів поза копією.
+Run-x64.bat запускає локальний Server і ClientGL як окремі процеси. Клієнт підключається через localhost. Створення світу, завантаження та збереження належать серверу. Сервер записує світ у `Server/save/worldNNNN.fo`, а записи персонажів — у `Server/save/clients/`. Для перенесення світу зупини сервер і збережи весь каталог `Server/save/` разом із `Server/save-backups/`. Копіювання лише файлу світу може залишити персонажів поза копією.
 
 Кожен компонент зберігає налаштування, журнали й кеш у власному каталозі. Спільну папку користувацьких даних не створюємо. Оновлення клієнта або редакторів не повинно змінювати світ сервера. `Content/` у репозиторії містить вихідні ресурси. Під час розгортання вони потрапляють до Client і Server.
 

@@ -1,0 +1,18 @@
+add_executable(ServerPngX64 EXCLUDE_FROM_ALL tests/ServerPngX64.c Source/Server/ServerPng.c)
+target_link_libraries(ServerPngX64 PRIVATE png_static)
+target_compile_options(ServerPngX64 PRIVATE /W4)
+add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
+target_link_libraries(ClientMediaX64 PRIVATE assimp spp_test_encoder vorbisfile)
+add_executable(FileHandleX64 EXCLUDE_FROM_ALL tests/FileHandleX64.cpp)
+target_include_directories(FileHandleX64 PRIVATE "${CMAKE_BINARY_DIR}/foclassic/CMake/include")
+target_link_libraries(FileHandleX64 PRIVATE Shared)
+add_executable(AngelScriptX64 tests/AngelScriptX64.cpp)
+target_link_libraries(AngelScriptX64 PRIVATE angelscript)
+add_executable(PreprocessorX64 tests/PreprocessorX64.cpp)
+target_link_libraries(PreprocessorX64 PRIVATE angelscript-preprocessor)
+if(SPP_ASAN)
+    add_executable(ExtensionUnloadX64 EXCLUDE_FROM_ALL tests/ExtensionUnloadX64.cpp)
+    add_custom_target(check-asan-unload
+        COMMAND ExtensionUnloadX64 "$<TARGET_FILE:MapperUtils>" 2242
+        DEPENDS ExtensionUnloadX64 MapperUtils VERBATIM)
+endif()

@@ -21,10 +21,6 @@ CrashDump*.txt
 
 /Tools/WorldEditor/WorldEditor.user.cfg
 
-Server/extensions/Debug/
-Server/extensions/Release/
-Server/extensions/**/Debug/
-Server/extensions/**/Release/
 .vs
 *.opensdf
 *.sdf

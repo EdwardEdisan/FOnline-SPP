@@ -580,13 +580,13 @@ void WorldSaveDump::ReadCritterData( const std::string& base, WorldSave::Object:
 
     for( uint x = 0; x < sizeof(data->Bag) / sizeof(data->Bag[0]); x++ )
     {
-        uint                             offset = sizeof(data->Bag) * x;
+        uint                             offset = offsetof( WorldSave::Object::CritterDataV1, Bag ) + sizeof(data->Bag[0]) * x;
         WorldSave::Object::CritterBagV1& bag = data->Bag[x];
 
         object.Insert( base, Str::FormatBuf( "Bag[%u]::ItemPid", x ), to_string( (long long)bag.ItemPid ), sizeof(bag.ItemPid), offset + offsetof( WorldSave::Object::CritterBagV1, ItemPid ) );
         object.Insert( base, Str::FormatBuf( "Bag[%u]::MinCnt", x ), to_string( (long long)bag.MinCnt ), sizeof(bag.MinCnt), offset + offsetof( WorldSave::Object::CritterBagV1, MinCnt ) );
         object.Insert( base, Str::FormatBuf( "Bag[%u]::MaxCnt", x ), to_string( (long long)bag.MaxCnt ), sizeof(bag.MaxCnt), offset + offsetof( WorldSave::Object::CritterBagV1, MaxCnt ) );
-        object.Insert( base, Str::FormatBuf( "Bag[%u]::ItemSlot", x ), to_string( (long long)bag.ItemSlot ), sizeof(bag.ItemPid), offset + offsetof( WorldSave::Object::CritterBagV1, ItemSlot ) );
+        object.Insert( base, Str::FormatBuf( "Bag[%u]::ItemSlot", x ), to_string( (long long)bag.ItemSlot ), sizeof(bag.ItemSlot), offset + offsetof( WorldSave::Object::CritterBagV1, ItemSlot ) );
     }
 }
 

@@ -128,18 +128,6 @@
    //////////////////////////////////////////////////////////////////////////
  */
 
-#define NETMSG_SINGLEPLAYER_SAVE_LOAD         MAKE_NETMSG_HEADER( NETUID_SINGLEPLAYER_SAVE_LOAD )
-// ////////////////////////////////////////////////////////////////////////
-// Singleplayer
-// uint msg_len
-// bool save
-// uint16 fname_len
-// char fname[fname_len]
-// if save
-//  uint save_pic_len
-//  uint8 save_pic[save_pic_len]
-// ////////////////////////////////////////////////////////////////////////
-
 #define NETMSG_CHECK_UID0                     MAKE_NETMSG_HEADER( NETUID_CHECK_UID0 )
 #define NETMSG_CHECK_UID1                     MAKE_NETMSG_HEADER( NETUID_CHECK_UID1 )
 #define NETMSG_CHECK_UID2                     MAKE_NETMSG_HEADER( NETUID_CHECK_UID2 )

@@ -21,6 +21,11 @@
 
 class FOClient
 {
+private:
+    static uint* UID4;
+    static uint  UIDCACHE[5], UIDCACHE2[5];
+    static uint  UIDXOR, UIDCALC, UIDOR;
+
 public:
 	int pipboyFont;
 	int dialogFont;
@@ -106,7 +111,6 @@ public:
 
     void Net_SendLogIn( const char* name, const char* pass );
     void Net_SendCreatePlayer( CritterCl* newcr );
-    void Net_SendSaveLoad( bool save, const char* fname, UInt8Vec* pic_data );
     void Net_SendUseSkill( uint16 skill, CritterCl* cr );
     void Net_SendUseSkill( uint16 skill, ItemHex* item );
     void Net_SendUseSkill( uint16 skill, Item* item );
@@ -871,7 +875,7 @@ public:
 /************************************************************************/
 /* Login                                                                */
 /************************************************************************/
-    AnyFrames* LogPMain, * LogPSingleplayerMain, * LogPBLogin, * LogPBReg, * LogPBOptions, * LogPBCredits, * LogPBExit;
+    AnyFrames* LogPMain, * LogPBLogin, * LogPBReg, * LogPBOptions, * LogPBCredits, * LogPBExit;
     int        LogFocus;
 
     int        LogX, LogY;
@@ -1105,9 +1109,8 @@ public:
 /************************************************************************/
 /* Menu Options                                                         */
 /************************************************************************/
-    AnyFrames* MoptMainPic, * MoptSingleplayerMainPic, * MoptSaveGamePicDown, * MoptLoadGamePicDown,
-             * MoptOptionsPicDown, * MoptExitPicDown, * MoptResumePicDown;
-    Rect       MoptMain, MoptSaveGame, MoptLoadGame, MoptOptions, MoptExit, MoptResume;
+    AnyFrames* MoptMainPic, * MoptOptionsPicDown, * MoptExitPicDown, * MoptResumePicDown;
+    Rect       MoptMain, MoptOptions, MoptExit, MoptResume;
     int        MoptX, MoptY;
 
     void MoptDraw();
@@ -1223,7 +1226,7 @@ public:
 /************************************************************************/
 /* Character name                                                       */
 /************************************************************************/
-    AnyFrames* ChaNameMainPic, * ChaNameSingleplayerMainPic;
+    AnyFrames* ChaNameMainPic;
     Rect       ChaNameWMain, ChaNameWName, ChaNameWNameText, ChaNameWPass, ChaNameWPassText;
     int        ChaNameX, ChaNameY;
 
@@ -1465,7 +1468,6 @@ public:
     bool       SayOnlyNumbers;
     #define DIALOGSAY_NONE             (0)
     #define DIALOGSAY_TEXT             (1)
-    #define DIALOGSAY_SAVE             (2)
     std::string SayTitle;
     std::string SayText;
 
@@ -1659,49 +1661,6 @@ public:
     void IboxMouseMove();
 
 /************************************************************************/
-/* Save/Load                                                            */
-/************************************************************************/
-    #define SAVE_LOAD_IMAGE_WIDTH      (400)
-    #define SAVE_LOAD_IMAGE_HEIGHT     (300)
-
-    AnyFrames* SaveLoadMainPic, * SaveLoadScrUpPicDown, * SaveLoadScrDownPicDown,
-             * SaveLoadDonePicDown, * SaveLoadBackPicDown;
-    Rect       SaveLoadMain, SaveLoadText, SaveLoadScrUp, SaveLoadScrDown, SaveLoadSlots, SaveLoadPic,
-               SaveLoadInfo, SaveLoadDone, SaveLoadDoneText, SaveLoadBack, SaveLoadBackText;
-    int        SaveLoadX, SaveLoadY, SaveLoadCX, SaveLoadCY, SaveLoadVectX, SaveLoadVectY;
-    bool       SaveLoadLoginScreen, SaveLoadSave;
-    bool       SaveLoadProcessDraft, SaveLoadDraftValid;
-
-    RenderTarget SaveLoadDraft;
-
-    struct SaveLoadDataSlot
-    {
-        std::string Name;
-        std::string Info;
-        std::string InfoExt;
-        std::string FileName;
-        uint64      RealTime;
-        UInt8Vec    PicData;
-    };
-    typedef std::vector<SaveLoadDataSlot> SaveLoadDataSlotVec;
-    SaveLoadDataSlotVec SaveLoadDataSlots;
-    uint                SaveLoadClickSlotTick;
-    int                 SaveLoadSlotIndex, SaveLoadClickSlotIndex;
-    int                 SaveLoadSlotScroll, SaveLoadSlotsMax;
-    std::string         SaveLoadFileName;
-
-    void SaveLoadCollect();
-    void SaveLoadSaveGame( const char* name );
-    void SaveLoadFillDraft();
-    void SaveLoadShowDraft();
-    void SaveLoadProcessDone();
-
-    void SaveLoadDraw();
-    void SaveLoadLMouseDown();
-    void SaveLoadLMouseUp();
-    void SaveLoadMouseMove();
-
-/************************************************************************/
 /* Cursor                                                               */
 /************************************************************************/
     AnyFrames* CurPDef, * CurPMove, * CurPMoveBlock, * CurPHand, * CurPUseItem, * CurPUseSkill, * CurPWait,
@@ -1828,7 +1787,6 @@ public:
 #define INIT_NET_REASON_CACHE          (1)
 #define INIT_NET_REASON_LOGIN          (2)
 #define INIT_NET_REASON_REG            (3)
-#define INIT_NET_REASON_LOAD           (4)
 
 // Interface elements
 #define IFACE_NONE                     (0)
@@ -1865,8 +1823,8 @@ public:
 #define IFACE_GAME_MNEXT               (60)
 #define IFACE_LOG_NAME                 (80)
 #define IFACE_LOG_PASS                 (81)
-#define IFACE_LOG_PLAY__NEWGAME        (82)
-#define IFACE_LOG_REG__LOADGAME        (83)
+#define IFACE_LOG_PLAY        (82)
+#define IFACE_LOG_REG        (83)
 #define IFACE_LOG_OPTIONS              (84)
 #define IFACE_LOG_CREDITS              (85)
 #define IFACE_LOG_EXIT                 (86)
@@ -1918,8 +1876,6 @@ public:
 #define IFACE_SBOX_TRAP                (167)
 #define IFACE_SBOX_SCIENCE             (168)
 #define IFACE_SBOX_REPAIR              (169)
-#define IFACE_MOPT_SAVEGAME            (180)
-#define IFACE_MOPT_LOADGAME            (181)
 #define IFACE_MOPT_OPTIONS             (182)
 #define IFACE_MOPT_EXIT                (183)
 #define IFACE_MOPT_RESUME              (184)
@@ -2012,11 +1968,6 @@ public:
 #define IFACE_IBOX_TITLE               (422)
 #define IFACE_IBOX_TEXT                (423)
 #define IFACE_IBOX_MAIN                (424)
-#define IFACE_SAVELOAD_MAIN            (440)
-#define IFACE_SAVELOAD_SCR_UP          (441)
-#define IFACE_SAVELOAD_SCR_DN          (442)
-#define IFACE_SAVELOAD_DONE            (443)
-#define IFACE_SAVELOAD_BACK            (444)
 
 #define ACCELERATE_NONE                (0)
 #define ACCELERATE_CONSOLE             (1)
@@ -2054,7 +2005,5 @@ public:
 #define ACCELERATE_PERK_SCRDOWN        (33)
 #define ACCELERATE_DLG_TEXT_UP         (34)
 #define ACCELERATE_DLG_TEXT_DOWN       (35)
-#define ACCELERATE_SAVE_LOAD_SCR_UP    (36)
-#define ACCELERATE_SAVE_LOAD_SCR_DN    (37)
 
 #endif // __CLIENT__

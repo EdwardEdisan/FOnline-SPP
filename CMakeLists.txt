@@ -26,20 +26,11 @@ if(NOT CMAKE_BUILD_TYPE STREQUAL "Release")
 endif()
 set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
+
 add_subdirectory(foclassic EXCLUDE_FROM_ALL)
-add_subdirectory(PReloaded/Server/extensions EXCLUDE_FROM_ALL)
-add_executable(ServerPngX64 EXCLUDE_FROM_ALL tests/ServerPngX64.c Source/Server/ServerPng.c)
-target_link_libraries(ServerPngX64 PRIVATE png_static)
-target_compile_options(ServerPngX64 PRIVATE /W4)
-add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
-target_link_libraries(ClientMediaX64 PRIVATE assimp spp_test_encoder vorbisfile)
-add_executable(FileHandleX64 EXCLUDE_FROM_ALL tests/FileHandleX64.cpp)
-target_include_directories(FileHandleX64 PRIVATE "${CMAKE_BINARY_DIR}/foclassic/CMake/include")
-target_link_libraries(FileHandleX64 PRIVATE Shared)
-add_executable(AngelScriptX64 tests/AngelScriptX64.cpp)
-target_link_libraries(AngelScriptX64 PRIVATE angelscript)
-add_executable(PreprocessorX64 tests/PreprocessorX64.cpp)
-target_link_libraries(PreprocessorX64 PRIVATE angelscript-preprocessor)
+add_subdirectory(Source/Extensions EXCLUDE_FROM_ALL)
+include(cmake/TestPrograms.cmake)
+
 foreach(target Server ClientGL MapperGL ASCompiler)
     target_include_directories(${target} PRIVATE tests)
 endforeach()
@@ -47,84 +38,14 @@ foreach(tool Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL)
     target_compile_definitions(${tool} PRIVATE SPP_X64_TOOLS)
     target_compile_options(${tool} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4;/diagnostics:column>")
 endforeach()
-if(SPP_ASAN)
-    add_executable(ExtensionUnloadX64 EXCLUDE_FROM_ALL tests/ExtensionUnloadX64.cpp)
-    add_custom_target(check-asan-unload
-        COMMAND ExtensionUnloadX64 "$<TARGET_FILE:MapperUtils>" 2242
-        DEPENDS ExtensionUnloadX64 MapperUtils VERBATIM)
-    target_compile_options(assimp PRIVATE /fsanitize=address /Zi)
-    target_compile_options(il PRIVATE /fsanitize=address /Zi)
-    get_property(extensions DIRECTORY PReloaded/Server/extensions PROPERTY BUILDSYSTEM_TARGETS)
-    list(REMOVE_ITEM extensions PReloadedDLLs)
-    foreach(target Shared ScriptBindDummy ASCompiler Server ClientGL MapperGL angelscript angelscript-preprocessor
-                   FileHandleX64 AngelScriptX64 PreprocessorX64 ClientMediaX64 ServerPngX64 ExtensionUnloadX64 ${extensions})
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/fsanitize=address;/Zi>")
-        get_target_property(kind ${target} TYPE)
-        if(NOT kind STREQUAL "STATIC_LIBRARY")
-            target_link_options(${target} PRIVATE /INCREMENTAL:NO /DEBUG:FULL)
-        endif()
-    endforeach()
-    foreach(target angelscript angelscript-preprocessor AngelScriptX64 PreprocessorX64 ClientMediaX64 ExtensionUnloadX64 ${extensions})
-        target_compile_options(${target} PRIVATE "$<$<COMPILE_LANGUAGE:C,CXX>:/W4>")
-    endforeach()
-endif()
-add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
 set_property(SOURCE Source/Client/MainClient.cpp Source/Mapper/MainMapper.cpp
     Source/Engine/Graphics/SpriteManager.cpp
     TARGET_DIRECTORY ClientGL APPEND PROPERTY COMPILE_DEFINITIONS SPP_GRAPHICS_TESTS)
-add_custom_target(check-graphics-resources
-    COMMAND ClientGL --CheckGraphicsResources
-    COMMAND MapperGL --CheckGraphicsResources
-    DEPENDS ClientGL MapperGL VERBATIM)
-add_custom_target(stage-x64-mapper
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:MapperGL>"
-        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/mapper-test"
-        -P "${CMAKE_SOURCE_DIR}/tests/StageMapperX64.cmake"
-    DEPENDS MapperGL PReloadedDLLs VERBATIM)
-add_custom_target(stage-x64-client
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:ClientGL>"
-        "-Ddest=${CMAKE_BINARY_DIR}/client-test"
-        -P "${CMAKE_SOURCE_DIR}/tests/StageClientX64.cmake"
-    DEPENDS ClientGL VERBATIM)
-add_custom_target(stage-x64-server
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
-        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Ddest=${CMAKE_BINARY_DIR}/server-test"
-        -P "${CMAKE_SOURCE_DIR}/tests/StageServerX64.cmake"
-    DEPENDS Server PReloadedDLLs VERBATIM)
-add_custom_target(check-world-memory
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
-        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}" -DWORLD_MEMORY=ON
-        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptMemoryX64.cmake"
-    DEPENDS Server PReloadedDLLs VERBATIM)
-add_custom_target(check-script-restart
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
-        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}"
-        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptRestart.cmake"
-    DEPENDS Server PReloadedDLLs VERBATIM)
-add_custom_target(check-script-memory
-    COMMAND ${CMAKE_COMMAND} ${stage_options} "-Dexe=$<TARGET_FILE:Server>"
-        "-Dlibs=$<TARGET_FILE_DIR:Utils>" "-Dbuild=${CMAKE_BINARY_DIR}"
-        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptMemoryX64.cmake"
-    DEPENDS Server PReloadedDLLs VERBATIM)
-add_custom_target(check-x64-buffers
-    COMMAND Server --CheckBuffers
-    DEPENDS Server VERBATIM)
-add_custom_target(check-x64-tools
-    COMMAND FileHandleX64
-    COMMAND ServerPngX64
-    COMMAND AngelScriptX64
-    COMMAND PreprocessorX64
-    COMMAND ${CMAKE_COMMAND} -E tar xf "${CMAKE_SOURCE_DIR}/Content/assets/base.zip" sound/music/junkyard.ogg
-    COMMAND ClientMediaX64 "${CMAKE_BINARY_DIR}/sound/music/junkyard.ogg"
-    COMMAND ${CMAKE_COMMAND} ${stage_options}
-        "-DCOMPILER=$<TARGET_FILE:ASCompiler>"
-        "-DLIB_DIR=$<TARGET_FILE_DIR:Utils>"
-        "-DOUTPUT=${CMAKE_BINARY_DIR}/script-check"
-        -P "${CMAKE_SOURCE_DIR}/tests/CheckScriptsX64.cmake"
-    DEPENDS x64-tools check-x64-buffers check-graphics-resources ClientMediaX64 ServerPngX64 VERBATIM)
+
 if(SPP_ASAN)
-    add_dependencies(check-x64-tools check-asan-unload)
+    include(cmake/AddressSanitizer.cmake)
 endif()
-add_custom_target(x64-probe DEPENDS AngelScriptX64 angelscript-preprocessor
-    acm glew sha2 pthread theora il vorbisfile portaudio_static
-    png_static zlib spp_fltk spp_jpeg)
+
+add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler ScriptExtensions AngelScriptX64)
+include(cmake/StageTargets.cmake)
+include(cmake/CheckTargets.cmake)

@@ -28,7 +28,6 @@
 #include "ScriptReservedFunctions.h"
 #include "ScriptPragmas.h"
 #include "ScriptUtils.h"
-#include "SinglePlayer.h"
 #include "Thread.h"
 #include "Timer.h"
 #include "Utils.h"
@@ -148,9 +147,8 @@ bool FOMapper::Init()
 
     // Cache
     FileManager::CreateDirectoryTree( FileManager::GetFullPath( "", PATH_CACHE ) );
-    char cache_name[MAX_FOPATH] = { "singleplayer" };
-    if( !Singleplayer )
-        Str::Format( cache_name, "%s.%u", GameOpt.Host.c_str(), GameOpt.Port );
+    char cache_name[MAX_FOPATH];
+    Str::Format( cache_name, "%s.%u", GameOpt.Host.c_str(), GameOpt.Port );
     FileManager::SetCacheName( cache_name );
 
     // Sprite manager

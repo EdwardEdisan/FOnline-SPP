@@ -7,7 +7,7 @@ if(NOT EXISTS "${world}" OR NOT world_name MATCHES "^world[0-9][0-9][0-9][0-9][.
 endif()
 set(build "${CMAKE_CURRENT_LIST_DIR}/../build/x64")
 set(exe "${build}/foclassic/Source/Server.exe")
-set(libs "${build}/PReloaded/Server/extensions")
+set(libs "${build}/Source/Extensions")
 string(RANDOM LENGTH 10 id)
 set(dest "${build}/world-test-${id}")
 message(STATUS "Isolated server: ${dest}")

@@ -7,6 +7,8 @@ description: Розробка MapperGL у SPP, його AngelScript-плагін
 
 ## Розділити шари
 
+Читання й запис карт перевір у [ProtoMap.cpp](../../../Source/Engine/World/ProtoMap.cpp). Після зміни формату перевір завантаження збереженої копії сервером без кешу .fomapb.
+
 Для відображення карти, персонажів і предметів перевір [HexManager, CritterCl та ItemHex](../../../Source/Engine/World/). Ці модулі також використовує ClientGL.
 
 Спільну обробку клавіш дивись у [Source/Engine/Input](../../../Source/Engine/Input/). Після її зміни перевір обидві програми через `Check-x64.bat Release`. Тест `--CheckGraphicsResources` охоплює зіставлення клавіш, скидання стану й редагування UTF-8.

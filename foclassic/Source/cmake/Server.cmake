@@ -11,18 +11,11 @@ target_sources( Server
 		AI.h
 		"${SERVER_SOURCE_DIR}/Critter.cpp"
 		"${SERVER_SOURCE_DIR}/Critter.h"
-		CritterData.h
-		CritterManager.cpp
-		CritterManager.h
 		"${SERVER_SOURCE_DIR}/Debugger.cpp"
 		Debugger.h
 		"${SERVER_SOURCE_DIR}/Dialogs.cpp"
 		"${SERVER_SOURCE_DIR}/Dialogs.h"
 		FlexRect.h
-		Item.cpp
-		Item.h
-		ItemManager.cpp
-		ItemManager.h
 		"${SERVER_SOURCE_DIR}/Jobs.cpp"
 		"${SERVER_SOURCE_DIR}/Jobs.h"
 		"${SERVER_SOURCE_DIR}/LogFile.cpp"
@@ -50,9 +43,12 @@ target_sources( Server
 		Version.h
 )
 target_compile_definitions( Server PRIVATE FOCLASSIC_SERVER SCRIPT_MULTITHREADING )
-target_include_directories( Server PRIVATE ${FOCLASSIC_INCLUDES} "${NETWORK_SOURCE_DIR}" "${SERVER_SOURCE_DIR}" )
+target_include_directories( Server PRIVATE ${FOCLASSIC_INCLUDES} "${NETWORK_SOURCE_DIR}" "${WORLD_SOURCE_DIR}" "${SERVER_SOURCE_DIR}" )
 target_link_libraries( Server ${SERVER_LIBS} )
 if( MSVC )
 	# see https://docs.microsoft.com/en-us/cpp/build/reference/largeaddressaware-handle-large-addresses
 	set_property( TARGET Server APPEND_STRING PROPERTY LINK_FLAGS "/LARGEADDRESSAWARE " )
 endif()
+
+configure_engine_target( Server PlatformServer )
+copy_engine_program( Server "${RELEASE_DIR}" ${FOCLASSIC_COPY_SERVER_DIR} )

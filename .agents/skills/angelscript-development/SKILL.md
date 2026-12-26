@@ -7,6 +7,8 @@ description: Створення й виправлення модулів .fos, �
 
 ## Знайти точку входу
 
+Нативні прив’язки та обробники прагм шукай у [Source/Engine/Scripting](../../../Source/Engine/Scripting/). Для змін API звір реєстрацію у ScriptBind.cpp з роллю скрипта й окремою збіркою ScriptBindDummy.
+
 Для пошуку джерела використовуй `cmake/ScriptSources.ps1`. Джерела лежать у Scripts/Server, Scripts/Client, Scripts/Mapper і Scripts/Shared. Реєстрації визначає Scripts/scripts.cfg. Індекс CSV використовує шляхи скриптів у пакеті. Виконай `tests/TestScriptRoles.ps1` після зміни шляхів або реєстрацій.
 
 Відкрий [scripts.cfg](../../../Scripts/scripts.cfg). Визнач роль за секціями scripts і binds. Тут є серверні, клієнтські та Mapper-модулі. Врахуй вкладені імена, порожні значення, skip і спеціальні прив’язки. Для зміни атаки, наприклад, простеж `critter_attack` до функції обробника та її викликів бойової системи.

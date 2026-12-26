@@ -15,7 +15,7 @@ if not defined build (
     exit /b 2
 )
 set "bin=%build%\foclassic\Source"
-set "dll=%build%\PReloaded\Server\extensions"
+set "dll=%build%\Source\Extensions"
 :deploy
 if not exist "PReloaded\Client\FOConfig.exe" goto missing
 for %%f in (Server.exe ClientGL.exe MapperGL.exe ASCompiler.exe) do if not exist "%bin%\%%f" goto missing

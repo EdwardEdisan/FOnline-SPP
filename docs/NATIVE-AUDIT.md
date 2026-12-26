@@ -4,12 +4,12 @@
 
 ## Межі обліку
 
-[Інвентаризація](native-inventory.csv) охоплює 923 відстежувані файли. Поле CompiledBy містить цілі, які за build.ninja безпосередньо компілюють файл, включно з ресурсами. IncludedBy містить цілі з чинним записом Ninja про пряму або транзитивну залежність. Це не перелік бібліотек компонування. Роздільник імен цілей — `|`.
+[Інвентаризація](native-inventory.csv) охоплює 968 відстежуваних файлів. Поле CompiledBy містить цілі, які за build.ninja безпосередньо компілюють файл, включно з ресурсами. IncludedBy містить цілі з чинним записом Ninja про пряму або транзитивну залежність. Це не перелік бібліотек компонування. Роздільник імен цілей — `|`.
 
-- 155 файлів передано компіляторам, 177 знайдено серед включень. Два файли входять в обидві групи. Разом 330 унікальних входів.
+- 200 файлів передано компіляторам, 178 знайдено серед включень. Два файли входять в обидві групи. Разом 376 унікальних входів.
 - У вибірці 557 файлів foclassic/Legacy. У цьому графі Release не виявлено їх компіляції чи включення. Порожні колонки не дають підстав видаляти файли. Залишаються інші платформи, редактори, генератори та ручні збірки.
 - Враховано відстежувані C, C++, заголовки, ASM, RC і додаткові файли, прочитані компілятором, зокрема п’ять .fos. Зовнішні залежності в build/_deps, згенеровані заголовки, готові програми без джерел і керований код Tools не належать до цієї кількості.
-- Для WorldSave.cpp є правило компіляції, але відсутній успішний запис залежностей. Після зміни CMake або заголовків потрібна нова збірка. Наявність правила не доводить успішної компіляції.
+- Після перевірки Release x64 Ninja має запис залежностей WorldSave.cpp. Для повної інвентаризації запускай Check-x64.bat Release, який також збирає FOCmd.
 
 Для відтворення з кореня в Windows PowerShell після Release-збірки скористайся [GetNativeInventory.ps1](../tests/GetNativeInventory.ps1). Скрипт читає Git, кеш CMake, build.ninja і результат ninja -t deps. Перевір попередження про пропущені записи перед оновленням CSV.
 
@@ -22,7 +22,7 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 
 ## Розподіл джерел
 
-У корені [foclassic/Source](../foclassic/Source/CMakeLists.txt) залишилося 24 файли C і C++. Три перенесено в [Source/Engine/World](../Source/Engine/World/). ResourceManager.cpp перенесено в [Source/Engine/Resources](../Source/Engine/Resources/). Сім перенесено в [Source/Engine/Graphics](../Source/Engine/Graphics/). Keyboard.cpp перенесено в [Source/Engine/Input](../Source/Engine/Input/). Два файли перенесено в [Source/Engine/Network](../Source/Engine/Network/). Сімнадцять перенесено в [Source/Server](../Source/Server/), вісім в [Source/Client](../Source/Client/), два в [Source/Mapper](../Source/Mapper/) і один у [Source/ASCompiler](../Source/ASCompiler/). У таблиці враховано участь у трьох ігрових програмах. Інші споживачі вказані окремо.
+У корені [foclassic/Source](../foclassic/Source/CMakeLists.txt) більше немає файлів реалізації C і C++. З початкових 66 залишилося 64. Вилучено порожній Client_Font.cpp та модуль SinglePlayer. Перенесено 17 у [Server](../Source/Server/), 8 у [Client](../Source/Client/), 2 у [Mapper](../Source/Mapper/) та 1 у [ASCompiler](../Source/ASCompiler/). Ще 36 розподілено між підсистемами [Engine](../Source/Engine/) — World (10), Graphics (7), Scripting (5), Core (9), Network (3), Input (1) і Resources (1). Таблиця відображає початковий розподіл за участю у трьох ігрових програмах. Інші споживачі вказані окремо.
 
 | Споживачі | Файли | Запропоноване місце та межа |
 | --- | ---: | --- |
@@ -30,25 +30,25 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 | Server | 17 | Source/Server. Серверні обробники, NPC, діалоги, карти, планування. ServerPng.c також потрібен ServerPngX64 |
 | MapperGL | 2 | Source/Mapper. MainMapper.cpp та Mapper.cpp |
 | ClientGL і MapperGL | 12 | Keyboard перенесено в Source/Engine/Input. Сім графічних модулів перенесено в Source/Engine/Graphics. ResourceManager перенесено в Source/Engine/Resources. HexManager, CritterCl та ItemHex перенесено в Source/Engine/World |
-| ClientGL і Server | 5 | Network і BufferManager перенесено в Source/Engine/Network. Access, CraftManager і DataMask залишаються у foclassic/Source |
-| MapperGL і Server | 3 | Source/Engine. CritterManager, ProtoMap і Deprecated. Окремо перевірити читання й запис карт |
+| ClientGL і Server | 5 | Network, BufferManager і Access перенесено в Source/Engine/Network, CraftManager у World, DataMask у Core |
+| MapperGL і Server | 3 | ProtoMap і Deprecated перенесено в Source/Engine/World. ProtoMap.h також використовує ClientGL. CritterManager та CritterData.h перенесено в Source/Engine/World |
 | Усі три програми | 17 | Source/Engine. Частина файлів також потрібна ASCompiler, ScriptBindDummy та FOCmd |
 | Лише ASCompiler | 1 | Source/ASCompiler. MainASCompiler.cpp |
-| Без цілі | 1 | Client_Font.cpp порожній. Залишити до етапу 7 |
+| Без цілі | 1 | Порожній Client_Font.cpp вилучено |
 
 Окремо існує [Shared](../foclassic/Source/Shared/CMakeLists.txt) із 22 одиницями компіляції. Цю бібліотеку вже використовують програми та інструменти. Для 17 спільних файлів з кореня слід враховувати різні параметри цілей — FOCLASSIC_CLIENT, FOCLASSIC_MAPPER, FOCLASSIC_SERVER, FOCLASSIC_SCRIPT_COMPILER та SCRIPT_MULTITHREADING. Спочатку зберігаємо компіляцію для кожної цілі. Об’єднання об’єктного коду потребує порівняння визначень, заголовків та ABI.
 
 ## Залежності, які впливають на перенесення
 
-1. [Кореневий CMake](../CMakeLists.txt) формує x64-tools із ClientGL, MapperGL, Server, ASCompiler, PReloadedDLLs і AngelScriptX64. Визначення SPP_GRAPHICS_TESTS прив’язано до шляхів MainClient.cpp, MainMapper.cpp та SpriteManager.cpp. У [CMake програм](../foclassic/Source/CMakeLists.txt) є обхід BUILDSYSTEM_TARGETS поточного каталогу. Після переходу на add_subdirectory необхідно явно застосувати спільні параметри, ресурси й копіювання до кожної цілі.
+1. [Кореневий CMake](../CMakeLists.txt) формує x64-tools із ClientGL, MapperGL, Server, ASCompiler, ScriptExtensions і AngelScriptX64. Визначення SPP_GRAPHICS_TESTS прив’язано до шляхів MainClient.cpp, MainMapper.cpp та SpriteManager.cpp. [Platform.cmake](../foclassic/Source/cmake/Platform.cmake) визначає системні бібліотеки. Кожна програма та ScriptBindDummy явно викликають configure_engine_target з [EngineTarget.cmake](../foclassic/Source/cmake/EngineTarget.cmake). Лише програми викликають copy_engine_program для копіювання EXE та публічних PDB. ASCompiler потрапляє у Tools.
 2. [Генератор](../foclassic/CMakeLists.txt) читає [NetProtocol.h](../Source/Engine/Network/NetProtocol.h) для створення CMake.Net.h. Зміни протоколу відстежує властивість каталогу CMAKE_CONFIGURE_DEPENDS. Заголовки розширень беруться з каталогу Headers під час збірки. Слід зберегти генерацію перед компіляцією розширень.
-3. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp використовує ще й FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
+3. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp з [Core](../Source/Engine/Core/) використовує ще й FOCmd. Заголовок [App.h](../foclassic/Source/Shared/App.h) залишається у Shared. Log.h також потрібен ScriptBindDummy та FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
 4. [Tools/Build.bat](../Tools/Build.bat) вбудовує [F2Palette.h](../Source/Engine/Graphics/F2Palette.h) як Palette.h у редактори з CritterPreview.cs. У Ninja видно лише ClientGL і MapperGL. Потрібна перевірка редакторів після зміни цього шляху.
 5. CheckWorldX64.cmake, CheckServerStability.cmake, TestContent.ps1 і TestCarTransfer.ps1 використовують шлях вихідних EXE під build/x64/foclassic/Source. MeasureEngineWarnings.cmake фільтрує діагностику за старим шляхом джерел. Фізичне перенесення джерел і зміна каталогу бінарників мають різні наслідки.
 
 ## Розширення та запуск
 
-[Вісім цілей DLL](../PReloaded/Server/extensions/CMakeLists.txt) отримують суфікс 64. Наприклад, [utils_h.fos](../Scripts/Server/utils_h.fos#L301) оголошує Location::IsTCTown, [ProtoMapEx.cpp](../PReloaded/Server/extensions/Utils/ProtoMapEx.cpp#L151) експортує Location_IsTCTown, [Script.cpp](../foclassic/Source/Script.cpp#L523) формує ім’я DLL, завантажує її і шукає DllMainEx. Спостереження завантаження не доводить виклик кожного експорту.
+[Вісім цілей DLL](../Source/Extensions/CMakeLists.txt) отримують суфікс 64. Наприклад, [utils_h.fos](../Scripts/Server/utils_h.fos#L301) оголошує Location::IsTCTown, [ProtoMapEx.cpp](../Source/Extensions/Utils/ProtoMapEx.cpp#L151) експортує Location_IsTCTown, [Script.cpp](../Source/Engine/Scripting/Script.cpp#L523) формує ім’я DLL, завантажує її і шукає DllMainEx. Спостереження завантаження не доводить виклик кожного експорту.
 
 | Роль CMake | Розширення |
 | --- | --- |
@@ -60,13 +60,17 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 - У новому ізольованому пакеті Server завантажив усі вісім DLL із Server/scripts, MapperGL завантажив MapperUtils64.dll звідти ж і відкрив ares_enter. SHA-256 спостережених DLL збіглися з файлами збірки. Server, MapperGL і графічний запуск ClientGL завершилися з кодом 0.
 - Окремо виконано вхід через тестовий QaGL із копією світу. Процес завантажив scripts.client_utils64.dll та scripts.client_parameters64.dll з Client/data/cache/localhost.36255. Контрольні суми обох файлів збіглися з Release. Тестовий клієнт і сервер завершилися з кодом 0. Фактичне завантаження цих DLL звичайним ClientGL під час входу не перевірялося.
 
-## Окремий збій FOCmd
+## FOCmd і читання збережень V1
 
-У середовищі vcvars64 виконано `cmake --build --preset release-x64 --target FOCmd`. Збірка зупинилась у [WorldSave.cpp](../foclassic/Source/Cmd/ShowWorld/WorldSave.cpp#L94) із C2338 для LocationV1, CritterV1, ItemV1, AnyDataV1 та TimeEventV1. Журнал — build/native-cmd.log. Ця ціль не входить до x64-tools. Потрібно відрізнити структури в пам’яті від полів на диску та перевірити читання копії світу. Перевірки розмірів і формат збережень залишено без змін.
+У [WorldSave.cpp](../foclassic/Source/Cmd/ShowWorld/WorldSave.cpp) перевірки LocationV1, CritterV1, ItemV1, AnyDataV1 та TimeEventV1 враховують вирівнювання в пам’яті x64. Ці об’єкти складаються з окремих полів. Фіксовані розміри записів на диску залишилися без змін. У [WorldSaveDump.cpp](../foclassic/Source/Cmd/ShowWorld/WorldSaveDump.cpp) зміщення слота відраховується від початку Bag із кроком 16 байтів.
+
+Для окремої збірки в середовищі vcvars64 виконай `cmake --build --preset release-x64 --target FOCmd`. Для перевірки копії світу передай її шлях команді `build/x64/foclassic/Source/Cmd/FOCmd.exe ShowWorld`. Вивід може бути великим. Зберігай його у build/.
+
+Ціль check-x64-tools запускає [TestFOCmd.ps1](../tests/TestFOCmd.ps1) на тимчасовому файлі V1. Тест звіряє зміщення ID, двох слотів та кінцевої версії й перевіряє відмову при розбіжності версій. На копії світу тестового сервера додатково звірено 3 864 ID персонажів і 772 800 полів Bag за зміщеннями з дампа.
 
 ## Перша зміна етапу 6
 
-У [cmake](../foclassic/Source/cmake/) файл CommonSources.cmake містить спільні списки джерел. Файли ClientGL.cmake, MapperGL.cmake, Server.cmake і ASCompiler.cmake визначають джерела, бібліотеки та параметри кожної програми. Через include() цілі залишаються в каталозі foclassic/Source, де спільний цикл додає ресурси та копіювання. Команди Ninja для чотирьох цілей до й після поділу збіглися. Окремі інкрементальні збірки Release x64 і Check-x64.bat Release пройшли.
+У [cmake](../foclassic/Source/cmake/) файл CommonSources.cmake містить спільні списки джерел. Файли ClientGL.cmake, MapperGL.cmake, Server.cmake і ASCompiler.cmake визначають джерела, бібліотеки та параметри кожної програми. Завдяки include() цілі залишаються в каталозі foclassic/Source. Це зберігає шляхи готових програм і область дії властивостей вихідних файлів. Для check-x64-tools і трьох цілей stage-x64-* команди Ninja збіглися до й після реорганізації в Release, Debug, RelWithDebInfo та ASan.
 
 До Source/Mapper перенесено MainMapper.cpp, Mapper.cpp, Mapper.h і ResourceMapper.h. Каталог заголовків доступний лише цілі MapperGL. F2Palette.h також використовує ClientGL. Після оновлення шляхів у всіх 923 записах збережено склад споживачів. MapperGL відкрив ares_enter, зберіг копію через SaveMap і повторно відкрив її.
 
@@ -88,4 +92,36 @@ MainASCompiler.cpp і ASCompiler.h перенесено в Source/ASCompiler. Sc
 
 Після перенесення HexManager, CritterCl і ItemHex збіглися 923 записи інвентаризації з урахуванням нових шляхів. На копії ares_enter після збереження й повторного відкриття збіглися типи, PID та координати 11 545 об’єктів. ClientGL і MapperGL пройшли перевірки масштабу, SPR та сцени при 1024×768 і 1920×1080. MapperGL перевірив камеру на landersp_Gate. Повні кадри 1920×1080 відрізнялися на 1 278 пікселів між збірками та на 1 315 між двома запусками нової збірки. Причину відмінностей не встановлено.
 
-Далі розділяти спільні підсистеми та DLL. Великі ClientInterface.cpp, Client.cpp, Mapper.cpp, ServerScript.cpp і ScriptBind.cpp розбивати за відповідальністю окремими змінами.
+Після перенесення ProtoMap і Deprecated пройшов Check-x64.bat Release. Для всіх 923 записів інвентаризації збіглися споживачі. MapperGL зберіг і повторно відкрив копію ares_enter. Для 11 545 об’єктів збіглися типи, PID і координати. Server без готового кешу .fomapb завантажив збережену карту як прототип 100, запустив ігровий цикл і штатно завершив роботу.
+
+CritterType у Source/Engine/World використовують усі три програми. У [CritterTypes.cfg](../PReloaded/Server/data/CritterTypes.cfg#L63) рядки 63 і 145 містять однаковий запис hmjmps з ID 0. InitFromFile рахує 174 записи, а InitFromMsg отримує 173 унікальні типи.
+
+Item і ItemManager перенесено в Source/Engine/World та спільний список джерел ClientGL, MapperGL і Server. Усі 923 записи збіглися з урахуванням нових шляхів. Check-x64.bat Release пройшов. Після збереження копії ares_enter в MapperGL збіглися поля 14 предметів з нормалізацією пробілів. Сервер завантажив копію без кешу, клієнт підключився. FOCmd отримує Item.h через каталог World.
+
+Після перенесення модулів у [Source/Engine/Scripting](../Source/Engine/Scripting/) для 923 файлів збіглися споживачі. Check-x64.bat Release перевірив 311 серверних, 61 клієнтський та 13 модулів Mapper. Перевірка check-script-restart підтвердила відновлення mob з байткоду та нуль невивільнених блоків AngelScript після обох запусків. Контрольні суми завантажених DLL збіглися зі збіркою для восьми бібліотек сервера, MapperUtils64.dll редактора й двох бібліотек клієнта з префіксом scripts.
+
+Після перенесення App.cpp, ConfigFile, IniParser і Log збіглися всі 923 записи залежностей. Check-x64.bat Release перевірив FOCmd та 385 скриптових модулів. У тестовій копії ClientGL прочитав розмір 1280×800 з FOnline.cfg і підключився до Server на порту 36259. MapperGL через ClientName у Mapper.cfg прочитав розмір 1152×768 з CoreTest.cfg і відкрив ares_enter. Журнали підтвердили штатний запуск трьох програм.
+
+Після перенесення ConstantsManager, MsgFiles і Utils у Core збіглися всі 923 записи з урахуванням нових шляхів. У тестовій копії Server завантажив мовний пакет engl. Server і MapperGL прочитали ST_STRENGTH з ParamNames.lst, а ClientGL прочитав art/skilldex/spec_str.png з PictureNames.lst. Після підключення з чистим кешем ClientGL отримав January для GetMsgStr(3, 21). MapperGL повернув той самий текст і відкрив ares_enter.
+
+Після розподілу останніх п’яти модулів збіглися всі 922 записи інвентаризації з урахуванням нових шляхів і вилучення порожнього файла. У тестовій копії Server запустив ігровий цикл, ClientGL підключився та завантажив скрипти, MapperGL відкрив ares_enter. Обидві графічні програми пройшли перевірку масштабу.
+
+Режим --SinglePlayer вилучено разом із міжпроцесною синхронізацією, екраном слотів та мережевою командою збереження і завантаження. У заголовку світу сервер записує нуль у зарезервоване 32-бітне поле перед ігровим часом. Ненульове значення означає непідтримуваний формат. Окремий читач FOCmd зберігає можливість аналізувати старі файли.
+
+У Source/Extensions перенесено всі вісім цілей DLL разом зі спільними заголовками. Після зміни 43 шляхів збіглися всі 922 записи інвентаризації. Контрольні суми восьми DLL у тестовому Server/scripts збіглися зі збіркою Release у build/x64/Source/Extensions. Великі Mapper.cpp, ServerScript.cpp і ScriptBind.cpp розбивати за відповідальністю окремими змінами.
+
+У [ClientInterfaceInit.cpp](../Source/Client/ClientInterfaceInit.cpp) винесено дев’ять методів FOClient без змін у тілах функцій. Новий файл компілює лише ClientGL. У Release x64 перевірено ініціалізацію інтерфейсу, масштаб і пікселі SPR за 1280×800 з автоматичним масштабом та 1920×1080 з масштабом 125 %.
+
+До ClientInterfaceInventory.cpp перенесено 25 методів інвентарю, використання предметів, поділу стосу й таймера. До ClientInterfaceContainers.cpp перенесено 14 методів для списків предметів та обміну з контейнером. Обидва файли компілює лише ClientGL. Методи бартеру в ClientInterfaceDialog.cpp використовують ті самі списки.
+
+Після поділу ClientInterface.cpp шість методів керують екранами, ще 136 розміщено в 14 окремих файлах ClientGL. Звірено склад коду та порядок рядків у кожному файлі без кінцевих пробілів і роздільників. Тести консолі, індикатора HUD, інвентарю та SPR пройшли за 1280×800 з автоматичним масштабом та 1920×1080 з масштабом 125 %. Карту світу перевірено окремо за 1280×800.
+
+У [ClientNetSend.cpp](../Source/Client/ClientNetSend.cpp) виділено 37 методів Net_Send* зі збереженням їхніх тіл. Спільні дані для ініціалізації та входу зберігаються в приватних статичних полях FOClient. У Release x64 єдиним новим записом інвентаризації став цей файл для ClientGL. Під час запуску з порожнім кешем клієнт підключився до локального сервера й завантажив скрипти.
+
+[ClientNetReceive.cpp](../Source/Client/ClientNetReceive.cpp) містить NetProcess. Усі 63 обробники Net_On* мають виклики в диспетчері. Їхні тіла, чотири допоміжні методи й диспетчер звірено з версією до поділу без кінцевих пробілів. Спільну перевірку помилок читання перенесено в [ClientNetBuffer.h](../Source/Client/ClientNetBuffer.h). Вісім нових файлів реалізації та заголовок потрібні лише ClientGL.
+
+[ClientNetTransport.cpp](../Source/Client/ClientNetTransport.cpp) об’єднує сім методів FOClient, SelectNfds та дві функції для пам’яті zlib. Конструктор FOClient виділяє ComBuf, NetInput за потреби збільшує його, а Finish звільняє після NetDisconnect. NetConnect ініціалізує розпакування. NetDisconnect завершує його, закриває сокет і скидає Bin та Bout. Новий файл компілює лише ClientGL.
+
+У [Client.cpp](../Source/Client/Client.cpp) залишилися ініціалізація, головний цикл, завершення й пов’язаний стан. До індексу додано 19 файлів реалізації та ClientScriptError.h лише для ClientGL. Блоки методів звірено з версією до поділу без кінцевих пробілів. Для 183 методів SScriptFunc спільне значення останньої помилки визначене в ClientScriptError.h як inline-змінна. Сортування за відстанню розміщено поруч з отриманням персонажів у ClientScriptMap.cpp. Великий метод CrittersProcess залишено цілим у ClientActions.cpp для збереження порядку обробки дій.
+
+У Release x64 перевірено інвентар, консоль, індикатор HUD і SPR за 1280×800 з автоматичним масштабом і за 1920×1080 зі 125 %. Окремо перевірено 30 кадрів карти світу. В ізольованій копії клієнт підключився до сервера, отримав скрипти та штатно відключився. MapperGL відкрив ares_enter.

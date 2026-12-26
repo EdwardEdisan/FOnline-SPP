@@ -12,7 +12,6 @@
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
 #include "Server.h"
-#include "SinglePlayer.h"
 #include "Text.h"
 
 using namespace std;
@@ -380,7 +379,7 @@ bool FOServer::Act_Move( Critter* cr, uint16 hx, uint16 hy, uint move_params )
     else if( cr->GetParam( TO_BATTLE ) )
     {
         int ap_cost = cr->GetApCostCritterMove( is_run );
-        if( cr->GetRealAp() < ap_cost && !Singleplayer )
+        if( cr->GetRealAp() < ap_cost )
         {
             cr->Send_XY( cr );
             cr->Send_Param( ST_CURRENT_AP );
@@ -629,7 +628,7 @@ bool FOServer::Act_Attack( Critter* cr, uint8 rate_weap, uint target_id )
     }
 
     int ap_cost = (GameOpt.GetUseApCost ? GameOpt.GetUseApCost( cr, weap, rate_weap ) : 1);
-    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         cr->Send_Param( ST_CURRENT_AP );
         WriteLogF( _FUNC_, " - Not enough AP, critter<%s>, target critter<%s>.\n", cr->GetInfo(), t_cr->GetInfo() );
@@ -736,7 +735,7 @@ bool FOServer::Act_Reload( Critter* cr, uint weap_id, uint ammo_id )
     }
 
     int ap_cost = (GameOpt.GetUseApCost ? GameOpt.GetUseApCost( cr, weap, USE_RELOAD ) : 1);
-    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         WriteLogF( _FUNC_, " - Not enough AP, critter<%s>.\n", cr->GetInfo() );
         cr->Send_Param( ST_CURRENT_AP );
@@ -805,7 +804,7 @@ bool FOServer::Act_Use( Critter* cr, uint item_id, int skill, int target_type, u
     }
 
     int ap_cost = (item_id ? (GameOpt.GetUseApCost ? GameOpt.GetUseApCost( cr, item, USE_USE ) : 1) : cr->GetApCostUseSkill() );
-    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         cr->Send_Param( ST_CURRENT_AP );
         WriteLogF( _FUNC_, " - Not enough AP, critter<%s>.\n", cr->GetInfo() );
@@ -1083,7 +1082,7 @@ bool FOServer::Act_PickItem( Critter* cr, uint16 hx, uint16 hy, uint16 pid )
     }
 
     int ap_cost = cr->GetApCostPickItem();
-    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cr->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         WriteLogF( _FUNC_, " - Not enough AP, critter<%s>.\n", cr->GetInfo() );
         cr->Send_Param( ST_CURRENT_AP );
@@ -1476,7 +1475,7 @@ void FOServer::Process_UserRegister( Client* cl )
 
         uint          ip = cl->GetIp();
         ClientBanned* ban = GetBanByIp( ip );
-        if( ban && !Singleplayer )
+        if( ban )
         {
             cl->Send_TextMsg( cl, STR_NET_BANNED_IP, SAY_NETMSG, TEXTMSG_GAME );
             // cl->Send_TextMsgLex(cl,STR_NET_BAN_REASON,SAY_NETMSG,TEXTMSG_GAME,ban->GetBanLexems());
@@ -1580,7 +1579,6 @@ void FOServer::Process_UserRegister( Client* cl )
     }
 
     // Check for exist
-    if( !Singleplayer )
     {
         SaveClientsLocker.Lock();
         bool exist = (GetClientData( cl->Name ) != NULL);
@@ -1605,7 +1603,7 @@ void FOServer::Process_UserRegister( Client* cl )
 
     // Check brute force registration
     #ifndef DEV_VERSION
-    if( GameOpt.RegistrationTimeout && !Singleplayer )
+    if( GameOpt.RegistrationTimeout )
     {
         SCOPE_LOCK( RegIpLocker );
 
@@ -1681,10 +1679,7 @@ void FOServer::Process_UserRegister( Client* cl )
     }
 
     // Assign id
-    if( Singleplayer )
-        cl->Data.Id = 1;
-    else
-        cl->Data.Id = ++LastClientId;
+    cl->Data.Id = ++LastClientId;
 
     // Assign base access
     cl->Access = ACCESS_DEFAULT;
@@ -1725,28 +1720,8 @@ void FOServer::Process_UserRegister( Client* cl )
         FileClose( FileOpen( "cache_fail", true ) );
     }
 
-    // Load world
-    if( Singleplayer )
-    {
-        SynchronizeLogicThreads();
-        SyncManager::GetForCurThread()->UnlockAll();
-        SYNC_LOCK( cl );
-        if( !NewWorld() )
-        {
-            WriteLogF( _FUNC_, " - Generate new world fail.\n" );
-            cl->Send_TextMsg( cl, STR_SP_NEW_GAME_FAIL, SAY_NETMSG, TEXTMSG_GAME );
-            cl->Disconnect();
-            ResynchronizeLogicThreads();
-            return;
-        }
-        ResynchronizeLogicThreads();
-    }
-
     // Notify
-    if( !Singleplayer )
-        cl->Send_TextMsg( cl, STR_NET_REG_SUCCESS, SAY_NETMSG, TEXTMSG_GAME );
-    else
-        cl->Send_TextMsg( cl, STR_SP_NEW_GAME_SUCCESS, SAY_NETMSG, TEXTMSG_GAME );
+    cl->Send_TextMsg( cl, STR_NET_REG_SUCCESS, SAY_NETMSG, TEXTMSG_GAME );
 
     BOUT_BEGIN( cl );
     cl->Bout << (uint)NETMSG_REGISTER_SUCCESS;
@@ -1767,7 +1742,6 @@ void FOServer::Process_UserRegister( Client* cl )
     }
     SaveClient( cl, false );
 
-    if( !Singleplayer )
     {
         ClientData data;
         data.Clear();
@@ -1777,14 +1751,6 @@ void FOServer::Process_UserRegister( Client* cl )
 
         SCOPE_LOCK( ClientsDataLocker );
         ClientsData.push_back( data );
-    }
-    else
-    {
-        ClientsSaveDataCount = 0;
-        AddClientSaveData( cl );
-        SingleplayerSave.Valid = true;
-        SingleplayerSave.CrData = ClientsSaveData[0];
-        SingleplayerSave.PicData.clear();
     }
 }
 
@@ -1827,12 +1793,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     Str::Copy( cl->Name, name );
     cl->Bin >> uid[1];
     cl->Bin.Pop( cl->PassHash, PASS_HASH_SIZE );
-
-    if( Singleplayer )
-    {
-        memzero( cl->Name, sizeof(cl->Name) );
-        memzero( cl->PassHash, sizeof(cl->PassHash) );
-    }
 
     // Bin hashes
     uint  msg_language;
@@ -1885,17 +1845,8 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     }
 
     // If only cache checking than disconnect
-    if( !Singleplayer && !name[0] )
+    if( !name[0] )
     {
-        cl->Disconnect();
-        return;
-    }
-
-    // Singleplayer
-    if( Singleplayer && !SingleplayerSave.Valid )
-    {
-        WriteLogF( _FUNC_, " - World not contain singleplayer data.\n" );
-        cl->Send_TextMsg( cl, STR_SP_SAVE_FAIL, SAY_NETMSG, TEXTMSG_GAME );
         cl->Disconnect();
         return;
     }
@@ -1910,7 +1861,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
 
         uint          ip = cl->GetIp();
         ClientBanned* ban = GetBanByIp( ip );
-        if( ban && !Singleplayer )
+        if( ban )
         {
             cl->Send_TextMsg( cl, STR_NET_BANNED_IP, SAY_NETMSG, TEXTMSG_GAME );
             if( Str::CompareCaseUTF8( ban->ClientName, cl->Name ) )
@@ -1922,7 +1873,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     }
 
     // Check login/password
-    if( !Singleplayer )
     {
         uint name_len_utf8 = Str::LengthUTF8( cl->Name );
         if( name_len_utf8 < MIN_NAME || name_len_utf8 < GameOpt.MinNameLength || name_len_utf8 > MAX_NAME || name_len_utf8 > GameOpt.MaxNameLength )
@@ -1943,7 +1893,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
 
     // Get client account data
     ClientData data;
-    if( !Singleplayer )
     {
         SCOPE_LOCK( ClientsDataLocker );
 
@@ -1958,18 +1907,13 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
 
         data = *data_;
     }
-    else
-    {
-        Str::Copy( data.ClientName, SingleplayerSave.CrData.Name );
-        data.ClientId = SingleplayerSave.CrData.Data.Id;
-    }
 
     // Check for ban by name
     {
         SCOPE_LOCK( BannedLocker );
 
         ClientBanned* ban = GetBanByName( data.ClientName );
-        if( ban && !Singleplayer )
+        if( ban )
         {
             cl->Send_TextMsg( cl, STR_NET_BANNED, SAY_NETMSG, TEXTMSG_GAME );
             cl->Send_TextMsgLex( cl, STR_NET_BAN_REASON, SAY_NETMSG, TEXTMSG_GAME, ban->GetBanLexems() );
@@ -2011,7 +1955,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
 
     // Check UIDS
     #ifndef DEV_VERSION
-    if( GameOpt.AccountPlayTime && !Singleplayer )
+    if( GameOpt.AccountPlayTime )
     {
         int uid_zero = 0;
         for( int i = 0; i < 5; i++ )
@@ -2250,15 +2194,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
     {
         cl->Data.Id = id;
 
-        // Singleplayer data
-        if( Singleplayer )
-        {
-            Str::Copy( cl->Name, SingleplayerSave.CrData.Name );
-            cl->Data = SingleplayerSave.CrData.Data;
-            *cl->GetDataExt() = SingleplayerSave.CrData.DataExt;
-            cl->CrTimeEvents = SingleplayerSave.CrData.TimeEvents;
-        }
-
         // Find in saved array
         SaveClientsLocker.Lock();
         Client* cl_saved = NULL;
@@ -2464,69 +2399,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
 	NotifyFactionMemberOnline(cl->GetParam(ST_TEAM_ID), cl->GetName());
 }
 
-void FOServer::Process_SingleplayerSaveLoad( Client* cl )
-{
-    if( !Singleplayer )
-    {
-        cl->Disconnect();
-        return;
-    }
-
-    uint     msg_len;
-    bool     save;
-    uint16   fname_len;
-    char     fname[MAX_FOTEXT];
-    UInt8Vec pic_data;
-    cl->Bin >> msg_len;
-    cl->Bin >> save;
-    cl->Bin >> fname_len;
-    cl->Bin.Pop( fname, fname_len );
-    fname[fname_len] = 0;
-    if( save )
-    {
-        uint pic_data_len;
-        cl->Bin >> pic_data_len;
-        pic_data.resize( pic_data_len );
-        if( pic_data_len )
-            cl->Bin.Pop( (char*)&pic_data[0], pic_data_len );
-    }
-
-    CHECK_IN_BUFF_ERROR( cl );
-
-    if( save )
-    {
-        ClientsSaveDataCount = 0;
-        AddClientSaveData( cl );
-        SingleplayerSave.CrData = ClientsSaveData[0];
-        SingleplayerSave.PicData = pic_data;
-
-        SaveWorld( fname );
-        cl->Send_TextMsg( cl, STR_SP_SAVE_SUCCESS, SAY_NETMSG, TEXTMSG_GAME );
-    }
-    else
-    {
-        SynchronizeLogicThreads();
-        SyncManager::GetForCurThread()->UnlockAll();
-        SYNC_LOCK( cl );
-        if( !LoadWorld( fname ) )
-        {
-            WriteLogF( _FUNC_, " - Unable load world from file<%s>.\n", fname );
-            cl->Send_TextMsg( cl, STR_SP_LOAD_FAIL, SAY_NETMSG, TEXTMSG_GAME );
-            cl->Disconnect();
-            ResynchronizeLogicThreads();
-            return;
-        }
-        ResynchronizeLogicThreads();
-
-        cl->Send_TextMsg( cl, STR_SP_LOAD_SUCCESS, SAY_NETMSG, TEXTMSG_GAME );
-
-        BOUT_BEGIN( cl );
-        cl->Bout << (uint)NETMSG_REGISTER_SUCCESS;
-        BOUT_END( cl );
-        cl->Disconnect();
-    }
-}
-
 void FOServer::Process_ParseToGame( Client* cl )
 {
     if( !cl->GetId() || !CrMngr.GetPlayer( cl->GetId(), false ) )
@@ -2665,7 +2537,6 @@ void FOServer::Process_GiveMap( Client* cl )
     cl->Bin >> hash_scen;
     CHECK_IN_BUFF_ERROR( cl );
 
-    if( !Singleplayer )
     {
         uint tick = Timer::FastTick();
         if( tick - cl->LastSendedMapTick < GameOpt.Breaktime * 3 )
@@ -2895,7 +2766,7 @@ void FOServer::Process_ChangeItem( Client* cl )
     int  ap_cost = (is_castling ? 0 : cl->GetApCostMoveItemInventory() );
     if( to_slot == SLOT_GROUND )
         ap_cost = cl->GetApCostDropItem();
-    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         WriteLogF( _FUNC_, " - Not enough AP, client<%s>.\n", cl->GetInfo() );
         cl->Send_Param( ST_CURRENT_AP );
@@ -3068,7 +2939,7 @@ void FOServer::Process_PickCritter( Client* cl )
     }
 
     int ap_cost = cl->GetApCostPickCritter();
-    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         WriteLogF( _FUNC_, " - Not enough AP, critter<%s>.\n", cl->GetInfo() );
         cl->Send_Param( ST_CURRENT_AP );
@@ -3184,7 +3055,7 @@ void FOServer::Process_ContainerItem( Client* cl )
     cl->ItemTransferCount = item_count;
 
     int ap_cost = cl->GetApCostMoveItemContainer();
-    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost && !Singleplayer )
+    if( cl->GetParam( ST_CURRENT_AP ) < ap_cost )
     {
         WriteLogF( _FUNC_, " - Not enough AP, client<%s>.\n", cl->GetInfo() );
         cl->Send_ContainerInfo();

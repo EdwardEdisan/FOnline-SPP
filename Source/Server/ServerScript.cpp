@@ -25,7 +25,6 @@
 #include "ScriptPragmas.h"
 #include "ScriptReservedFunctions.h"
 #include "ScriptUtils.h"
-#include "SinglePlayer.h"
 #include "Text.h"
 #include "Vars.h"
 #include "Version.h"
@@ -5381,13 +5380,6 @@ uint FOServer::SScriptFunc::Global_GetPlayerId( ScriptString& name )
     if( len_utf8 > MAX_NAME || len_utf8 > GameOpt.MaxNameLength )
         return 0;                                               // SCRIPT_ERROR_R0("Name length is greater than maximum.");
 
-    if( Singleplayer )
-    {
-        if( Str::CompareCaseUTF8( name.c_str(), SingleplayerSave.CrData.Name ) )
-            return 1;
-        return 0;
-    }
-
     SCOPE_LOCK( ClientsDataLocker );
     ClientData* data = GetClientData( name.c_str() );
     if( !data )
@@ -5399,13 +5391,6 @@ ScriptString* FOServer::SScriptFunc::Global_GetPlayerName( uint id )
 {
     if( !id )
         return NULL;         // SCRIPT_ERROR_RX("Id arg is zero.",new CScriptString(""));
-
-    if( Singleplayer )
-    {
-        if( id == 1 )
-            return new ScriptString( SingleplayerSave.CrData.Name );
-        return NULL;
-    }
 
     SCOPE_LOCK( ClientsDataLocker );
     ClientData* data = GetClientData( id );

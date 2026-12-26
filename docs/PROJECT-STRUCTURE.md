@@ -4,8 +4,17 @@
 
 | Поточне джерело | Ціль | Що розділити перед переміщенням |
 | --- | --- | --- |
-| `foclassic/Source` | Engine, Client, Server, Mapper | Спільні файли та реалізації, які залежать від визначень конкретної цілі CMake |
+| `foclassic/Source` | Engine, Client, Server, Mapper | [Нативні файли й залежності цілей CMake](NATIVE-AUDIT.md) |
+| `Source/Engine/World` | Client, Mapper | HexManager, CritterCl та ItemHex. Збереження світу залишається відповідальністю сервера |
+| `Source/Engine/Resources` | Client, Mapper | ResourceManager, кеш анімацій та підготовку кадрів |
+| `Source/Engine/Graphics` | Client, Mapper, Tools | Рендеринг ClientGL та MapperGL. Редактори портретів використовують F2Palette.h |
+| `Source/Engine/Input` | Client, Mapper | Зіставлення клавіш, стан модифікаторів і редагування тексту |
+| `Source/Engine/Network` | Client, Server | Мережевий код, буфери та NetProtocol.h для генерації CMake.Net.h |
+| `Source/Client` | Client | Точку входу, інтерфейс, шрифти, звук і журнал квестів ClientGL |
 | `PReloaded/Client` | Client, Content | Конфігурацію клієнта й ресурси, які також відкривають Mapper та попередній перегляд NPC |
+| `Source/Server` | Server | Точку входу, обробники, карти, NPC, діалоги й збереження світу |
+| `Source/ASCompiler` | ASCompiler | Точку входу та заголовок компілятора AngelScript |
+| `Source/Mapper` | Mapper | Точку входу, реалізацію і власні заголовки MapperGL |
 | `PReloaded/Mapper` | Mapper | Власні дані й відносні посилання на два сусідні каталоги |
 | `Scripts/Mapper` | Mapper | Власні модулі й допоміжні файли Mapper. Під час розгортання потрапляють до Server/scripts |
 | `Scripts/Client` | Client | Клієнтські модулі та включення. Вкладені імена client/ збережено для імпортів |

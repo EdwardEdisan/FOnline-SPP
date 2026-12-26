@@ -53,6 +53,11 @@ set( FOCLASSIC_ROOT_DIR                  "${CMAKE_CURRENT_LIST_DIR}" )
 set( FOCLASSIC_BINARY_DIR                "${CMAKE_CURRENT_BINARY_DIR}" )
 
 # main directories
+set( WORLD_SOURCE_DIR                    "${FOCLASSIC_ROOT_DIR}/../Source/Engine/World" )
+set( RESOURCES_SOURCE_DIR                "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Resources" )
+set( GRAPHICS_SOURCE_DIR                 "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Graphics" )
+set( INPUT_SOURCE_DIR                    "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Input" )
+set( NETWORK_SOURCE_DIR                  "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Network" )
 set( SOURCE_DIR                          "${FOCLASSIC_ROOT_DIR}/Source" )
 set( EXTENSIONS_DIR                      "${FOCLASSIC_ROOT_DIR}/Extensions.Dynamic" )
 set( DOCS_DIR                            "${FOCLASSIC_ROOT_DIR}/Docs" )
@@ -200,7 +205,7 @@ list( APPEND HASH_LIST "${HASH_VERSION}" )
 
 HashText( "${HASH_LIST}" HASH_SEED )
 
-GenerateNetHeader( "${ENGINE_NET_HEADER_TEMPLATE}" "${ENGINE_NET_HEADER_FILE}" "CMAKE_NET" "${SOURCE_DIR}/NetProtocol.h" "${HASH_SEED}" )
+GenerateNetHeader( "${ENGINE_NET_HEADER_TEMPLATE}" "${ENGINE_NET_HEADER_FILE}" "CMAKE_NET" "${NETWORK_SOURCE_DIR}/NetProtocol.h" "${HASH_SEED}" )
 HashFile( "${ENGINE_NET_HEADER_FILE}" HASH_NET )
 list( APPEND HASH_LIST "${HASH_NET}" )
 

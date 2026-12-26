@@ -28,7 +28,7 @@ set(CMAKE_CXX_STANDARD 20)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 add_subdirectory(foclassic EXCLUDE_FROM_ALL)
 add_subdirectory(PReloaded/Server/extensions EXCLUDE_FROM_ALL)
-add_executable(ServerPngX64 EXCLUDE_FROM_ALL tests/ServerPngX64.c foclassic/Source/ServerPng.c)
+add_executable(ServerPngX64 EXCLUDE_FROM_ALL tests/ServerPngX64.c Source/Server/ServerPng.c)
 target_link_libraries(ServerPngX64 PRIVATE png_static)
 target_compile_options(ServerPngX64 PRIVATE /W4)
 add_executable(ClientMediaX64 EXCLUDE_FROM_ALL tests/ClientMediaX64.cpp)
@@ -69,8 +69,8 @@ if(SPP_ASAN)
     endforeach()
 endif()
 add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler PReloadedDLLs AngelScriptX64)
-set_property(SOURCE foclassic/Source/MainClient.cpp foclassic/Source/MainMapper.cpp
-    foclassic/Source/SpriteManager.cpp
+set_property(SOURCE Source/Client/MainClient.cpp Source/Mapper/MainMapper.cpp
+    Source/Engine/Graphics/SpriteManager.cpp
     TARGET_DIRECTORY ClientGL APPEND PROPERTY COMPILE_DEFINITIONS SPP_GRAPHICS_TESTS)
 add_custom_target(check-graphics-resources
     COMMAND ClientGL --CheckGraphicsResources

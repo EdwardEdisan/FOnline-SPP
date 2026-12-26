@@ -9,7 +9,7 @@ set "common=%shared%\Editor.cs %shared%\Utilities.cs %shared%\GamePaths.cs"
 set "dialog=Tools\DialogEditor\DialogGraph.cs Tools\DialogEditor\DialogView.cs"
 "%csc%" /nologo /platform:x64 /optimize+ /target:winexe /out:"%out%\DialogEditor.exe" %common% %dialog% || exit /b 1
 set "prototypes=Tools\CritterProtoEditor\Prototypes.cs Tools\CritterProtoEditor\PrototypeView.cs"
-set "portrait=%shared%\CritterPreview.cs /reference:System.IO.Compression.dll /resource:PReloaded\Tools\FonlineReloaded_Critter_Editor\critter_editor.dat,Portraits.zip /resource:foclassic\Source\F2Palette.h,Palette.h"
+set "portrait=%shared%\CritterPreview.cs /reference:System.IO.Compression.dll /resource:PReloaded\Tools\FonlineReloaded_Critter_Editor\critter_editor.dat,Portraits.zip /resource:Source\Engine\Graphics\F2Palette.h,Palette.h"
 "%csc%" /nologo /platform:x64 /optimize+ /target:winexe /out:"%out%\CritterProtoEditor.exe" %common% %prototypes% %portrait% || exit /b 1
 "%csc%" /nologo /platform:x64 /optimize+ /target:winexe /out:"%out%\CritterTypesCFG_Editor.exe" %common% %portrait% || exit /b 1
 set "npcs=Tools\NPCEditor\NpcBatch.cs Tools\NPCEditor\NpcView.cs"

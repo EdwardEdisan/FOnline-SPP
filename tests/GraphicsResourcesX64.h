@@ -1,6 +1,7 @@
 #pragma once
 #include "CameraMotion.h"
 #include "GraphicLoader.h"
+#include "Keyboard.h"
 #include "ResourceManager.h"
 #include "ScopedGlObject.h"
 #include "SpriteFileCache.h"
@@ -515,8 +516,33 @@ struct GraphicsResourcesX64
         return true;
     }
 
+    static bool CheckKeyboard()
+    {
+        Keyb::InitKeyb();
+        if( Keyb::MapKey( 'a' ) != DIK_A || Keyb::UnmapKey( DIK_A ) != 'a' ||
+            Keyb::MapKey( -1 ) || Keyb::MapKey( 0x10000 ) )
+            return false;
+
+        Keyb::ShiftDwn = Keyb::CtrlDwn = Keyb::AltDwn = Keyb::KeyPressed[DIK_A] = true;
+        Keyb::Lost();
+        if( Keyb::ShiftDwn || Keyb::CtrlDwn || Keyb::AltDwn || Keyb::KeyPressed[DIK_A] )
+            return false;
+
+        // Move across a two-byte UTF-8 character and remove it in one step.
+        std::string text = "a\xD1\x97z";
+        uint pos = 4;
+        Keyb::GetChar( Keyb::MapKey( FL_Left ), "", text, &pos, 16, 0 );
+        if( pos != 3 )
+            return false;
+        Keyb::GetChar( Keyb::MapKey( FL_BackSpace ), "", text, &pos, 16, 0 );
+        return text == "az" && pos == 1;
+    }
+
     static bool Run()
     {
+        if( !CheckKeyboard() )
+            return false;
+
         for( int fps : { 30, 60, 120, 144, 240, 1000 } )
         {
             CameraMotion motion;

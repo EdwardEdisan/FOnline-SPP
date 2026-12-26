@@ -1,11 +1,11 @@
 #include "CMake.h"
 
 #if defined(FOCLASSIC_CLIENT)
-    #include "../Source/ResourceClient.h"
+    #include "ResourceClient.h"
     #define APPLICATION_NAME "Client"
     #define APPLICATION_ICON "Client.ico"
 #elif defined(FOCLASSIC_MAPPER)
-    #include "../Source/ResourceMapper.h"
+    #include "ResourceMapper.h"
     #define APPLICATION_NAME "Mapper"
     #define APPLICATION_ICON "Mapper.ico"
 #elif defined(FOCLASSIC_SERVER)

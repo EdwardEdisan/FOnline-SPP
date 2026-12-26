@@ -12,10 +12,19 @@
 
 | Що шукаємо | Де шукати |
 | --- | --- |
-| Реалізація рушія, клієнта, сервера й Mapper | [foclassic/Source](../foclassic/Source/) |
+| Гексагональна карта й представлення персонажів та предметів у ClientGL і MapperGL | [Source/Engine/World](../Source/Engine/World/) |
+| Менеджер ресурсів і кеш анімацій ClientGL та MapperGL | [Source/Engine/Resources](../Source/Engine/Resources/) |
+| Рендеринг, спрайти, шейдери й 3D-анімації | [Source/Engine/Graphics](../Source/Engine/Graphics/) |
+| Клавіатурне введення ClientGL і MapperGL | [Source/Engine/Input](../Source/Engine/Input/) |
+| Мережа, буфери й протокол ClientGL і Server | [Source/Engine/Network](../Source/Engine/Network/) |
+| Решта рушія і спільний код клієнта, сервера та Mapper | [foclassic/Source](../foclassic/Source/) |
 | Нативні розширення гри та заголовки для взаємодії з рушієм | [PReloaded/Server/extensions](../PReloaded/Server/extensions/) |
 | Власні модулі та включення Client | [Scripts/Client](../Scripts/Client/) |
-| Власні модулі та заголовки Mapper | [Scripts/Mapper](../Scripts/Mapper/) |
+| Нативний код клієнта ClientGL | [Source/Client](../Source/Client/) |
+| Нативний код сервера | [Source/Server](../Source/Server/) |
+| Компілятор AngelScript | [Source/ASCompiler](../Source/ASCompiler/) |
+| Нативний код редактора MapperGL | [Source/Mapper](../Source/Mapper/) |
+| Власні модулі та заголовки AngelScript для Mapper | [Scripts/Mapper](../Scripts/Mapper/) |
 | Серверні модулі та спільні визначення | [Scripts/Server](../Scripts/Server/) і [Scripts/Shared](../Scripts/Shared/) |
 | Зіставлення джерел із шляхами компілятора й пакета | [ScriptSources.ps1](../cmake/ScriptSources.ps1) |
 | Реєстрація модулів і прив’язки функцій до подій для кожного процесу | [scripts.cfg](../Scripts/scripts.cfg) |
@@ -40,15 +49,18 @@
 
 ### Репозиторій для розробки
 
-Клієнт, сервер, Mapper та інструменти легко знайти за назвою в корені. Код і дані, потрібні кільком компонентам, мають одне джерело.
+Нативний код гри розміщуємо в Source/, а AngelScript у Scripts/. Для клієнта, сервера й редактора в обох каталогах використовуємо однакові назви ролей. Код і дані, потрібні кільком компонентам, мають одне джерело.
 
 ```text
 FOnline-SPP/
-├── Client/          Нативний клієнт та його ресурси
-├── Server/          Нативний сервер та його налаштування
-├── Mapper/          Нативний редактор карт та його налаштування
+├── Source/          Нативний код гри
+│   ├── Client/      Ігровий клієнт
+│   ├── Server/      Ігровий сервер
+│   ├── Mapper/      Редактор карт
+│   ├── Engine/      Спільні підсистеми рушія та API скриптів
+│   ├── Extensions/  Нативні розширення гри
+│   └── ASCompiler/  Компілятор AngelScript
 ├── Tools/           Окремий каталог для кожної додаткової утиліти
-├── Engine/          Спільні підсистеми рушія та API скриптів
 ├── Content/         Карти, діалоги, прототипи, тексти й спільні ресурси
 ├── Scripts/         AngelScript
 │   ├── Client/
@@ -64,7 +76,7 @@ FOnline-SPP/
 └── runtime/         Локальна інсталяція
 ```
 
-Нативні компоненти містять код і налаштування відповідних програм. Спільний код редакторів залишається в Tools/Shared. Усі ігрові модулі AngelScript розташовані в [Scripts](../Scripts/). Власні модулі належать папці своєї ролі. Модулі кількох ролей і загальні визначення належать Scripts/Shared. Єдиний scripts.cfg визначає завантаження. Під час розгортання всі чотири дерева потрапляють у Server/scripts за правилами [зіставлення модулів](SCRIPT-MODULES.md). Каталоги груп Server і Shared/Combat не входять до імен модулів. Вкладені шляхи Client зберігаються.
+У Source/ зберігаємо вихідний код і заголовки. Шляхи конфігурацій, ресурсів та готових програм визначає розгортання. Спільний код редакторів залишається в Tools/Shared. Усі ігрові модулі AngelScript розташовані в [Scripts](../Scripts/). Власні модулі належать папці своєї ролі. Модулі кількох ролей і загальні визначення належать Scripts/Shared. Єдиний scripts.cfg визначає завантаження. Під час розгортання всі чотири дерева потрапляють у Server/scripts за правилами [зіставлення модулів](SCRIPT-MODULES.md). Каталоги груп Server і Shared/Combat не входять до імен модулів. Вкладені шляхи Client зберігаються.
 
 ### Готова інсталяція
 

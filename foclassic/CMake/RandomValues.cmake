@@ -60,7 +60,7 @@ function( GenerateNetHeader template_in template_out guard protocol_header hash 
 	if( NOT EXISTS "${protocol_header}" )
 		message( FATAL_ERROR "File does not exists: '${protocol_header}'" )
 	endif()
-	list( APPEND CMAKE_CONFIGURE_DEPENDS "${protocol_header}" )
+	set_property( DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS "${protocol_header}" )
 
 	# limits
 	set( max 200000 ) # rounded down

@@ -2,8 +2,8 @@ function( FormatSource filename root var )
 
 	set( ${var} FALSE )
 	set( uncrustemp "${root}/FormatSource.tmp" )
-	set( uncrustify "${root}/Source/SourceTools/uncrustify" )
-	set( uncrustcfg "${root}/Source/SourceTools/uncrustify.cfg" )
+	set( uncrustify "${CMAKE_SOURCE_DIR}/Tools/SourceTools/uncrustify" )
+	set( uncrustcfg "${CMAKE_SOURCE_DIR}/Tools/SourceTools/uncrustify.cfg" )
 
 	if( UNCRUSTIFY_EXECUTABLE )
 		set( uncrustify "${UNCRUSTIFY_EXECUTABLE}" )

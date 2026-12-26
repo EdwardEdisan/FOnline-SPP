@@ -4,7 +4,7 @@ cd /d "%~dp0" || exit /b 1
 
 set "out=runtime\x64\Tools"
 if not exist "runtime\x64\Server\scripts\critical_table.fos" (
-    echo Run Deploy-x64.bat first.
+    echo Run Deploy.bat first.
     exit /b 1
 )
 cmake -DDEPLOY=ON -P cmake/ToolFolders.cmake || exit /b 1

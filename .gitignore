@@ -19,30 +19,12 @@
 ## Developer files
 ##
 
-# AutomatedBuild directories
-/foclassic/SDK*
-
-# maintainers
-/foclassic/*.dev
-/foclassic/*.bat
-/foclassic/*.cmd
-/foclassic/*.pl
-/foclassic/*.sh
 *.user
-
-# customization
-/foclassic/CMakeFOClassic.txt
-
-##
-## CMake leftovers
-##
-
-# In-Source build
-/foclassic/CMakeCache.txt
-/foclassic/CMakeFiles
-
-# cmake --system-information
-/foclassic/__cmake_systeminformation
+/CMakeFOClassic.txt
+/Source/Engine/CMakeFOClassic.txt
+/CMakeCache.txt
+/CMakeFiles/
+/__cmake_systeminformation/
 
 ##
 ##	Local data

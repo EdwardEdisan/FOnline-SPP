@@ -9,7 +9,7 @@ if(CMAKE_SOURCE_DIR STREQUAL CMAKE_CURRENT_SOURCE_DIR)
 endif()
 
 # special directories
-set( FOCLASSIC_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}/CMake" )
+set( FOCLASSIC_CMAKE_DIR "${CMAKE_CURRENT_LIST_DIR}/Modules" )
 list( APPEND CMAKE_MODULE_PATH "${FOCLASSIC_CMAKE_DIR}" )
 
 # disable in-source builds
@@ -49,20 +49,19 @@ include( SourceOptions )
 ## set variables
 ##
 
-set( FOCLASSIC_ROOT_DIR                  "${CMAKE_CURRENT_LIST_DIR}" )
+set( SOURCE_DIR "${CMAKE_SOURCE_DIR}/Source/Engine" )
 set( FOCLASSIC_BINARY_DIR                "${CMAKE_CURRENT_BINARY_DIR}" )
 
 # main directories
-set( CORE_SOURCE_DIR                     "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Core" )
-set( SCRIPTING_SOURCE_DIR                "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Scripting" )
-set( WORLD_SOURCE_DIR                    "${FOCLASSIC_ROOT_DIR}/../Source/Engine/World" )
-set( RESOURCES_SOURCE_DIR                "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Resources" )
-set( GRAPHICS_SOURCE_DIR                 "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Graphics" )
-set( INPUT_SOURCE_DIR                    "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Input" )
-set( NETWORK_SOURCE_DIR                  "${FOCLASSIC_ROOT_DIR}/../Source/Engine/Network" )
-set( SOURCE_DIR                          "${FOCLASSIC_ROOT_DIR}/Source" )
-set( EXTENSIONS_DIR                      "${FOCLASSIC_ROOT_DIR}/Extensions.Dynamic" )
-set( DOCS_DIR                            "${FOCLASSIC_ROOT_DIR}/Docs" )
+set( CORE_SOURCE_DIR                     "${SOURCE_DIR}/Core" )
+set( SCRIPTING_SOURCE_DIR                "${SOURCE_DIR}/Scripting" )
+set( WORLD_SOURCE_DIR                    "${SOURCE_DIR}/World" )
+set( RESOURCES_SOURCE_DIR                "${SOURCE_DIR}/Resources" )
+set( GRAPHICS_SOURCE_DIR                 "${SOURCE_DIR}/Graphics" )
+set( INPUT_SOURCE_DIR                    "${SOURCE_DIR}/Input" )
+set( NETWORK_SOURCE_DIR                  "${SOURCE_DIR}/Network" )
+set( EXTENSIONS_DIR                      "${CMAKE_SOURCE_DIR}/Source/Extensions/SDK" )
+set( DOCS_DIR                            "${CMAKE_SOURCE_DIR}/docs/reference/engine" )
 
 # libraries directories
 set( SHARED_DIR                          "${SOURCE_DIR}/Shared" )
@@ -100,7 +99,7 @@ set( ENGINE_NET_HEADER_FILE              "${FOCLASSIC_INCLUDE_DIR}/CMake.Net.h" 
 ##
 
 set( USER_TOP_FOCLASSIC_FILE             "${CMAKE_SOURCE_DIR}/CMakeFOClassic.txt" )
-set( USER_FOCLASSIC_FILE                 "${FOCLASSIC_ROOT_DIR}/CMakeFOClassic.txt" )
+set( USER_FOCLASSIC_FILE                 "${SOURCE_DIR}/CMakeFOClassic.txt" )
 
 message( STATUS "Customization setup..." )
 
@@ -190,10 +189,10 @@ configure_file( "${SCRIPTS_HEADER_TEMPLATE}" "${RELEASE_HEADERS_DIR}/FOClassic.f
 ## process subdirectories
 ##
 
-add_subdirectory( Docs )
-add_subdirectory( Source )
+add_subdirectory( "${DOCS_DIR}" Documentation )
+add_subdirectory( "${SOURCE_DIR}" "${CMAKE_BINARY_DIR}/Source/Engine" )
 if( WIN32 )
-	add_subdirectory( Extensions.Dynamic )
+	add_subdirectory( "${EXTENSIONS_DIR}" SDK )
 endif()
 
 ##
@@ -224,7 +223,7 @@ file( GLOB_RECURSE ROOT_CMAKE_CMAKE_FILES LIST_DIRECTORIES false CONFIGURE_DEPEN
 add_custom_target( Configuration
 	SOURCES
 		${ROOT_CMAKE_CMAKE_FILES}
-		.gitignore
+		${CMAKE_SOURCE_DIR}/.gitignore
 )
 source_group( TREE "${CMAKE_CURRENT_LIST_DIR}" FILES ${ROOT_CMAKE_CMAKE_FILES} )
 set_property( TARGET Configuration PROPERTY FOLDER "${FOCLASSIC_FOLDER_PREFIX}/Configuration" )

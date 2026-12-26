@@ -19,7 +19,7 @@
 | Рендеринг, спрайти, шейдери й 3D-анімації | [Source/Engine/Graphics](../Source/Engine/Graphics/) |
 | Клавіатурне введення ClientGL і MapperGL | [Source/Engine/Input](../Source/Engine/Input/) |
 | Мережа, пакування команд, буфери й протокол ClientGL і Server | [Source/Engine/Network](../Source/Engine/Network/) |
-| Решта рушія і спільний код клієнта, сервера та Mapper | [foclassic/Source](../foclassic/Source/) |
+| Спільні заголовки, бібліотеки, AngelScript та FOCmd | [Source/Engine](../Source/Engine/) |
 | Нативні розширення гри та заголовки для взаємодії з рушієм | [Source/Extensions](../Source/Extensions/) |
 | Власні модулі та включення Client | [Scripts/Client](../Scripts/Client/) |
 | Нативний код клієнта ClientGL | [Source/Client](../Source/Client/) |
@@ -36,12 +36,14 @@
 | Дані сервера й ресурси маппера | [Content/data](../Content/data/) → Server/data, [Content/mapper](../Content/mapper/) → Mapper/data |
 | Код додаткових редакторів та утиліт | [Tools](../Tools/) і [карта джерел](TOOLS-INTEGRATION.md) |
 | Збірка, підготовка тестових копій, розгортання | [CMakeLists.txt](../CMakeLists.txt), [cmake](../cmake/), [tests](../tests/), [Deploy.bat](../Deploy.bat) |
-| Параметри програм рушія, системні бібліотеки й копіювання EXE та PDB | [foclassic/Source/cmake](../foclassic/Source/cmake/) |
+| Параметри програм рушія, системні бібліотеки й копіювання EXE та PDB | [Source/Engine/cmake](../Source/Engine/cmake/) |
 | Тестові програми, інструментування ASan, підготовка копій та перевірки | [TestPrograms](../cmake/TestPrograms.cmake), [AddressSanitizer](../cmake/AddressSanitizer.cmake), [StageTargets](../cmake/StageTargets.cmake), [CheckTargets](../cmake/CheckTargets.cmake) |
 
 Назва каталогу не завжди вказує, де виконується код. Для скрипта спочатку перевіряємо секції Server, Client і Mapper у `scripts.cfg`, потім його імпорти, включення та прив’язки з даних.
 
 У Config/Client файл Engine.cfg задає параметри рушія й підключення. Mapper читає його за ClientName у Mapper.cfg. Client.cfg містить налаштування клієнтських скриптів, зокрема секції [General] та [Bindings]. FOConfig редагує обидва файли. DataFiles.cfg підключає Resources.cfg зі списком додаткових ресурсів.
+
+Кореневий CMake підключає [конфігурацію рушія](../cmake/Engine/CMakeLists.txt). Ресурси Windows лежать у Source/Engine/Windows, шаблони SDK розширень у Source/Extensions/SDK. [Документація й ліцензія рушія](reference/engine/) зберігаються окремо.
 
 ### Звідки беруться файли запущеної гри
 
@@ -110,7 +112,7 @@ FOnline-SPP/
 
 ### Де зберігається прогрес
 
-Run-x64.bat запускає локальний Server і ClientGL як окремі процеси. Клієнт підключається через localhost. Створення світу, завантаження та збереження належать серверу. Сервер записує світ у `Server/save/worldNNNN.fo`, а записи персонажів — у `Server/save/clients/`. Для перенесення світу зупини сервер і збережи весь каталог `Server/save/` разом із `Server/save-backups/`. Копіювання лише файлу світу може залишити персонажів поза копією.
+Run-Server.bat і Run-Client.bat запускають локальний Server і ClientGL як окремі процеси. Клієнт підключається через localhost. Створення світу, завантаження та збереження належать серверу. Сервер записує світ у `Server/save/worldNNNN.fo`, а записи персонажів — у `Server/save/clients/`. Для перенесення світу зупини сервер і збережи весь каталог `Server/save/` разом із `Server/save-backups/`. Копіювання лише файлу світу може залишити персонажів поза копією.
 
 Кожен компонент зберігає налаштування, журнали й кеш у власному каталозі. Спільну папку користувацьких даних не створюємо. Оновлення клієнта або редакторів не повинно змінювати світ сервера. `Content/` у репозиторії містить вихідні ресурси. Під час розгортання вони потрапляють до Client, Mapper і Server.
 

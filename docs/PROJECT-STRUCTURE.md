@@ -4,7 +4,7 @@
 
 | Поточне джерело | Ціль | Що розділити перед переміщенням |
 | --- | --- | --- |
-| `foclassic/Source` | Engine, Client, Server, Mapper | [Нативні файли й залежності цілей CMake](NATIVE-AUDIT.md) |
+| `Source/Engine` | Engine, Client, Server, Mapper | [Нативні файли й залежності цілей CMake](NATIVE-AUDIT.md) |
 | `Source/Engine/Core` | Client, Mapper, Server, ASCompiler, FOCmd | App.cpp, ConfigFile, IniParser, Log, ConstantsManager, MsgFiles та Utils. Window використовують три ігрові програми. DataMask потрібен ClientGL і Server. Заголовок App.h належить бібліотеці Shared |
 | `Source/Engine/Scripting` | Client, Mapper, Server, ASCompiler | Виконання скриптів, реєстрацію API, обробку прагм і пул контекстів. ScriptBind.cpp задає порядок реєстрації, а Bindings/*.inl містять прив’язки за групами API |
 | `Source/Engine/World` | Client, Mapper, Server | Item, ItemManager і CritterType для трьох ролей. FOCmd використовує Item.h. CraftManager потрібен ClientGL і Server. CritterManager і CritterData.h для MapperGL і Server. ProtoMap і Deprecated для роботи з картами. HexManager, CritterCl та ItemHex для відображення. Збереження світу залишається відповідальністю сервера |

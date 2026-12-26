@@ -1,4 +1,4 @@
-set( CLIENT_SOURCE_DIR "${FOCLASSIC_ROOT_DIR}/../Source/Client" )
+set( CLIENT_SOURCE_DIR "${CMAKE_SOURCE_DIR}/Source/Client" )
 set( CLIENT_LIBS     ${FOCLASSIC_LIBS} acm assimp fltk il jpeg png_static ogg portaudio vorbisfile )
 list( APPEND CLIENT_GL_LIBS  ${CLIENT_LIBS} theora ${GL_LIBS} )
 

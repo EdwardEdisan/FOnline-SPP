@@ -1,4 +1,4 @@
-set( MAPPER_SOURCE_DIR "${FOCLASSIC_ROOT_DIR}/../Source/Mapper" )
+set( MAPPER_SOURCE_DIR "${CMAKE_SOURCE_DIR}/Source/Mapper" )
 set( MAPPER_LIBS     ${FOCLASSIC_LIBS} assimp fltk il jpeg png_static )
 list( APPEND MAPPER_GL_LIBS  ${MAPPER_LIBS}        ${GL_LIBS} )
 

@@ -7,7 +7,7 @@ if ([Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActi
 }
 Write-Host "Car transfer test: $server"
 & "$root\cmake\StageGame.ps1" -Profile Server -Dest $server -Port $Port -LibDir "$root\build\x64\Source\Extensions"
-Copy-Item "$root\build\x64\foclassic\Source\Server.exe" $server
+Copy-Item "$root\build\x64\Source\Engine\Server.exe" $server
 Copy-Item "$PSScriptRoot\CarTransfer.fos" "$server\scripts"
 # Inject only into the disposable copy. Preserve the original script encoding.
 $main = "$server\scripts\main.fos"

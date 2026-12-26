@@ -1,6 +1,6 @@
 cmake_minimum_required(VERSION 3.25)
 get_filename_component(root "${CMAKE_CURRENT_LIST_DIR}/.." ABSOLUTE)
-set(bin "build/x64/foclassic/Source")
+set(bin "build/x64/Source/Engine")
 set(extensions "build/x64/Source/Extensions")
 function(sync_files package dest)
     foreach(name IN LISTS ARGN)

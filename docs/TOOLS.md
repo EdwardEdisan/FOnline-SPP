@@ -10,7 +10,7 @@
 
 ```bat
 git lfs pull
-Deploy-x64.bat
+Deploy.bat
 Deploy-Tools.bat
 ```
 

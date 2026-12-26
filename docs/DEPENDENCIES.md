@@ -4,7 +4,7 @@
 
 ## Підготовка
 
-Оригінальний [SDK AngelScript 2.39.0](../third_party/sources/angelscript-2.39.0.zip) зберігається для відтворення локальних змін. Збірка використовує адаптовані вихідні файли з `foclassic/Source/AngelScript`. Для перевірки ZIP виконай `Get-FileHash third_party/sources/angelscript-2.39.0.zip` і порівняй результат із SHA-256 нижче.
+Оригінальний [SDK AngelScript 2.39.0](../third_party/sources/angelscript-2.39.0.zip) зберігається для відтворення локальних змін. Збірка використовує адаптовані вихідні файли з `Source/Engine/AngelScript`. Для перевірки ZIP виконай `Get-FileHash third_party/sources/angelscript-2.39.0.zip` і порівняй результат із SHA-256 нижче.
 
 Архіви `third_party/sources/<пакет>-<тег>.tar.gz` зберігаються як звичайні двійкові файли Git. CMake перевіряє SHA-256 при конфігурації. За відсутності архіву або помилки хешу віднови відповідний файл із перевіреного коміту. Автоматичного звернення до мережі немає. Ліцензії та код розпаковуються в `build/<конфігурація>/_deps/<пакет>-src`. [Перевірка ризиків і порядок оновлення](DEPENDENCY-SECURITY.md).
 
@@ -35,7 +35,7 @@ FLTK і libjpeg-turbo збираються як окремі Release-проєк�
 
 Єдина точка входу — [кореневий CMakeLists.txt](../CMakeLists.txt) SPP для Windows x64. Він підключає FOClassic як рушій та Source/Extensions як набір ігрових розширень. [Dependencies.cmake](../cmake/Dependencies.cmake) перевіряє SHA-256 локальних архівів. Збірка без мережі підтримується.
 
-У [Source/Libs](../foclassic/Source/Libs) залишилися ACM, препроцесор AngelScript, SHA-2 і файли MiniZip для читання ZIP через актуальну zlib.
+У [Source/Engine/Libs](../Source/Engine/Libs) залишилися ACM, препроцесор AngelScript, SHA-2 і файли MiniZip для читання ZIP через актуальну zlib.
 
 Після припинення окремої збірки FOClassic вилучено старі копії Assimp, GLEW, zlib і всі десять каталогів `.bin`.
 

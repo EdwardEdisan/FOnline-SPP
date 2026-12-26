@@ -3,7 +3,7 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dest = $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination)
 if (Test-Path -LiteralPath $dest) { throw "Choose a new directory. Existing installation: $dest" }
-$bin = "$root\build\x64\foclassic\Source"
+$bin = "$root\build\x64\Source\Engine"
 $extensions = "$root\build\x64\Source\Extensions"
 $work = "$root\build\distribution-$([guid]::NewGuid())"
 $game = "$work\Game"

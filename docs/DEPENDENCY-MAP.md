@@ -30,7 +30,7 @@
 | Mapper | `Mapper/Mapper.cfg`, `Mapper/Mapper.log` | MapperGL. Карти відкриває з налаштованого дерева Server |
 | Tools | `Tools/<програма>/` | Окремі утиліти зберігають власну конфігурацію. Шляхи редагованих даних наведено в [карті інструментів](TOOLS-INTEGRATION.md) |
 
-[FileManager.cpp](../foclassic/Source/Shared/FileManager.cpp) визначає шляхи збережень і кешу. Каталоги світу та резервних копій не входять до маніфесту постачання. Відновлення світу перевіряємо на ізольованій копії.
+[FileManager.cpp](../Source/Engine/Shared/FileManager.cpp) визначає шляхи збережень і кешу. Каталоги світу та резервних копій не входять до маніфесту постачання. Відновлення світу перевіряємо на ізольованій копії.
 
 ## Початковий аудит
 
@@ -39,7 +39,7 @@
 | Маршрут | Доказ і наслідок |
 | --- | --- |
 | Джерела → збірка x64 | [Кореневий CMake](../CMakeLists.txt) підключає рушій та розширення. Ціль `x64-tools` збирає також ClientGL, MapperGL, Server і ASCompiler. Назва цілі не означає збірку всіх редакторів |
-| Готова гра → runtime | `Deploy.bat` без аргументів бере EXE та DLL з `Game`. Для Release бере їх з `build/x64/foclassic/Source` та `build/x64/Source/Extensions`. В обох режимах FOConfig надходить із `Game/Client` |
+| Готова гра → runtime | `Deploy.bat` без аргументів бере EXE та DLL з `Game`. Для Release бере їх з `build/x64/Source/Engine` та `build/x64/Source/Extensions`. В обох режимах FOConfig надходить із `Game/Client` |
 | Пакет → копії в дереві джерел | `cmake/SyncPrebuilt.cmake:3–27` порівнює копії з пакетом і записує їх за умови UPDATE. `cmake/ToolFolders.cmake` у гілці PUBLISH окремо копіює FOConfig. Перевіряти обидва маршрути перед видаленням EXE |
 | Скрипт → DLL | `broadcast.fos:34` прив’язує String_ReplaceText до Utils.dll. `Source/Engine/Scripting/Script.cpp:523–555` додає суфікс 64 і розширення платформи, для клієнта окремо перетворює шлях. [CMake розширень](../Source/Extensions/CMakeLists.txt) задає імена восьми DLL, зокрема Utils64.dll |
 | Mapper → клієнт і сервер | `Config/Mapper/Mapper.cfg:7,12` задає сусідні Client і Server. `Source/Mapper/Mapper.cpp:135,175–177,196,293–312` перемикає шлях FileManager. Зміна одного шляху вплине лише на частину завантажень |

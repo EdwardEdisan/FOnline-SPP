@@ -1,4 +1,4 @@
-set( ASCOMPILER_SOURCE_DIR "${FOCLASSIC_ROOT_DIR}/../Source/ASCompiler" )
+set( ASCOMPILER_SOURCE_DIR "${CMAKE_SOURCE_DIR}/Source/ASCompiler" )
 set( ASCOMPILER_LIBS ${FOCLASSIC_LIBS} ScriptBindDummy )
 
 add_executable( ASCompiler "" )

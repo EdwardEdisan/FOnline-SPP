@@ -5,7 +5,7 @@ $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $root "build\content-$([guid]::NewGuid())"
 $server = "$work\stage\Server"
 $mapper = "$work\stage\Mapper"
-$bin = "$root\build\x64\foclassic\Source"
+$bin = "$root\build\x64\Source\Engine"
 $libs = "$root\build\x64\Source\Extensions"
 function Invoke-Smoke($directory, $name, $options) {
     $p = Start-Process -FilePath "$directory\$name.exe" -WorkingDirectory $directory -ArgumentList $options -WindowStyle Hidden -PassThru

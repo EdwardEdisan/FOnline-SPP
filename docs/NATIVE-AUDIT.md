@@ -22,7 +22,7 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 
 ## Розподіл джерел
 
-У корені [foclassic/Source](../foclassic/Source/CMakeLists.txt) більше немає файлів реалізації C і C++. З початкових 66 залишилося 64. Вилучено порожній Client_Font.cpp та модуль SinglePlayer. Перенесено 17 у [Server](../Source/Server/), 8 у [Client](../Source/Client/), 2 у [Mapper](../Source/Mapper/) та 1 у [ASCompiler](../Source/ASCompiler/). Ще 36 розподілено між підсистемами [Engine](../Source/Engine/) — World (10), Graphics (7), Scripting (5), Core (9), Network (3), Input (1) і Resources (1). Таблиця відображає початковий розподіл за участю у трьох ігрових програмах. Інші споживачі вказані окремо.
+У корені [Source/Engine](../Source/Engine/CMakeLists.txt) більше немає файлів реалізації C і C++. З початкових 66 залишилося 64. Вилучено порожній Client_Font.cpp та модуль SinglePlayer. Перенесено 17 у [Server](../Source/Server/), 8 у [Client](../Source/Client/), 2 у [Mapper](../Source/Mapper/) та 1 у [ASCompiler](../Source/ASCompiler/). Ще 36 розподілено між підсистемами [Engine](../Source/Engine/) — World (10), Graphics (7), Scripting (5), Core (9), Network (3), Input (1) і Resources (1). Таблиця відображає початковий розподіл за участю у трьох ігрових програмах. Інші споживачі вказані окремо.
 
 | Споживачі | Файли | Запропоноване місце та межа |
 | --- | ---: | --- |
@@ -36,15 +36,15 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 | Лише ASCompiler | 1 | Source/ASCompiler. MainASCompiler.cpp |
 | Без цілі | 1 | Порожній Client_Font.cpp вилучено |
 
-Окремо існує [Shared](../foclassic/Source/Shared/CMakeLists.txt) із 22 одиницями компіляції. Цю бібліотеку вже використовують програми та інструменти. Для 17 спільних файлів з кореня слід враховувати різні параметри цілей — FOCLASSIC_CLIENT, FOCLASSIC_MAPPER, FOCLASSIC_SERVER, FOCLASSIC_SCRIPT_COMPILER та SCRIPT_MULTITHREADING. Спочатку зберігаємо компіляцію для кожної цілі. Об’єднання об’єктного коду потребує порівняння визначень, заголовків та ABI.
+Окремо існує [Shared](../Source/Engine/Shared/CMakeLists.txt) із 22 одиницями компіляції. Цю бібліотеку вже використовують програми та інструменти. Для 17 спільних файлів з кореня слід враховувати різні параметри цілей — FOCLASSIC_CLIENT, FOCLASSIC_MAPPER, FOCLASSIC_SERVER, FOCLASSIC_SCRIPT_COMPILER та SCRIPT_MULTITHREADING. Спочатку зберігаємо компіляцію для кожної цілі. Об’єднання об’єктного коду потребує порівняння визначень, заголовків та ABI.
 
 ## Залежності, які впливають на перенесення
 
-1. [Кореневий CMake](../CMakeLists.txt) формує x64-tools із ClientGL, MapperGL, Server, ASCompiler, ScriptExtensions і AngelScriptX64. Визначення SPP_GRAPHICS_TESTS прив’язано до шляхів MainClient.cpp, MainMapper.cpp та SpriteManager.cpp. [Platform.cmake](../foclassic/Source/cmake/Platform.cmake) визначає системні бібліотеки. Кожна програма та ScriptBindDummy явно викликають configure_engine_target з [EngineTarget.cmake](../foclassic/Source/cmake/EngineTarget.cmake). Лише програми викликають copy_engine_program для копіювання EXE та публічних PDB. ASCompiler потрапляє у Tools.
-2. [Генератор](../foclassic/CMakeLists.txt) читає [NetProtocol.h](../Source/Engine/Network/NetProtocol.h) для створення CMake.Net.h. Зміни протоколу відстежує властивість каталогу CMAKE_CONFIGURE_DEPENDS. Заголовки розширень беруться з каталогу Headers під час збірки. Слід зберегти генерацію перед компіляцією розширень.
-3. ScriptBind.cpp включає 13 файлів [Bindings](../Source/Engine/Scripting/Bindings/) для ClientGL, MapperGL, Server і ScriptBindDummy. Їх компілюють у складі ScriptBind.cpp зі спільними макросами ролі та станом реєстрації. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp з [Core](../Source/Engine/Core/) використовує ще й FOCmd. Заголовок [App.h](../foclassic/Source/Shared/App.h) залишається у Shared. Log.h також потрібен ScriptBindDummy та FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
+1. [Кореневий CMake](../CMakeLists.txt) формує x64-tools із ClientGL, MapperGL, Server, ASCompiler, ScriptExtensions і AngelScriptX64. Визначення SPP_GRAPHICS_TESTS прив’язано до шляхів MainClient.cpp, MainMapper.cpp та SpriteManager.cpp. [Platform.cmake](../Source/Engine/cmake/Platform.cmake) визначає системні бібліотеки. Кожна програма та ScriptBindDummy явно викликають configure_engine_target з [EngineTarget.cmake](../Source/Engine/cmake/EngineTarget.cmake). Лише програми викликають copy_engine_program для копіювання EXE та публічних PDB. ASCompiler потрапляє у Tools.
+2. [Генератор](../cmake/Engine/CMakeLists.txt) читає [NetProtocol.h](../Source/Engine/Network/NetProtocol.h) для створення CMake.Net.h. Зміни протоколу відстежує властивість каталогу CMAKE_CONFIGURE_DEPENDS. Заголовки розширень беруться з каталогу Headers під час збірки. Слід зберегти генерацію перед компіляцією розширень.
+3. ScriptBind.cpp включає 13 файлів [Bindings](../Source/Engine/Scripting/Bindings/) для ClientGL, MapperGL, Server і ScriptBindDummy. Їх компілюють у складі ScriptBind.cpp зі спільними макросами ролі та станом реєстрації. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp з [Core](../Source/Engine/Core/) використовує ще й FOCmd. Заголовок [App.h](../Source/Engine/Shared/App.h) залишається у Shared. Log.h також потрібен ScriptBindDummy та FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
 4. [Tools/Build.bat](../Tools/Build.bat) вбудовує [F2Palette.h](../Source/Engine/Graphics/F2Palette.h) як Palette.h у редактори з CritterPreview.cs. У Ninja видно лише ClientGL і MapperGL. Потрібна перевірка редакторів після зміни цього шляху.
-5. CheckWorldX64.cmake, CheckServerStability.cmake, TestContent.ps1 і TestCarTransfer.ps1 використовують шлях вихідних EXE під build/x64/foclassic/Source. MeasureEngineWarnings.cmake фільтрує діагностику за старим шляхом джерел. Фізичне перенесення джерел і зміна каталогу бінарників мають різні наслідки.
+5. CheckWorldX64.cmake, CheckServerStability.cmake, TestContent.ps1 і TestCarTransfer.ps1 використовують шлях вихідних EXE під build/x64/Source/Engine. MeasureEngineWarnings.cmake відбирає діагностику за шляхом Source/Engine. Фізичне перенесення джерел і зміна каталогу бінарників мають різні наслідки.
 
 ## Розширення та запуск
 
@@ -62,21 +62,21 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 
 ## FOCmd і читання збережень V1
 
-У [WorldSave.cpp](../foclassic/Source/Cmd/ShowWorld/WorldSave.cpp) перевірки LocationV1, CritterV1, ItemV1, AnyDataV1 та TimeEventV1 враховують вирівнювання в пам’яті x64. Ці об’єкти складаються з окремих полів. Фіксовані розміри записів на диску залишилися без змін. У [WorldSaveDump.cpp](../foclassic/Source/Cmd/ShowWorld/WorldSaveDump.cpp) зміщення слота відраховується від початку Bag із кроком 16 байтів.
+У [WorldSave.cpp](../Source/Engine/Cmd/ShowWorld/WorldSave.cpp) перевірки LocationV1, CritterV1, ItemV1, AnyDataV1 та TimeEventV1 враховують вирівнювання в пам’яті x64. Ці об’єкти складаються з окремих полів. Фіксовані розміри записів на диску залишилися без змін. У [WorldSaveDump.cpp](../Source/Engine/Cmd/ShowWorld/WorldSaveDump.cpp) зміщення слота відраховується від початку Bag із кроком 16 байтів.
 
-Для окремої збірки в середовищі vcvars64 виконай `cmake --build --preset release-x64 --target FOCmd`. Для перевірки копії світу передай її шлях команді `build/x64/foclassic/Source/Cmd/FOCmd.exe ShowWorld`. Вивід може бути великим. Зберігай його у build/.
+Для окремої збірки в середовищі vcvars64 виконай `cmake --build --preset release-x64 --target FOCmd`. Для перевірки копії світу передай її шлях команді `build/x64/Source/Engine/Cmd/FOCmd.exe ShowWorld`. Вивід може бути великим. Зберігай його у build/.
 
 Ціль check-x64-tools запускає [TestFOCmd.ps1](../tests/TestFOCmd.ps1) на тимчасовому файлі V1. Тест звіряє зміщення ID, двох слотів та кінцевої версії й перевіряє відмову при розбіжності версій. На копії світу тестового сервера додатково звірено 3 864 ID персонажів і 772 800 полів Bag за зміщеннями з дампа.
 
 ## Перша зміна етапу 6
 
-У [cmake](../foclassic/Source/cmake/) файл CommonSources.cmake містить спільні списки джерел. Файли ClientGL.cmake, MapperGL.cmake, Server.cmake і ASCompiler.cmake визначають джерела, бібліотеки та параметри кожної програми. Завдяки include() цілі залишаються в каталозі foclassic/Source. Це зберігає шляхи готових програм і область дії властивостей вихідних файлів. Для check-x64-tools і трьох цілей stage-x64-* команди Ninja збіглися до й після реорганізації в Release, Debug, RelWithDebInfo та ASan.
+У [cmake](../Source/Engine/cmake/) файл CommonSources.cmake містить спільні списки джерел. Файли ClientGL.cmake, MapperGL.cmake, Server.cmake і ASCompiler.cmake визначають джерела, бібліотеки та параметри кожної програми. Завдяки include() цілі залишаються в каталозі Source/Engine. Це зберігає шляхи готових програм і область дії властивостей вихідних файлів. Для check-x64-tools і трьох цілей stage-x64-* команди Ninja збіглися до й після реорганізації в Release, Debug, RelWithDebInfo та ASan.
 
 До Source/Mapper перенесено MainMapper.cpp, Mapper.cpp, Mapper.h і ResourceMapper.h. Каталог заголовків доступний лише цілі MapperGL. F2Palette.h також використовує ClientGL. Після оновлення шляхів у всіх 923 записах збережено склад споживачів. MapperGL відкрив ares_enter, зберіг копію через SaveMap і повторно відкрив її.
 
 До Source/Client перенесено вісім файлів C++ і шість заголовків. Каталог заголовків доступний лише ClientGL. VersionInfo.rc отримує ResourceClient.h і ResourceMapper.h через каталоги відповідних цілей. Після перенесення збіглися всі 923 записи інвентаризації з урахуванням нових шляхів. ClientGL і MapperGL пройшли графічні перевірки в ізольованій інсталяції. MapperGL відкрив ares_enter.
 
-До Source/Server перенесено 17 файлів C і C++ та 11 заголовків. ServerPngX64 компілює той самий ServerPng.c. Scores.h використовує лише сервер. AI.h, Debugger.h, LogFile.h і ThreadSync.h мають інших споживачів і залишаються у foclassic/Source.
+До Source/Server перенесено 17 файлів C і C++ та 11 заголовків. ServerPngX64 компілює той самий ServerPng.c. Scores.h використовує лише сервер. AI.h, Debugger.h, LogFile.h і ThreadSync.h мають інших споживачів і залишаються у Source/Engine.
 
 Після перенесення сервера збіглися 923 записи інвентаризації з урахуванням нових шляхів. Check-x64.bat Release пройшов разом із ServerPngX64. Ізольований сервер створив world0001.fo. CheckWorldX64.cmake завантажив копію, а після перезапуску прочитав новий world0002.fo. Обидва запуски завершились штатно.
 

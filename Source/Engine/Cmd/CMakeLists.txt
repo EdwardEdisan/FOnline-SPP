@@ -37,7 +37,7 @@ source_group( "CMake"       REGULAR_EXPRESSION "[Cc][Mm][Aa][Kk][Ee]" )
 source_group( "Shared"      REGULAR_EXPRESSION "${SOURCE_DIR}/Shared" )
 source_group( "Misc"
 	FILES
-		"${FOCLASSIC_ROOT_DIR}/Resources/VersionInfo.rc"
+		"${SOURCE_DIR}/Windows/VersionInfo.rc"
 )
 
 source_group( "ShowWorld"   REGULAR_EXPRESSION "^${CMAKE_CURRENT_LIST_DIR}/ShowWorld/" )

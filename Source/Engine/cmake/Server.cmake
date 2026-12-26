@@ -1,4 +1,4 @@
-set( SERVER_SOURCE_DIR "${FOCLASSIC_ROOT_DIR}/../Source/Server" )
+set( SERVER_SOURCE_DIR "${CMAKE_SOURCE_DIR}/Source/Server" )
 set( SERVER_LIBS     ${FOCLASSIC_LIBS} ScriptBindDummy fltk png_static )
 
 add_executable( Server WIN32 "" )

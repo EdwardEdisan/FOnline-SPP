@@ -17,7 +17,7 @@ if not defined build (
     echo Usage: Deploy.bat [prebuilt^|Release^|Debug^|RelWithDebInfo]
     exit /b 2
 )
-set "bin=%build%\foclassic\Source"
+set "bin=%build%\Source\Engine"
 set "client=%bin%"
 set "mapper=%bin%"
 set "server=%bin%"

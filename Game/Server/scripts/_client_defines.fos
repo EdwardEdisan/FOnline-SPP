@@ -31,8 +31,8 @@
 #include "chosen_actions_h.fos"
 
 // config_file.fos is case sensitive freak
-#define CONFIG_FILE                        "Reloaded.cfg"
-#define CONFIG_RELOADED                    "Reloaded"
+#define CONFIG_FILE                        "Client.cfg"
+#define CONFIG_GENERAL                    "General"
 #define CONFIG_DATAFILES                   "DataFiles"
 #define CONFIG_MESSAGES                    "Messages"
 #define CONFIG_TIMEOUTS                    "Timeouts"

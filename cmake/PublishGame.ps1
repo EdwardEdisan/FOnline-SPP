@@ -7,39 +7,18 @@ $bin = "$root\build\x64\foclassic\Source"
 $extensions = "$root\build\x64\Source\Extensions"
 $work = "$root\build\distribution-$([guid]::NewGuid())"
 $game = "$work\Game"
-$tools = "$work\Tools"
-foreach ($file in "$root\PReloaded\Client\fallout.dat","$root\Content\assets\base.zip") {
+foreach ($file in "$root\Content\fallout.dat","$root\Content\assets\base.zip") {
     if ((Get-Item $file).Length -lt 1024) { throw "Run git lfs pull for $file" }
 }
 & "$PSScriptRoot\StageGame.ps1" -Profile Runtime -Dest $game -LibDir $extensions -Port 2241
 Move-Item "$game\server-data.sha256.csv" $work
-Copy-Item "$bin\ClientGL.exe","$root\build\tools-x64\bin\FOConfig.exe" "$game\Client"
+Copy-Item "$bin\ClientGL.exe" "$game\Client"
 Copy-Item "$bin\Server.exe" "$game\Server"
 Copy-Item "$bin\MapperGL.exe" "$game\Mapper"
 Copy-Item "$bin\ASCompiler.exe" "$game\Server\scripts"
-& cmake "-DFRESH_TOOLS=$tools" -DDEPLOY=ON -P "$PSScriptRoot\ToolFolders.cmake"
+& cmake "-DFRESH_TOOLS=$game" -DDEPLOY=ON -P "$PSScriptRoot\ToolFolders.cmake"
 if ($LASTEXITCODE) { throw 'Tool deployment failed' }
 
-# Keep original executable names. Several programs select their mode by EXE name.
-$folders = [ordered]@{
-    'Editors\DialogEditor' = 'DialogEditor'
-    'Editors\ObjectEditor' = 'ObjectEditor'
-    'Editors\WorldEditor' = 'WorldEditor'
-    'Editors\TiledMapper' = 'TiledMapper'
-    'Editors\CritableEditor' = 'CritableEditor'
-    'Editors\CritterProtoEditor' = 'FonlineReloaded_Critter_Editor'
-    'Editors\CritterTypesEditor' = 'CritterTypesCFG_Editor'
-    'Editors\NPCBatchEditor' = 'fo2077_Map_Text_Massive_Critter_Editor'
-    'Converters\MapConverter' = 'FOMAP_5v4v_Converter'
-    'Converters\ColorConverter' = 'Fonline_Color_Converter'
-    'Converters\MapperColorTool' = 'MapperColorTool'
-    'Administration\FOMonitor' = 'FOMonitor'
-    'Utilities\CharacterPlanner' = 'Character-Planner'
-    'Utilities\CleaningTool' = 'CleaningTool'
-    'Utilities\CodeGenerator' = 'CodeGenerator'
-    'Utilities\MacGyver' = 'MacGyver'
-    'Utilities\FEV' = 'FEV'
-}
 $assets = @{
     MacGyver = 'MacGyver.cfg'
     CodeGenerator = 'combat_perks.txt'
@@ -48,13 +27,12 @@ $assets = @{
     WorldEditor = 'WorldEditor.cfg','trains.fowm','scripts','graphics','data'
 }
 $encoding = [Text.Encoding]::GetEncoding(28591)
-foreach ($entry in $folders.GetEnumerator()) {
-    $name = $entry.Value
-    $target = "$game\Tools\$($entry.Key)"
-    [void][IO.Directory]::CreateDirectory($target)
-    Copy-Item "$tools\$name\*" $target
+foreach ($name in $assets.Keys) {
+    $dirs = @(Get-ChildItem "$game\Tools\*\$name" -Directory)
+    if ($dirs.Count -ne 1) { throw "Missing or ambiguous tool folder: $name" }
+    $target = $dirs[0].FullName
     foreach ($asset in $assets[$name]) {
-        Copy-Item "$root\PReloaded\Tools\$name\$asset" $target -Recurse
+        Copy-Item "$root\Tools\Resources\$name\$asset" $target -Recurse
     }
     foreach ($cfg in Get-ChildItem "$target\*.cfg","$target\*.ini" -File) {
         $text = $encoding.GetString([IO.File]::ReadAllBytes($cfg.FullName))
@@ -69,5 +47,6 @@ foreach ($entry in $folders.GetEnumerator()) {
 [void][IO.Directory]::CreateDirectory("$game\Tools\Administration\FOCmd")
 Copy-Item "$bin\Cmd\FOCmd.exe" "$game\Tools\Administration\FOCmd"
 Copy-Item "$PSScriptRoot\Game-README.md" "$game\README.md"
-Move-Item -LiteralPath $game -Destination $dest
+[void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($dest))
+[IO.Directory]::Move($game, $dest)
 Write-Host "Ready: $dest"

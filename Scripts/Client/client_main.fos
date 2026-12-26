@@ -919,48 +919,48 @@ void InitConfig()
     CombatLogConfig();
 
     // [2238] part 1/2
-    @section = GetConfigSection(CONFIG_FILE, CONFIG_RELOADED);
+    @section = GetConfigSection(CONFIG_FILE, CONFIG_GENERAL);
     if(valid(section))
     {
         string@ val;
 
         // Awareness
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Awareness");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Awareness");
         if(valid(val) && val.length() > 0)
         {
             __ConfigAwareness = string2bool(val);
         }
 
         // CombatMode
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CombatMode");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CombatMode");
         if(valid(val) && val.length() > 0)
         {
             __DefaultCombatMode = CLAMP(string2uint(val), 0, 2);
         }
 
         // (unknown)
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayAchievements");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayAchievements");
         if(valid(val) && val.length() > 0)
         {
             __ConfigDisplayAchievements = CLAMP(string2uint(val), 0, 2);
         }
 
         // Fog
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Fog");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Fog");
         if(valid(val) && val.length() > 0)
         {
             __ConfigFog = string2bool(val);
         }
 
         // FogColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "FogColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "FogColor");
         if(valid(val) && val.length() > 0)
         {
             __ConfigFogColor = rgba_string2uint(val);
         }
 
         // IgnoreLangChange
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "IgnoreLangChange");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "IgnoreLangChange");
         if(valid(val) && val.length() > 0)
         {
             __ConfigIgnoreLangChange = string2bool(val);
@@ -969,110 +969,110 @@ void InitConfig()
         // Fx config, keep them as last
 
         // F6
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayNames");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayNames");
         if(valid(val) && val.length() > 0)
         {
             __ShowPlayerNames = string2bool(val);
         }
 
         // F8
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "MouseScroll");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "MouseScroll");
         if(valid(val) && val.length() > 0)
         {
             __MouseScroll = string2bool(val);
         }
 
         // F10
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTCZones");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTCZones");
         if(valid(val) && val.length() > 0)
         {
             __ConfigDisplayTCZones = CLAMP(string2uint(val), 0, 2);
         }
 
         // F11
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTC");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTC");
         if(valid(val) && val.length() > 0)
         {
             __ConfigDisplayTC = string2bool(val);
         }
 
         // ShowMsFov
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowMsFov");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowMsFov");
         if(valid(val) && val.length() > 0)
         {
             __ConfigMsFov = string2bool(val);
         }
 
         // OnHeadAwareness type 0 - off, 1 - numbers, 2 - stars
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "OnHeadAwareness");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "OnHeadAwareness");
         if(valid(val) && val.length() > 0)
         {
             __ConfigOnHeadAwareness = CLAMP(string2uint(val), 0, 2);
         }
 
         // ShowNpcAwareness
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowNpcAwareness");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowNpcAwareness");
         if(valid(val) && val.length() > 0)
         {
             __ConfigShowNpcAwareness = string2bool(val);
         }
 
         // ShowPlayerAwareness
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowPlayerAwareness");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowPlayerAwareness");
         if(valid(val) && val.length() > 0)
         {
             __ConfigShowPlayerAwareness = string2bool(val);
         }
 
         // Faction Emblems
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowFactionEmblems");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowFactionEmblems");
         if(valid(val) && val.length() > 0)
         {
             __ConfigShowFactionEmblems = string2bool(val);
         }
 
         // WindowNotifyBlink
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "WindowNotifyBlink");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "WindowNotifyBlink");
         if(valid(val) && val.length() > 0) {
             __MessNotify = string2bool(val);
         }
 
         // WindowNotifySound
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "WindowNotifySound");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "WindowNotifySound");
         if(valid(val) && val.length() > 0) {
             __SoundNotify = string2bool(val);
         }
 
         // CustomBorder
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CustomBorder");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CustomBorder");
         if(valid(val) && val.length() > 0)
         {
             __ConfigCustomBorder = string2bool(val);
         }
 
         // CustomBorderRange
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CustomBorderRange");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CustomBorderRange");
         if(valid(val) && val.length() > 0)
         {
             __ConfigCustomBorderRange = CLAMP(string2uint(val), 0, 100);
         }
 
         // CustomBorderColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CustomBorderColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CustomBorderColor");
         if(valid(val) && val.length() > 0)
         {
             __ConfigCustomBorderColor = rgb_string2uint(val);
         }
 
 		// ShowBulletTracers
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowBulletTracers");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowBulletTracers");
         if(valid(val) && val.length() > 0)
         {
             __ConfigShowBulletTracers = string2bool(val);
         }
 
         // WallRoofTransparency
-        @val = GetConfigValue(CONFIG_FILE,CONFIG_RELOADED, "WallRoofTransparency");
+        @val = GetConfigValue(CONFIG_FILE,CONFIG_GENERAL, "WallRoofTransparency");
         if(valid(val) && val.length() > 0)
         {
             // percent -> alpha
@@ -1082,60 +1082,60 @@ void InitConfig()
         }
 
         // Most Important Feature Ever Made By Human Race For FOnline Game
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "GameInfo");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "GameInfo");
         if (valid(val) && val.length() > 0)
         {
             __ConfigGameInfo = CLAMP(string2uint(val), 0, 3);
         }
 
         // ShowNpcNames
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ShowNpcNames");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ShowNpcNames");
         if(valid(val) && val.length() > 0) {
             showNpcNames = CLAMP(string2uint(val), 0, 1) == 1;
         }
 
         //  NpcNamesColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesColor");
         if(valid(val) && val.length() > 0) {
             npcNamesColor = rgb_string2uint(val);
         }
 
         //  NpcNamesQuestRegularColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesQuestRegularColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesQuestRegularColor");
         if(valid(val) && val.length() > 0) {
             npcNamesQuestRegularColor = rgb_string2uint(val);
         }
 
         //  NpcNamesQuestStoryColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesQuestStoryColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesQuestStoryColor");
         if(valid(val) && val.length() > 0) {
             npcNamesQuestStoryColor = rgb_string2uint(val);
         }
 
         //  NpcNamesQuestJobColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesQuestJobColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesQuestJobColor");
         if(valid(val) && val.length() > 0) {
             npcNamesQuestJobColor = rgb_string2uint(val);
         }
 
         //  NpcNamesSearchColor
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesSearchColor");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesSearchColor");
         if(valid(val) && val.length() > 0) {
             npcNamesSearchColor = rgb_string2uint(val);
         }
 
         //  NpcNamesSearchBlink
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "NpcNamesSearchBlink");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "NpcNamesSearchBlink");
         if(valid(val) && val.length() > 0) {
             npcNamesSearchBlink = CLAMP(string2uint(val), 0, 1) == 1;
         }
         //  BroadcastEnabled
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "BroadcastEnabled");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "BroadcastEnabled");
         if(valid(val) && val.length() > 0) {
             broadcastEnabled = CLAMP(string2uint(val), 0, 1) == 1;
         }
         //  BroadcastFilter
-        @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "BroadcastFilter");
+        @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "BroadcastFilter");
         if(valid(val) && val.length() > 0) {
             broadcastFilter = CLAMP(string2uint(val), 0, 7);
         }
@@ -1256,10 +1256,10 @@ void InitConfig()
     }
     // [2238] part 2/2
     // needs to be done *after* datafiles loading
-    @section = GetConfigSection(CONFIG_FILE, CONFIG_RELOADED);
+    @section = GetConfigSection(CONFIG_FILE, CONFIG_GENERAL);
     if(valid(section))
     {
-        string@ val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CustomIni");
+        string@ val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CustomIni");
         if(valid(val) && val.length() > 0)
         {
             array<string@>@ ini = split(val, "|");

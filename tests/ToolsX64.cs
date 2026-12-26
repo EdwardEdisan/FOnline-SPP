@@ -70,10 +70,10 @@ static class ToolsTest
     }
     static void PortraitTests()
     {
-        var types=new Document("PReloaded/Server/data/CritterTypes.cfg","CritterTypesCFG_Editor");
+        var types=new Document("Content/data/CritterTypes.cfg","CritterTypesCFG_Editor");
         var names=Editor.TypeNames(types);
         Check(names[0]=="hmjmps","Repeated type zero");
-        using(var art=new CritterArt(GamePaths.ClientAssets(Path.GetFullPath("PReloaded/Server")))) {
+        using(var art=new CritterArt(GamePaths.ClientAssets(Path.GetFullPath("Content")))) {
             string source;
             Check(art.Get("HMJMPS",out source).Width>0 && source=="Built-in PNG","PNG preview");
             Check(art.Get("harrob",out source).Height>0 && source.StartsWith("FRM"),"FRM preview");
@@ -229,11 +229,14 @@ static class ToolsTest
                 ExportContent(args[1]);
                 return 0;
             }
-            string server = Path.GetFullPath("PReloaded/Server");
-            Check(GamePaths.Server(Path.GetFullPath("PReloaded/Tools/Editors/DialogEditor")) == server, "Grouped editor path");
-            Check(GamePaths.Server(Path.GetFullPath("PReloaded/Tools/DialogEditor")) == server, "Installed server path");
+            string server = Path.GetFullPath("Content");
+            Check(GamePaths.Server(Path.GetFullPath("Game/Tools/Editors/DialogEditor")) == Path.GetFullPath("Game/Server"), "Grouped editor path");
+            Check(GamePaths.Server(Path.GetFullPath("Game/Tools/DialogEditor")) == Path.GetFullPath("Game/Server"), "Installed server path");
             Check(GamePaths.PortraitServer("Content/proto/critters/2238",true) == server, "Prototype tree");
-            Check(GamePaths.PortraitServer("PReloaded/Server/data/CritterTypes.cfg",false) == server, "Critter types tree");
+            Check(GamePaths.PortraitServer("Content/data/CritterTypes.cfg",false) == server, "Critter types tree");
+            Check(GamePaths.ClientAssets(server) == Path.GetFullPath("Content/assets"), "Source assets");
+            string installed = GamePaths.PortraitServer("Game/Server/proto/critters/2238",true);
+            Check(installed == Path.GetFullPath("Game/Server") && GamePaths.ClientAssets(installed) == Path.GetFullPath("Game/Client/data"), "Installed portraits");
             DialogTests();
             PrototypeTests();
             NpcTests();
@@ -242,7 +245,7 @@ static class ToolsTest
             string[] paths={"dialogs/all_alco.fodlg","data/CritterTypes.cfg","proto/critters/2238","maps/ares_enter.fomap"};
             for(int i=0;i<names.Length;i++)
             {
-                string file=Path.GetFullPath((i==1 ? "PReloaded/Server/" : "Content/")+paths[i]);
+                string file=Path.GetFullPath(Path.Combine("Content", paths[i]));
                 var doc=new Document(file,names[i]);
                 Check(doc.Bytes().SequenceEqual(File.ReadAllBytes(file)),file);
                 var r=doc.Rows.First(row => row.Field == new[]{"100","Alias","ST_STRENGTH","ST_TEAM_ID"}[i]);

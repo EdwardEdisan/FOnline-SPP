@@ -828,8 +828,8 @@ bool out_message(string& message, int& sayType)
         {
             __ConfigAwareness = !__ConfigAwareness;
             Message("Onscreen Awareness " + (__ConfigAwareness ? "enabled" : "disabled") + ".");
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Awareness", __ConfigAwareness) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Awareness", __ConfigAwareness) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
                 SaveConfig(CONFIG_FILE);
             return false;
         }
@@ -877,9 +877,9 @@ bool out_message(string& message, int& sayType)
 
                 RunServerScriptUnsafe("unsafe_client@unsafe_CombatMode", __DefaultCombatMode, 0, 0, null, null);
 
-                SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "CombatMode", __DefaultCombatMode);
+                SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "CombatMode", __DefaultCombatMode);
 
-                if(string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+                if(string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
                     SaveConfig(CONFIG_FILE);
             }
             string cmode = "";

@@ -129,11 +129,11 @@ bool key_down(uint8 key,string& keyText)
         bool newFog = __ConfigFog;
         if(newFog != oldFog)
         {
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Fog", __ConfigFog) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Fog", __ConfigFog) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
             {
                 SaveConfig(CONFIG_FILE);
-                Message("Fog: " + GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Fog"));
+                Message("Fog: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Fog"));
             }
         }
         return true;
@@ -155,11 +155,11 @@ bool key_down(uint8 key,string& keyText)
         // case DIK_F5: ToggleInterfaceExpanded(); break;
 
         case DIK_F6:
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayNames", !__ShowPlayerNames) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayNames", !__ShowPlayerNames) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
             {
                 SaveConfig(CONFIG_FILE);
-                Message("Display player names: " + GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayNames"));
+                Message("Display player names: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayNames"));
             }
             break;
 
@@ -168,11 +168,11 @@ bool key_down(uint8 key,string& keyText)
             break;
 
         case DIK_F8:
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "MouseScroll", !__MouseScroll) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "MouseScroll", !__MouseScroll) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
             {
                 SaveConfig(CONFIG_FILE);
-                Message("Mouse scroll: " + GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "MouseScroll"));
+                Message("Mouse scroll: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "MouseScroll"));
             }
             break;
 
@@ -184,20 +184,20 @@ bool key_down(uint8 key,string& keyText)
         case DIK_F10:
             __ConfigDisplayTCZones++;
             __ConfigDisplayTCZones %= 3;
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTCZones", __ConfigDisplayTCZones) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTCZones", __ConfigDisplayTCZones) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
             {
                 SaveConfig(CONFIG_FILE);
-                Message("Display TC zones: " + GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTCZones"));
+                Message("Display TC zones: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTCZones"));
             }
             break;
         case DIK_F11:
             __ConfigDisplayTC = !__ConfigDisplayTC;
-            if(SetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTC", __ConfigDisplayTC) &&
-               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "Autosave")))
+            if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTC", __ConfigDisplayTC) &&
+               string2bool(GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "Autosave")))
             {
                 SaveConfig(CONFIG_FILE);
-                Message("Display TC messages: " + GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTC"));
+                Message("Display TC messages: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTC"));
             }
             break;
         }
@@ -340,7 +340,7 @@ void filename_tokens(string& replacement)
 
 void filename_logfile(string& filename)
 {
-    string@ replacement = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "LogfileName");
+    string@ replacement = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "LogfileName");
 
     if(!valid(replacement))
         return;
@@ -373,7 +373,7 @@ void filename_logfile(string& filename)
 
 void filename_screenshot(string& filename)
 {
-    string@ replacement = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "ScreenshotName");
+    string@ replacement = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "ScreenshotName");
 
     if(!valid(replacement))
         return;

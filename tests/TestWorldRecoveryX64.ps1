@@ -16,7 +16,7 @@ foreach ($item in Get-ChildItem -LiteralPath $source) {
         Copy-Item -LiteralPath $item.FullName -Destination $dir -Recurse
     }
 }
-Copy-Item -LiteralPath "$PSScriptRoot/../PReloaded/Server/Restore-World.ps1" -Destination $dir -Force
+Copy-Item -LiteralPath "$PSScriptRoot/../Tools/WorldRecovery/Restore-World.ps1" -Destination $dir -Force
 $cfg = Join-Path $dir 'Server.cfg'
 $encoding = [Text.Encoding]::GetEncoding(28591)
 $text = [IO.File]::ReadAllText($cfg, $encoding)

@@ -14,4 +14,5 @@ clean:
 again: clean all
 
 copy: all
-	cp $(addprefix $(DIR_OUT)/,$(addsuffix .so,$(EXTENSIONS))) ../../PReloaded/Server/scripts
+	mkdir -p ../../build/legacy-scripts
+	cp $(addprefix $(DIR_OUT)/,$(addsuffix .so,$(EXTENSIONS))) ../../build/legacy-scripts

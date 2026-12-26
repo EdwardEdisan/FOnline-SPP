@@ -16,8 +16,10 @@ Write-Host "Content test: $work"
 [void][IO.Directory]::CreateDirectory("$work\cmake")
 Copy-Item "$root\cmake\StageGame.ps1","$root\cmake\DeployServerData.ps1" "$work\cmake"
 Copy-Item "$root\cmake\ScriptSources.ps1" "$work\cmake"
-foreach ($dir in 'Content','Scripts','PReloaded\Server','PReloaded\Mapper','PReloaded\Client') {
-    robocopy "$root\$dir" "$work\$dir" /E /XD cache save extensions clientlogs /XF *.exe *.dll *.fomapb *.fosb *.fosp *.bak /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
+[void][IO.Directory]::CreateDirectory("$work\Tools\WorldRecovery")
+Copy-Item "$root\Tools\WorldRecovery\Restore-World.ps1" "$work\Tools\WorldRecovery"
+foreach ($dir in 'Config','Content','Scripts') {
+    robocopy "$root\$dir" "$work\$dir" /E /XD cache save save-backups extensions clientlogs /XF *.exe *.dll *.fomapb *.fosb *.fosp *.bak /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
     if ($LASTEXITCODE -ge 8) { throw "Cannot copy $dir" }
 }
 Push-Location $root

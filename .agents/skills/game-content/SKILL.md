@@ -7,7 +7,7 @@ description: Редагування ігрових даних FOnline SPP у Con
 
 ## Визначити джерело
 
-Звір [карту розгортання](../../../docs/DEPENDENCY-MAP.md). Джерелами є `dialogs`, `maps`, `proto`, `text` та `assets` відносно Content. У готовій грі перші чотири розміщені під Server, ресурси — у Client/data. Налаштування типів персонажів залишаються в `PReloaded/Server/data/CritterTypes.cfg`.
+Звір [карту розгортання](../../../docs/DEPENDENCY-MAP.md). З Content у Server потрапляють dialogs, maps, proto, text, config та data. Типи персонажів визначає Content/data/CritterTypes.cfg. Content/mapper копіюється до Mapper/data, Content/assets до Client/data, Content/fallout.dat до Client.
 
 Перед записом редактором перевір вибраний файл. Поверни до джерел лише потрібні зміни з перевіреної копії. Врахуй локальні правки й конфлікти маніфесту. Не додавай резервні копії, кеші та результати компіляції. Для архіву перевір, що доступний вміст Git LFS, і встанови пріоритет розпакованого файлу та пакета.
 

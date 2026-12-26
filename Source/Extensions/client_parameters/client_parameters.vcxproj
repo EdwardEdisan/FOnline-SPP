@@ -69,7 +69,7 @@
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
-      <AdditionalIncludeDirectories>..\3rdParty\angelscript\include;..;..\..\..\PReloaded\Server\scripts;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdParty\angelscript\include;..;..\..\..\Scripts\Shared;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions>__CLIENT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ExceptionHandling>
       </ExceptionHandling>
@@ -91,7 +91,8 @@
     <PostBuildEvent>
       <Command>echo Copying client_parameters.dll to scripts directory...
 cd "$(OutDir)"
-copy "client_parameters.dll" "../../../PReloaded/Server/scripts"
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "client_parameters.dll" "$(ProjectDir)..\..\..\build\legacy-scripts\"
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

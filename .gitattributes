@@ -62,5 +62,8 @@ intellisense*.h text eol=lf
 
 # Preserve the exact bytes of the runnable distribution.
 Game/** -text -diff
+Content/fallout.dat filter=lfs diff=lfs merge=lfs -text
 Game/Client/fallout.dat filter=lfs diff=lfs merge=lfs -text
 Game/**/*.zip filter=lfs diff=lfs merge=lfs -text
+Tools/Resources/** -text
+Tools/ThirdParty/**/*.jar binary

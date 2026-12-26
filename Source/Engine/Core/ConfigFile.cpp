@@ -17,57 +17,30 @@ Ini* ConfigFile = NULL;
 
 const char* GetConfigFileName()
 {
+    #if defined (FOCLASSIC_CLIENT)
+    return "Engine.cfg";
+    #else
     static char name_config[MAX_FOPATH] = { 0 };
-
-    static char name_full[15] =
-    {
-        #if defined (FOCLASSIC_CLIENT)
-        "ClientGL.cfg\0"
-        #elif defined (FOCLASSIC_MAPPER)
-        "MapperGL.cfg\0"
-        #elif defined (FOCLASSIC_SERVER)
-        "Server.cfg\0"
-        #endif
-    };
-
-    static char name_short[15] =
-    {
-        #if defined (FOCLASSIC_CLIENT)
-        "Client.cfg\0"
-        #elif defined (FOCLASSIC_MAPPER)
-        "Mapper.cfg\0"
-        #elif defined (FOCLASSIC_SERVER)
-        "Server.cfg\0"
-        #endif
-    };
-
-    static char name_fallback1[15] = { "FOClassic.cfg\0" };
-    static char name_fallback2[15] = { "FOnline.cfg\0" };
-
     if( !name_config[0] )
     {
         string executable = GetExecutableName( false, false );
-
         if( !executable.empty() )
         {
             executable += ".cfg";
             Str::Copy( name_config, executable.c_str() );
         }
     }
-
     if( FileExist( name_config ) )
         return name_config;
-    else if( FileExist( name_full ) )
-        return name_full;
-    else if( FileExist( name_short ) )
-        return name_short;
-    else if( FileExist( name_fallback1 ) )
-        return name_fallback1;
-
-    #if FOCLASSIC_STAGE >= 4
-    # pragma STAGE_DEPRECATE(4,"FOnline.cfg")
+    # if defined (FOCLASSIC_MAPPER)
+    if( FileExist( "MapperGL.cfg" ) )
+        return "MapperGL.cfg";
+    const char* name = "Mapper.cfg";
+    # else
+    const char* name = "Server.cfg";
+    # endif
+    return FileExist( name ) || !FileExist( "FOClassic.cfg" ) ? name : "FOClassic.cfg";
     #endif
-    return name_fallback2;
 }
 
 bool LoadConfigFile( const char* fname, const char* main /* = NULL */, const char* detail /* = NULL */ )
@@ -174,7 +147,7 @@ void GetClientOptions()
     // Load client config
     FileManager::SetDataPath( GameOpt.ClientPath.c_str() );
 
-    string cfg = GetStr( SECTION_MAPPER, "ClientName", "FOnline" ) + ".cfg";
+    string cfg = GetStr( SECTION_MAPPER, "ClientName", "Engine" ) + ".cfg";
     if( CommandLine->IsOption( "dump-config" ) )
         WriteLog( "ConfigFile Client => %s\n", FileManager::GetFullPath( cfg.c_str(), PATH_ROOT ) );
 

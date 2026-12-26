@@ -21,6 +21,6 @@ echo Ready in %out%.
 exit /b 0
 
 :assets
-robocopy "PReloaded\Tools\%1" "%out%\%1" %2 %3 %4 %5 /XC /XN /XO /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
+robocopy "Tools\Resources\%1" "%out%\%1" %2 %3 %4 %5 /XC /XN /XO /R:1 /W:1 /NFL /NDL /NJH /NJS /NP
 if errorlevel 8 exit /b 1
 exit /b 0

@@ -295,7 +295,7 @@ void BroadcastDraw()
             lines++;
         }
 	}
-    string @val = GetConfigValue(CONFIG_FILE, CONFIG_RELOADED, "DisplayTC");
+    string @val = GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayTC");
     bool   TC = string2bool(val);
     if(TC)
     {

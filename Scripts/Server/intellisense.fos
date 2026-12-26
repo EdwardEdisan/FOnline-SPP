@@ -1,3 +1,4 @@
+#ifdef __ASCOMPILER
 #ifdef __SERVER
 #pragma bindfunc "void dummy2() -> IntellisenseCreator.dll Dummy"
 #endif
@@ -6,6 +7,8 @@
 #endif
 #ifdef __MAPPER
 #pragma bindfunc "void dummy2() -> IntellisenseCreator.dll Dummy"
+#endif
+
 #endif
 
 // AngelScript 2.39 requires a declaration after processing the pragmas.

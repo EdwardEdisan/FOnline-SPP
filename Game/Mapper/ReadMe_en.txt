@@ -4,7 +4,7 @@ FOnline: 2238 Mapper, version 1.29.0
 
 Changes in FOnline: 2238 Mapper
 
- - new interface (Set ScreenWidth = 1090 or higher in client's FOnline.cfg) with re-arranged tabs and submenus
+ - new interface (Set ScreenWidth = 1090 or higher in client's Engine.cfg) with re-arranged tabs and submenus
  - zoom % information
  - tile grid (press G to turn it on/off)
  - autowall [wip] (press A and drag mouse to check it out)

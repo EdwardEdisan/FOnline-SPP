@@ -5,6 +5,7 @@ set(exe "${COMPILER}")
 set(diagnostic_dir "${work}")
 include("${CMAKE_CURRENT_LIST_DIR}/StageDiagnostics.cmake")
 file(MAKE_DIRECTORY "${work}/scripts/_solution")
+file(REMOVE "${work}/scripts/_solution/intellisense.h")
 execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
     -File "${CMAKE_CURRENT_LIST_DIR}/../cmake/ScriptSources.ps1" -CompilerDirectory "${work}"
     COMMAND_ERROR_IS_FATAL ANY)
@@ -44,6 +45,9 @@ foreach(role IN ITEMS Server Client Mapper)
     endif()
     message(STATUS "${role} scripts compiled: ${count}")
 endforeach()
+if(NOT EXISTS "${work}/scripts/_solution/intellisense.h")
+    message(FATAL_ERROR "ASCompiler did not generate the server IntelliSense header")
+endif()
 execute_process(COMMAND powershell.exe -NoProfile -ExecutionPolicy Bypass
     -File "${CMAKE_CURRENT_LIST_DIR}/TestScriptCycles.ps1" -LogDirectory "${OUTPUT}"
     COMMAND_ERROR_IS_FATAL ANY)

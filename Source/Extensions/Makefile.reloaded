@@ -7,7 +7,7 @@ DIR_OUT   = $(DIR_TOP)/Release
 
 DIR_ANGELSCRIPT    = $(DIR_TOP)/3rdParty/angelscripts/include
 DIR_ANGELSCRIPT_FO = $(DIR_TOP)/AngelScript
-DIR_SCRIPTS        = $(DIR_TOP)/../../PReloaded/Server/scripts
+DIR_SCRIPTS        = $(DIR_TOP)/../../Scripts/Shared
 
 OBJ = $(addprefix $(DIR_BUILD)/, $(notdir $(SRC:.cpp=.o)))
 DEP = $(OBJ:.o=.d)

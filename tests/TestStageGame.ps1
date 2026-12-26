@@ -1,7 +1,7 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $root "build\stage test $([guid]::NewGuid())"
-$src = "$work\PReloaded"
+$src = "$work\legacy"
 $stage = "$work\cmake\StageGame.ps1"
 function Put($path, $content) {
     [void][IO.Directory]::CreateDirectory([IO.Path]::GetDirectoryName($path))
@@ -23,16 +23,22 @@ foreach ($lib in 'Utils','client_utils','parameters','client_parameters','check_
     Put "$work\libs\$($lib)64.dll" $lib
 }
 foreach ($dir in 'data','maps','config','dialogs','proto','scripts','text') {
-    $base = if ($dir -in 'data','config','scripts') { "$src\Server" } else { "$work\Content" }
+    $base = if ($dir -eq 'scripts') { "$src\Server" } else { "$work\Content" }
     Put "$base\$dir\sample" $dir
 }
-Put "$src\Server\Restore-World.ps1" 'restore'
-Put "$src\Server\Server.cfg" 'Port=2238'
-Put "$src\Client\FOnline.cfg" 'RemotePort = 2238'
-Put "$src\Mapper\Mapper.cfg" 'default'
-Put "$src\Client\fallout.dat" 'game'
+Put "$src\Server\scripts\_solution\intellisense.h" "IDE"
+Put "$src\Server\scripts\uncrustify.header" "formatter"
+Put "$work\Tools\WorldRecovery\Restore-World.ps1" 'restore'
+Put "$work\Config\Server\Server.cfg" 'Port=2238'
+Put "$work\Config\Client\Client.cfg" '[General]'
+Put "$work\Config\Client\Resources.cfg" 'fallout.dat'
+Put "$work\Config\Client\DataFiles.cfg" 'include Resources.cfg'
+Put "$work\Config\Client\Engine.cfg" 'RemotePort = 2238'
+Put "$work\Config\Mapper\Mapper.cfg" 'default'
+Put "$src\Client\obsolete.cfg" 'ignored'
+Put "$work\Content\fallout.dat" 'game'
 foreach ($name in 'Client','Mapper','Server') {
-    $assets = if ($name -eq 'Client') { "$work\Content\assets" } else { "$src\$name\data" }
+    $assets = if ($name -eq 'Client') { "$work\Content\assets" } elseif ($name -eq 'Mapper') { "$work\Content\mapper" } else { "$work\Content\data" }
     Put "$assets\cache\ignored" 'cache'
     Put "$assets\asset" $name
 }
@@ -45,8 +51,13 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
     if ($profile -ne 'Client') {
         $server = if ($profile -eq 'Server') { $dest } else { "$dest\Server" }
         Check "$server\Server.cfg" "Port=$expected"
-        foreach ($dir in 'dialogs','maps','proto','text') { Check "$server\$dir\sample" $dir }
+        if ($profile -ne 'Mapper') { Check "$server\Restore-World.ps1" 'restore' }
+        elseif (Test-Path "$server\Restore-World.ps1") { throw 'Restore script in Mapper profile' }
+        foreach ($dir in 'config','dialogs','maps','proto','text') { Check "$server\$dir\sample" $dir }
         Check "$server\scripts\scripts.cfg" 'roles'
+        foreach ($extra in "_solution","uncrustify.header","sample") {
+            if (Test-Path "$server\scripts\$extra") { throw "Unexpected development file in $profile scripts: $extra" }
+        }
         Check "$server\scripts\config.fos" 'shared'
         Check "$server\scripts\main.fos" 'server'
         Check "$server\scripts\Utils64.dll" 'Utils'
@@ -55,6 +66,7 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
         Check "$server\scripts\client\client_buffs.fos" 'nested'
         Put "$server\scripts\client\client_buffs.fos" 'local client'
         Put "$server\scripts\mapper_main.fos" 'local mapper'
+        Check "$server\data\asset" 'Server'
         if (Test-Path "$server\data\cache\ignored") { throw 'Server cache copied' }
         Put "$server\maps\sample" 'edited'
         Put "$server\save\world0001.fo" 'world'
@@ -66,11 +78,16 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
     }
     if ($profile -ne 'Server') {
         $client = if ($profile -eq 'Client') { $dest } else { "$dest\Client" }
-        Check "$client\FOnline.cfg" "RemotePort = $expected"
+        Check "$client\Client.cfg" '[General]'
+        Check "$client\Resources.cfg" 'fallout.dat'
+        Check "$client\DataFiles.cfg" 'include Resources.cfg'
+        Check "$client\Engine.cfg" "RemotePort = $expected"
+        if (Test-Path "$client\obsolete.cfg") { throw "Legacy template copied" }
         Check "$client\data\asset" 'Client'
         Check "$client\fallout.dat" 'game'
         if (Test-Path "$client\data\cache\ignored") { throw 'Client cache copied' }
-        Put "$client\FOnline.cfg" 'custom'
+        Put "$client\DataFiles.cfg" 'custom'
+        Put "$client\Engine.cfg" 'custom'
     }
     if ($profile -in 'Runtime','Mapper') {
         Check "$dest\Mapper\data\asset" 'Mapper'
@@ -79,7 +96,7 @@ foreach ($profile in 'Runtime','Server','Client','Mapper') {
     }
     & $stage @argsForStage
     if ($profile -in 'Runtime','Mapper') { Check "$dest\Mapper\Mapper.cfg" 'custom' }
-    if ($profile -ne 'Server') { Check "$client\FOnline.cfg" 'custom' }
+    if ($profile -ne 'Server') { Check "$client\Engine.cfg" 'custom'; Check "$client\DataFiles.cfg" 'custom' }
     if ($profile -ne 'Client') {
         Check "$server\Server.cfg" 'custom'
         Check "$server\scripts\mapper_main.fos" 'local mapper'

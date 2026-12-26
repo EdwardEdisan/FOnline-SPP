@@ -1,4 +1,4 @@
-# Інструменти PReloaded
+# Інструменти SPP
 
 ## Перевірка вікон
 
@@ -6,7 +6,7 @@
 
 ## Готові програми x64
 
-У [PReloaded/Tools](../PReloaded/Tools) кожна з 18 програм має окрему папку, один EXE для AMD64 і власні ресурси. Для першого запуску з кореня репозиторію виконай
+У [Game/Tools](../Game/Tools) розміщено 17 графічних програм і FOCmd. FOConfig лежить у Game/Client. Для першого запуску з кореня репозиторію виконай
 
 ```bat
 git lfs pull
@@ -46,7 +46,7 @@ Deploy-Tools.bat
 
 ## Оновлення програм
 
-Після успішної збірки `Build-Tools.bat` виконай `cmake -DPUBLISH=ON -P cmake/ToolFolders.cmake`, щоб оновити готові файли в `PReloaded/Tools` і конфігуратор у `PReloaded/Client`. Перевірка без запису доступна через `cmake -P cmake/ToolFolders.cmake`. Команда `Deploy-Tools.bat` копіює виконувані файли, DLL і ресурси у відповідні папки в `runtime/x64/Tools`. Вона залишає локальні конфігурації та робочі дані редакторів.
+Після успішної збірки `Build-Tools.bat` виконай `cmake -DPUBLISH=ON -P cmake/ToolFolders.cmake`, щоб оновити готові файли в `Game/Tools` і конфігуратор у `Game/Client`. Перевірка без запису доступна через `cmake -P cmake/ToolFolders.cmake`. Команда `Deploy-Tools.bat` копіює виконувані файли, DLL і ресурси у відповідні папки в `runtime/x64/Tools`. Вона залишає локальні конфігурації та робочі дані редакторів.
 
 ## Програми x64
 

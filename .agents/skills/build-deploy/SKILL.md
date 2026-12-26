@@ -13,16 +13,16 @@ description: Збирає й розгортає FOnline SPP на Windows x64, д
 | --- | --- |
 | Зібрати гру локально | `.\Build.bat Release`. Для діагностики звір підтримувані конфігурації з Build.bat і CMakePresets.json |
 | Підготувати окремий тестовий компонент | `.\Build.bat Release server`, замість server можна вказати client або mapper. Ці цілі створюють тестові копії |
-| Розгорнути готовий пакет | `.\Deploy.bat prebuilt` бере файли з PReloaded/x64. Виклик без аргументів має ту саму поведінку |
-| Розгорнути локальну збірку | `.\Deploy.bat Release` після збірки або `.\Build-Deploy.bat Release` для обох дій. FOConfig надходить з PReloaded/Client. Deploy також приймає Debug і RelWithDebInfo |
+| Розгорнути готовий пакет | `.\Deploy.bat prebuilt` бере файли з Game. Виклик без аргументів має ту саму поведінку |
+| Розгорнути локальну збірку | `.\Deploy.bat Release` після збірки або `.\Build-Deploy.bat Release` для обох дій. FOConfig надходить з Game/Client. Deploy також приймає Debug і RelWithDebInfo |
 | Зібрати редактори | `.\Build-Tools.bat` використовує MSBuild та .NET Framework 4.8 targeting pack, результат у build/tools-x64/bin |
-| Розгорнути редактори | `.\Deploy-Tools.bat` після гри перевіряє Server/scripts/critical_table.fos і бере пакет із PReloaded/Tools |
+| Розгорнути редактори | `.\Deploy-Tools.bat` після гри перевіряє Server/scripts/critical_table.fos і бере програми з Game/Tools та Game/Client, шаблони з Tools/Resources |
 
 ## Захист робочих даних
 
 Перед записом у runtime/x64 перевір запущені процеси й локальні правки. Порівняй файли, що можуть бути замінені, з джерелами. Особливо перевір scripts, dialogs, proto, text і config. За наявності цінних відмінностей збережи їх окремо або розгорни в ізольованій копії дерева. BAT використовують фіксований корінь відносно самого сценарію. Зміна робочої папки не ізолює запуск.
 
-Для тесту нового редактора використовуй локальний результат із потрібними залежностями. Режим PUBLISH у cmake/ToolFolders.cmake змінює пакет у PReloaded та FOConfig. UPDATE у cmake/SyncPrebuilt.cmake оновлює копії готових компонентів. Застосовуй ці режими лише в межах завдання на оновлення пакета.
+Для тесту нового редактора використовуй локальний результат із потрібними залежностями. Режим PUBLISH у cmake/ToolFolders.cmake оновлює програми у Game/Tools і FOConfig у Game/Client. UPDATE у cmake/SyncPrebuilt.cmake переносить 4 EXE та 8 DLL з локальної Release-збірки в Game. Застосовуй ці режими лише в межах завдання на оновлення пакета.
 
 ## Перевірка
 

@@ -66,7 +66,7 @@
       <WarningLevel>Level3</WarningLevel>
       <PreprocessorDefinitions>__CLIENT;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <PrecompiledHeader>NotUsing</PrecompiledHeader>
-      <AdditionalIncludeDirectories>..\3rdParty\angelscript\include;..\3rdParty\angelscript\source;..;..\..\..\PReloaded\Server\scripts;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>..\3rdParty\angelscript\include;..\3rdParty\angelscript\source;..;..\..\..\Scripts\Shared;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <FavorSizeOrSpeed>Speed</FavorSizeOrSpeed>
       <ExceptionHandling>
@@ -86,7 +86,8 @@
     <PostBuildEvent>
       <Command>echo Copying client_utils.dll to scripts directory...
 cd "$(OutDir)"
-copy "client_utils.dll" "../../../PReloaded/Server/scripts"
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "client_utils.dll" "$(ProjectDir)..\..\..\build\legacy-scripts\"
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

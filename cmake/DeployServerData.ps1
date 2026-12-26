@@ -4,7 +4,6 @@ param(
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
-$serverSource = Join-Path $root 'PReloaded\Server'
 $content = Join-Path $root 'Content'
 $runtime = Join-Path $root 'runtime\x64'
 $server = Join-Path $runtime 'Server'
@@ -35,10 +34,9 @@ $copies = [Collections.Generic.List[object]]::new()
 $conflicts = [Collections.Generic.List[string]]::new()
 $scripts = & "$PSScriptRoot\ScriptSources.ps1"
 $next = @(foreach ($folder in $folders) {
-    $source = if ($folder -in 'dialogs','maps','proto','text') { $content } else { $serverSource }
     $directories.Add((Join-Path $server $folder))
     $entries = if ($folder -eq 'scripts') { $scripts.GetEnumerator() | Sort-Object Key }
-               else { Get-ChildItem -LiteralPath (Join-Path $source $folder) -Recurse -Force }
+               else { Get-ChildItem -LiteralPath (Join-Path $content $folder) -Recurse -Force }
     foreach ($item in $entries) {
         if ($folder -eq 'scripts') {
             $entry = $item.Value
@@ -46,7 +44,7 @@ $next = @(foreach ($folder in $folders) {
             $directories.Add((Split-Path -Parent (Join-Path $server $path)))
         } else {
             $entry = $item
-            $path = $entry.FullName.Substring($source.Length + 1)
+            $path = $entry.FullName.Substring($content.Length + 1)
         }
         if ($folder -eq 'data' -and $path -match '\\cache(\\|$)') { continue }
         $dest = Join-Path $server $path
@@ -105,7 +103,7 @@ foreach ($path in $previous.Keys) {
 }
 if ($conflicts.Count) {
     foreach ($path in $conflicts) { Write-Host "Conflict: $path" }
-    throw 'Server data differs on both sides or has no baseline. Back up local edits, reconcile Content or PReloaded\Server with the staged Server folder, then retry.'
+    throw 'Server data differs on both sides or has no baseline. Back up local edits, reconcile Content or Scripts with the staged Server folder, then retry.'
 }
 foreach ($dir in $directories) { [void][IO.Directory]::CreateDirectory($dir) }
 foreach ($item in $copies) {

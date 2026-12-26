@@ -1,12 +1,10 @@
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $work = Join-Path $root "build\deploy-test-$([guid]::NewGuid())"
-$src = Join-Path $work 'PReloaded\Server'
 $dst = Join-Path $work 'runtime\x64\Server'
 $scriptPath = Join-Path $work 'cmake\DeployServerData.ps1'
-foreach ($folder in 'data','maps','config','dialogs','proto','scripts','text') {
-    $base = if ($folder -in 'data','config','scripts') { $src } else { "$work\Content" }
-    [void][IO.Directory]::CreateDirectory("$base\$folder")
+foreach ($folder in 'data','maps','config','dialogs','proto','text') {
+    [void][IO.Directory]::CreateDirectory("$work\Content\$folder")
 }
 [void][IO.Directory]::CreateDirectory("$work\cmake")
 Copy-Item "$root\cmake\DeployServerData.ps1" $scriptPath

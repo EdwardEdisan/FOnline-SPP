@@ -97,7 +97,8 @@
     <PostBuildEvent>
       <Command>echo Copying check_look.dll to scripts directory...
 cd "$(OutDir)"
-copy "check_look.dll" "../../../PReloaded/Server/scripts"</Command>
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "check_look.dll" "$(ProjectDir)..\..\..\build\legacy-scripts\"</Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
   <ItemGroup>

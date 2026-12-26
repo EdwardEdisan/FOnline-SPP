@@ -78,7 +78,8 @@
     </Link>
     <PostBuildEvent>
       <Command>cd "$(OutDir)"
-copy "$(TargetFileName)" "../../../PReloaded/Server/scripts"
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "$(TargetFileName)" "$(ProjectDir)..\..\..\build\legacy-scripts\"
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>
@@ -87,7 +88,7 @@ copy "$(TargetFileName)" "../../../PReloaded/Server/scripts"
       <Optimization>MaxSpeed</Optimization>
       <IntrinsicFunctions>true</IntrinsicFunctions>
       <WholeProgramOptimization>false</WholeProgramOptimization>
-      <AdditionalIncludeDirectories>$(SolutionDir)\3rdParty\angelscript\include;$(SolutionDir)\3rdParty\angelscript\add_on;..;..\..\..\PReloaded\Server\scripts;..\3rdParty\angelscript\source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
+      <AdditionalIncludeDirectories>$(SolutionDir)\3rdParty\angelscript\include;$(SolutionDir)\3rdParty\angelscript\add_on;..;..\..\..\Scripts\Shared;..\3rdParty\angelscript\source;%(AdditionalIncludeDirectories)</AdditionalIncludeDirectories>
       <PreprocessorDefinitions> __SERVER;_USRDLL;UTILS_EXPORTS;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <IgnoreStandardIncludePath>false</IgnoreStandardIncludePath>
       <RuntimeLibrary>MultiThreaded</RuntimeLibrary>
@@ -110,7 +111,8 @@ copy "$(TargetFileName)" "../../../PReloaded/Server/scripts"
     <PostBuildEvent>
       <Command>echo Copying $(TargetFileName) to scripts directory...
 cd "$(OutDir)"
-copy "$(TargetFileName)" "../../../PReloaded/Server/scripts"
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "$(TargetFileName)" "$(ProjectDir)..\..\..\build\legacy-scripts\"
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

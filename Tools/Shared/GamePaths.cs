@@ -19,7 +19,7 @@ internal static class GamePaths
 
     internal static string ClientConfig(string folder)
     {
-        if (File.Exists(Path.Combine(folder, "FOnline.cfg"))) return folder;
+        if (File.Exists(Path.Combine(folder, "Engine.cfg"))) return folder;
         return Path.Combine(Installation(folder), "Client");
     }
 
@@ -33,10 +33,9 @@ internal static class GamePaths
 
     internal static string ClientAssets(string server)
     {
-        string client = Path.GetFullPath(Path.Combine(server, @"..\Client\data"));
-        if (File.Exists(Path.Combine(client, "base.zip"))) return client;
-        string assets = Path.GetFullPath(Path.Combine(server, @"..\..\Content\assets"));
-        return Directory.Exists(assets) ? assets : client;
+        if (String.Equals(Path.GetFileName(server), "Content", StringComparison.OrdinalIgnoreCase))
+            return Path.Combine(server, "assets");
+        return Path.GetFullPath(Path.Combine(server, @"..\Client\data"));
     }
 
     internal static string PortraitServer(string document, bool prototype)
@@ -44,11 +43,6 @@ internal static class GamePaths
         // Prefer the selected document's tree when editing a different installation.
         string folder = Path.GetDirectoryName(Path.GetFullPath(document));
         string candidate = Path.GetFullPath(Path.Combine(folder, prototype ? @"..\.." : ".."));
-        if (prototype && String.Equals(Path.GetFileName(candidate), "Content", StringComparison.OrdinalIgnoreCase))
-        {
-            string source = Path.GetFullPath(Path.Combine(candidate, @"..\PReloaded\Server"));
-            if (File.Exists(Path.Combine(source, @"data\CritterTypes.cfg"))) return source;
-        }
         return File.Exists(Path.Combine(candidate, @"data\CritterTypes.cfg"))
             ? candidate : Server(AppDomain.CurrentDomain.BaseDirectory);
     }

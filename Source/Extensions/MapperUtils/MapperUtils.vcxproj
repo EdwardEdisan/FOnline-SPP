@@ -99,7 +99,8 @@
     <PostBuildEvent>
       <Command>echo Copying $(TargetFileName) to scripts directory...
 cd "$(OutDir)"
-copy "$(TargetFileName)" "../../../PReloaded/Server/scripts"
+if not exist "$(ProjectDir)..\..\..\build\legacy-scripts" mkdir "$(ProjectDir)..\..\..\build\legacy-scripts"
+copy "$(TargetFileName)" "$(ProjectDir)..\..\..\build\legacy-scripts\"
 </Command>
     </PostBuildEvent>
   </ItemDefinitionGroup>

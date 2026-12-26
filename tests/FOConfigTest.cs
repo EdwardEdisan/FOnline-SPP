@@ -15,14 +15,14 @@ static class ConfigTest
     {
         Application.EnableVisualStyles();
         var dir = Directory.CreateDirectory(Path.Combine(Path.GetTempPath(),Guid.NewGuid().ToString("N"))).FullName;
-        string a = Path.Combine(dir,"FOnline.cfg"), b = Path.Combine(dir,"Reloaded.cfg");
+        string a = Path.Combine(dir,"Engine.cfg"), b = Path.Combine(dir,"Client.cfg");
         try
         {
             var tools = Path.Combine(dir,"Tools","FOConfig");
             Assert(GamePaths.ClientConfig(tools) == Path.Combine(dir,"Client"), "Tools fallback");
-            File.Copy("PReloaded/Client/FOnline.cfg",a);
+            File.Copy("Config/Client/Engine.cfg",a);
             Assert(GamePaths.ClientConfig(dir) == dir, "Local client config takes priority");
-            File.Copy("PReloaded/Client/Reloaded.cfg",b);
+            File.Copy("Config/Client/Client.cfg",b);
             var first = File.ReadAllBytes(a);
             var second = File.ReadAllBytes(b);
             using (var form = new Settings(dir))

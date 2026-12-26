@@ -35,12 +35,12 @@ ScriptModule і ScriptName перелічують карти за точним �
 
 У [Scripts](../Scripts/) зберігаються 576 файлів .fos, два заголовки та єдиний [scripts.cfg](../Scripts/scripts.cfg). У Server 435 файлів, у Client 70, у Mapper 16, у Shared 57. Це включає допоміжні файли та модулі без активного load. Роль зареєстрованого модуля визначають секції scripts.cfg. Для включень враховуємо споживачів і нативні залежності. Файли без підтверджених споживачів збережено за призначенням і назвою, їх не активовано.
 
-[ScriptSources.ps1](../cmake/ScriptSources.ps1) прибирає префікс ролі при складанні дерева компілятора та Server/scripts у пакеті. Наприклад, Scripts/Client/client/client_CarTracker.fos відповідає імені client/client_CarTracker.fos. Дублікати шляхів без урахування регістру блокують запис. У PReloaded/Server/scripts залишилися інструменти й метадані. Скомпільовані кеші до пакета не копіюються.
+[ScriptSources.ps1](../cmake/ScriptSources.ps1) прибирає префікс ролі при складанні дерева компілятора та Server/scripts у пакеті. Наприклад, Scripts/Client/client/client_CarTracker.fos відповідає імені client/client_CarTracker.fos. Дублікати шляхів без урахування регістру блокують запис. Джерела беруться лише з Scripts. Службові файли та скомпільовані кеші не копіюються. Під час перевірки ASCompiler визначає __ASCOMPILER і генерує intellisense.h у тестовому scripts/_solution. Ігровий сервер завантажує модуль intellisense без генерації заголовків.
 
 - [TestScriptRoles.ps1](../tests/TestScriptRoles.ps1) звіряє розташування зареєстрованих модулів із ролями та перевіряє індекс за шляхами пакета.
 - [TestStageGame.ps1](../tests/TestStageGame.ps1) перевіряє чотири джерела, конфігурацію, вкладені імена, конфлікти та локальні зміни.
 - [MapperUtils.cpp](../Source/Extensions/MapperUtils/MapperUtils.cpp) включає Scripts/Mapper/_mapper_defines.fos. [reloaded.h](../Source/Extensions/reloaded.h) включає спільні FOClassic.fos і _defines.fos. Після зміни цих файлів перебудуй розширення.
-- Для компіляції з кореня виконай `Check-x64.bat Release`. Окремий приклад для вкладеного модуля — `PReloaded\Server\scripts\compile_client.bat client\client_CarTracker.fos`.
+- Для компіляції з кореня виконай `Check-x64.bat Release`.
 
 ### Посилання з контенту
 

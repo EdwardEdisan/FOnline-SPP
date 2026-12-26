@@ -22,23 +22,24 @@
 | [ClientNetTransport.cpp](../Source/Client/ClientNetTransport.cpp) | ClientGL | Підключення, обмін через сокет, розпакування вхідних даних і відключення. ParseSocket передає отримані повідомлення в NetProcess |
 | [ClientNetReceive.cpp](../Source/Client/ClientNetReceive.cpp) | ClientGL | NetProcess спрямовує повідомлення до обробників ClientNet*.cpp. Session обробляє сеанс, Critters персонажів, Items предмети й бартер, Messages текст і діалоги, Maps карти, Effects бойові події та звук, Data оновлення даних і журналу квестів |
 | [ClientInterface.cpp](../Source/Client/ClientInterface.cpp) | ClientGL | Перемикання екранів і виклик скриптових обробників. Файли ClientInterface*.cpp в цьому ж каталозі згруповано за екраном або функцією. Console відповідає за консоль, Hud за панель та індикатори, Game за ігрове поле й введення, Cursor та ContextMenu за курсор і контекстні дії. LocalMap і Worldmap містять карти |
-| `PReloaded/Client` | Client, Content | Конфігурацію клієнта й ресурси, які також відкривають Mapper та попередній перегляд NPC |
+| `Config/{Client,Mapper,Server}` | Client, Mapper, Server | Шаблони .cfg та супровідні .txt |
+| Content/fallout.dat | Client, Mapper | Архів Git LFS потрапляє в Client поруч із ClientGL.exe |
 | `Source/Server` | Server | Точку входу, обробники, карти, NPC, діалоги й збереження світу. Серверний API AngelScript згруповано в ServerScript*.cpp за предметною областю, зокрема ServerScriptItems.cpp, ServerScriptCritter.cpp і ServerScriptMap.cpp |
 | `Source/ASCompiler` | ASCompiler | Точку входу та заголовок компілятора AngelScript |
 | `Source/Mapper` | Mapper | MainMapper.cpp запускає редактор, Mapper.cpp керує його життєвим циклом. Введення обробляють MapperKeyboard і MapperMouse, редагування об’єктів — MapperObjects, MapperSelection і MapperProperties. Прив’язки AngelScript розміщено в MapperScript*.cpp |
-| `PReloaded/Mapper` | Mapper | Власні дані й відносні посилання на два сусідні каталоги |
+| `Content/mapper` | Mapper | Дані Mapper. Посилання на Client і Server задає Config/Mapper/Mapper.cfg |
 | `Scripts/Mapper` | Mapper | Власні модулі й допоміжні файли Mapper. Під час розгортання потрапляють до Server/scripts |
 | `Scripts/Client` | Client | Клієнтські модулі та включення. Вкладені імена client/ збережено для імпортів |
 | `Scripts/Server` | Server | Серверні правила та групи [AI, Combat, Locations, Maps, NPC, Quests](SCRIPT-MODULES.md) |
 | `Scripts/Shared` | Кілька ролей | Спільні модулі й заголовки. Реєстрації див. у [scripts.cfg](../Scripts/scripts.cfg) |
-| `PReloaded/Server/scripts` | Пакування | Компілятор, бібліотеки, файли проєктів і допоміжні команди |
+| `Tools/WorldRecovery` | Server | Restore-World.ps1 для відновлення резервної копії світу |
 | `Source/Extensions` | Компоненти за ціллю DLL | Загальні заголовки та файли, зібрані для кількох цілей, залишити в одному місці |
-| `Content/{dialogs,maps,proto,text}`, `PReloaded/Server/data` | Content і Server | Для кожного формату визначити власника запису та всіх читачів |
+| `Content/{config,data,dialogs,maps,proto,text}` | Content і Server | Для кожного формату визначити власника запису та всіх читачів |
 | [Game/](../Game/README.md) | Готова гра | Клієнт із FOConfig, сервер із ASCompiler, Mapper і згруповані інструменти. Джерела редагуємо поза Game |
-| `Tools/` та пакети `PReloaded/Tools/` | Tools | Відокремити код редакторів, спільні бібліотеки, шаблони конфігурацій і відстежувані бінарники |
-| `PReloaded/x64` | Пакет готових компонентів | Зберегти відтворюваний швидкий запуск, поки не визначено спосіб постачання |
+| `Tools/` | Tools | Код, шаблони в Resources та зовнішні залежності в ThirdParty. Готові програми в Game/Tools і Game/Client |
+| `Game/` | Готова гра | Джерело бінарників Deploy.bat у режимі prebuilt |
 | Кореневі BAT, `cmake`, `tests` | Інфраструктура й тести | Винести спільний перелік ресурсів, залишити окремі правила портів, діагностики та оновлення |
 
-Каталоги `other/` і `third_party/` не класифіковано як зайві. Аудит основних маршрутів x64 не доводить, що окремі ресурси, залежності чи старі утиліти можна видалити. Вміст архівів і сценарії x86 потребують окремої інвентаризації перед зміною.
+Довідкові матеріали з колишнього other/ перенесено до [docs/reference](reference/). Залежності [third_party](../third_party/) залишаються входами збірки та матеріалами для оновлення бібліотек.
 
 Див. [маршрути збірки](DEPENDENCY-MAP.md), [редактори](TOOLS-INTEGRATION.md) і [порядок робіт](REFACTORING.md).

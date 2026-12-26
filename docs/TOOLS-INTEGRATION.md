@@ -1,10 +1,10 @@
 # Інструменти й робочі дані
 
-На базі `f32ffaf` у `cmake/ToolFolders.cmake:41–58` є 18 викликів tool. Для кожної папки перевіряється наявність рівно одного EXE. Це перевірка пакування. Нижче розрізнено шляхи, підтверджені кодом, налаштування та компоненти, для яких встановлено лише склад пакета.
+ToolFolders.cmake перевіряє 18 EXE для AMD64. У кожному каталозі програми в Game/Tools має бути один EXE. FOConfig розташований поруч із клієнтом. Нижче розрізнено шляхи, підтверджені кодом, налаштування та компоненти, для яких встановлено лише склад пакета.
 
 ## Готовий пакет Game
 
-У [Game](../Game/README.md) FOConfig встановлено лише в Client. В Administration розміщено FOMonitor та консольний FOCmd. В Editors — вісім редакторів, у Converters — три конвертери й інструменти кольору, в Utilities — п’ять утиліт. Повну відповідність назв папок і джерел визначає [PublishGame.ps1](../cmake/PublishGame.ps1). Збережено імена EXE, за якими спільний код вибирає режим роботи. Окреме локальне розгортання Deploy-Tools.bat використовує попередню структуру runtime/x64/Tools без категорій.
+У [Game](../Game/README.md) FOConfig встановлено лише в Client. В Administration розміщено FOMonitor та консольний FOCmd. В Editors — вісім редакторів, у Converters — три конвертери й інструменти кольору, в Utilities — п’ять утиліт. Повну відповідність назв папок і джерел визначає [ToolFolders.cmake](../cmake/ToolFolders.cmake). Збережено імена EXE, за якими спільний код вибирає режим роботи. Окреме локальне розгортання Deploy-Tools.bat використовує попередню структуру runtime/x64/Tools без категорій.
 
 ### Підготовка нового пакета
 
@@ -18,11 +18,11 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File cmake/PublishGame.ps1 -D
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestToolWindows.ps1 -Stage build/Game-candidate
 ```
 
-Програми під час запуску змінюють файли. Перевіряйте вікна на окремій копії кандидата, а для публікації сформуйте чистий пакет в іншій новій папці. Звірте зміни з Game перед оновленням. Скрипт відмовляється перезаписувати наявну інсталяцію. Пакет містить локальні бінарники Release, готові MacGyver і MapperColorTool та обидва JAR із PReloaded. Тест вікон охоплює FOConfig і 17 інших програм. FOCmd перевіряє tests/TestFOCmd.ps1.
+Програми під час запуску змінюють файли. Перевіряйте вікна на окремій копії кандидата, а для публікації сформуйте чистий пакет в іншій новій папці. Звірте зміни з Game перед оновленням. Скрипт відмовляється перезаписувати наявну інсталяцію. Пакет містить локальні бінарники Release, готові MacGyver і MapperColorTool та обидва JAR із Tools/ThirdParty. Тест вікон охоплює FOConfig і 17 інших програм. FOCmd перевіряє tests/TestFOCmd.ps1.
 
 ## Джерела 18 програм
 
-Код програм і бібліотек зберігається у [Tools](../Tools/). У PReloaded/Tools залишаються готові пакети, конфігурації, ресурси й сценарії, що виконуються під час роботи редакторів. [ToolPaths.props](../Tools/ToolPaths.props) визначає корінь пакетів для MSBuild. ObjectListView та Ionic.Zip беруться з пакета ObjectEditor. Для zlib.net та CSScriptLibrary використовуються окремі копії з ліцензіями в Tools/ThirdParty.
+Код програм і бібліотек зберігається у [Tools](../Tools/). У Tools/Resources зберігаються шаблони, ресурси й сценарії редакторів. Портрети для збірки лежать у Tools/CritterProtoEditor/Resources/critter_editor.dat. ObjectListView та Ionic.Zip беруться з Tools/ThirdParty. MacGyver має власну версію ObjectListView.dll. Для zlib.net та CSScriptLibrary використовуються окремі копії з ліцензіями в Tools/ThirdParty.
 
 [GamePaths.cs](../Tools/Shared/GamePaths.cs) задає початкові папки табличних редакторів і FOConfig. Для портретів пріоритет має дерево відкритого документа з data/CritterTypes.cfg. Після перенесення Build-Tools.bat перевірив 828 діалогів (12 із попередженнями), зміни 28 полів у 14 NPC та попередній перегляд 846 із 861 прототипу.
 
@@ -30,10 +30,10 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestToolWindows.ps
 
 | Програми | Джерело та залежності |
 | --- | --- |
-| CritableEditor | [Tools/CritableEditor](../Tools/CritableEditor/), MSBuild, .NET Framework 4.8. Готовий EXE, конфігурація та HTML залишилися у PReloaded/Tools/CritableEditor |
+| CritableEditor | [Tools/CritableEditor](../Tools/CritableEditor/), MSBuild, .NET Framework 4.8. Конфігурація та HTML у Tools/Resources/CritableEditor |
 | FOMonitor, ObjectEditor, WorldEditor | Проєкти Tools/FOMonitor, Tools/ObjectEditor і Tools/WorldEditor. ObjectListView, для редакторів також FOCommon, ScriptHost, CSScriptLibrary. ObjectEditor додатково DATLib, Ionic.Zip, zlib.net |
 | TiledMapper | Tools/TiledMapper, FOCommon |
-| FOConfig | [Tools/FOConfig/FOConfig.cs](../Tools/FOConfig/FOConfig.cs), Build-Config.bat, іконка з foclassic/Legacy |
+| FOConfig | [Tools/FOConfig/FOConfig.cs](../Tools/FOConfig/FOConfig.cs), Build-Config.bat, [іконка FOConfig](../Tools/FOConfig/app.ico) |
 | DialogEditor | [Граф діалогу](../Tools/DialogEditor/DialogGraph.cs) і [форма редактора](../Tools/DialogEditor/DialogView.cs). Tools/Build.bat компілює обидва файли разом із Tools/Shared/Editor.cs і Utilities.cs для DialogEditor.exe та ToolsTest.exe |
 | CritterProtoEditor, CritterTypesCFG_Editor, масовий редактор NPC | Tools/CritterProtoEditor, Tools/NPCEditor, спільні Tools/Shared/Editor.cs і Utilities.cs. Для прототипів та типів додатково CritterPreview.cs, архів портретів і палітра рушія |
 | CodeGenerator, конвертери FOMAP та кольорів, CleaningTool | Tools/Shared/Editor.cs і Utilities.cs, збірка через csc |
@@ -64,10 +64,10 @@ CritableEditor, TiledMapper, FOMonitor та WorldEditor задають робо�
 | --- | --- |
 | DialogEditor, CritterTypesCFG_Editor, CritterProtoEditor, масовий редактор NPC | `Tools/Shared/Editor.cs:255–264` визначає початкову папку від EXE через два рівні вгору до Server і далі dialogs, data, proto/critters або maps. Користувач може вибрати інший файл. Перевірити фактичний шлях збереження за рядками 181–188 і 276 |
 | Перегляд NPC | `Tools/Shared/CritterPreview.cs:233–237` пов’язує Server і Client/data. Після перенесення звіряти також портрет |
-| ObjectEditor | `PReloaded/Tools/ObjectEditor/ObjectEditor.cfg:2–6` містить шляхи до data, FOOBJ.MSG, _defines.fos і FOClassic.fos. Scripts має іншу базу відліку. Перевірити фактичне вирішення шляху у процесі |
-| WorldEditor | `PReloaded/Tools/WorldEditor/WorldEditor.cfg:2–28` посилається на тексти, діалоги, прототипи, карти, extensions, worldmap.fowm та worldmap.focwm. Deploy не копіює весь каталог extensions. З’ясувати, які налаштування активні |
+| ObjectEditor | `Tools/Resources/ObjectEditor/ObjectEditor.cfg:2–6` містить шляхи до data, FOOBJ.MSG, _defines.fos і FOClassic.fos. Scripts має іншу базу відліку. Перевірити фактичне вирішення шляху у процесі |
+| WorldEditor | `Tools/Resources/WorldEditor/WorldEditor.cfg:2–28` посилається на тексти, діалоги, прототипи, карти, extensions, worldmap.fowm та worldmap.focwm. Deploy не копіює весь каталог extensions. З’ясувати, які налаштування активні |
 | MacGyver, CodeGenerator | `Deploy-Tools.bat:12–13` постачає MacGyver.cfg і combat_perks.txt. Перший рядок MacGyver.cfg задає відносний шлях до Server |
-| FOConfig | GamePaths.ClientConfig шукає FOnline.cfg поруч із EXE, потім у ../../Client відносно EXE. Reloaded.cfg читається з обраної папки. Перевірено запуск з Client та Tools/FOConfig зі сторонньої робочої папки |
+| FOConfig | GamePaths.ClientConfig шукає Engine.cfg поруч із EXE, потім у ../../Client відносно EXE. Client.cfg читається з обраної папки. Перевірено запуск з Client та Tools/FOConfig зі сторонньої робочої папки |
 | Character-Planner, FEV | У пакеті є JAR поряд із запускним EXE. Перевірити запуск з перенесеної папки |
 | FOMonitor, TiledMapper, конвертери FOMAP та кольорів, MapperColorTool, CleaningTool | Підтверджено пакування. Шляхи читання й запису ще не перевірені. CleaningTool перевіряти лише на одноразових даних |
 

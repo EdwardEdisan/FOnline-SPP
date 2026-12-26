@@ -84,7 +84,7 @@ sealed class Config
             }
         });
         int header = Lines.FindIndex(s => s.TrimStart('\uFEFF').Trim().Equals("[Game Options]", StringComparison.OrdinalIgnoreCase));
-        if (header < 0) throw new InvalidDataException("Missing [Game Options] in FOnline.cfg.");
+        if (header < 0) throw new InvalidDataException("Missing [Game Options] in Engine.cfg.");
         int end = header + 1;
         while (end < Lines.Count && !Lines[end].TrimStart().StartsWith("[")) end++;
         foreach (string key in missing) Lines.Insert(end++, key + " = " + required[key] + ending);
@@ -332,8 +332,8 @@ sealed class Settings : Form
 
     internal Settings(string folder)
     {
-        game = new Config(Path.Combine(folder,"FOnline.cfg"));
-        extra = new Config(Path.Combine(folder,"Reloaded.cfg"));
+        game = new Config(Path.Combine(folder,"Engine.cfg"));
+        extra = new Config(Path.Combine(folder,"Client.cfg"));
 
         Text = "FOnline SPP  /  Settings";
         Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath);
@@ -370,7 +370,7 @@ sealed class Settings : Form
                 Add(game,i,key,value,groups[key]);
         });
         var names = new Dictionary<string,string>(StringComparer.OrdinalIgnoreCase) {
-            {"Reloaded","Interface"}, {"Bindings","Key bindings"}, {"GMT","Map tools"}, {"Timeouts","Timers"},
+            {"General","Interface"}, {"Bindings","Key bindings"}, {"GMT","Map tools"}, {"Timeouts","Timers"},
             {"Messages","Messages"}, {"CombatLog","Combat log"}, {"SmartLoot","Smart loot"}, {"Misc","Counters"}
         };
         extra.Visit(delegate(int i,string section,string key,string value) {

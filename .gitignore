@@ -45,52 +45,29 @@
 /foclassic/__cmake_systeminformation
 
 ##
-##	PReloaded
+##	Local data
+/PReloaded/
 ##
 
 CrashDump*.txt
 
-/PReloaded/Client/*.log
-/PReloaded/Client/logs/
-/PReloaded/Client/data/cache/
-/PReloaded/Client/fallout.dat
-/PReloaded/Client/Mapper/*.log
-/PReloaded/Client/*cfg.bak
-
-/PReloaded/Mapper/*.log
-/PReloaded/Tools/DialogEditor/DialogEditor.log
-/PReloaded/Tools/WorldEditor/*.log
-/Preloaded/Client/clientlogs/*.log
-/PReloaded/Tools/TiledMapper/TiledMapper.log
-/PReloaded/Tools/TiledMapper/TiledMapper.cfg
+/Content/mapper/cache/
+/Content/data/cache/
+/Config/**/*.cfg.bak
 
 
-
-/PReloaded/Server/config/**/*.bak
-/PReloaded/Server/dumps/
-/PReloaded/Server/logs/
-/PReloaded/Server/maps/**/*.fomapb
+/Content/config/**/*.bak
 /Content/maps/**/*.fomapb
 /Content/assets/cache/
 /Content/**/*.bak
-/PReloaded/Server/save/
-/PReloaded/Server/save-backups/
-/PReloaded/Server/save-recovery-*/
-/PReloaded/Server/server.lock
-/PReloaded/Server/scripts/**/*.fosb
-/PReloaded/Server/scripts/**/*.fosp
 /Scripts/**/*.fosb
 /Scripts/**/*.fosp
-/PReloaded/Server/cache_fail
 
 /Source/Extensions/Debug/
 /Source/Extensions/Release/
 /Source/Extensions/**/Debug/
 /Source/Extensions/**/Release/
 
-/PReloaded/Tools/WorldEditor/Cache.dat
-/PReloaded/Tools/WorldEditor/WorldEditor.user.cfg
-PReloaded/Tools/WorldEditor/WorldEditor.user.cfg
 
 .vs
 *.opensdf
@@ -104,19 +81,9 @@ PReloaded/Tools/WorldEditor/WorldEditor.user.cfg
 ##
 FOnline-BraveNewWorld.layout
 FOnline-BraveNewWorld.cbp
-PReloaded/Tools/PerkEditor/PerkEditor/
-PReloaded/Tools/PerkEditor/
 
 /build/
 /runtime/
-/PReloaded/Tools/**/obj/
-/PReloaded/Tools/**/bin/
-/foclassic/Legacy/TiledMapper/**/obj/
-/foclassic/Legacy/TiledMapper/**/bin/
-/PReloaded/Tools/FEV/Exports/
-/PReloaded/Tools/ObjectEditor/ObjectEditor.log
-/PReloaded/Tools/ObjectEditor/listview.bin
-/PReloaded/Tools/ObjectEditor/ObjectEditor.user.cfg
 
 /Game/Server/save/
 /Game/Server/save-backups/

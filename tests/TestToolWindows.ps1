@@ -41,6 +41,10 @@ public static class ToolWindow {
 }
 '@
 $apps = @(Get-ChildItem "$stage/Tools/*/*.exe" -File)
+if (Test-Path "$stage/Tools/Editors") {
+    $apps = @(Get-ChildItem "$stage/Tools/*/*/*.exe" -File | Where-Object BaseName -ne FOCmd)
+    $apps += Get-Item "$stage/Client/FOConfig.exe"
+}
 if ($apps.Count -ne 18) { throw "Expected 18 tools, found $($apps.Count)" }
 $failed = @()
 foreach ($app in $apps) {

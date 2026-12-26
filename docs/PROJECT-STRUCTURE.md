@@ -6,7 +6,7 @@
 | --- | --- | --- |
 | `foclassic/Source` | Engine, Client, Server, Mapper | [Нативні файли й залежності цілей CMake](NATIVE-AUDIT.md) |
 | `Source/Engine/Core` | Client, Mapper, Server, ASCompiler, FOCmd | App.cpp, ConfigFile, IniParser, Log, ConstantsManager, MsgFiles та Utils. Window використовують три ігрові програми. DataMask потрібен ClientGL і Server. Заголовок App.h належить бібліотеці Shared |
-| `Source/Engine/Scripting` | Client, Mapper, Server, ASCompiler | Виконання скриптів, реєстрацію API, обробку прагм і пул контекстів. Склад файлів залежить від цілі |
+| `Source/Engine/Scripting` | Client, Mapper, Server, ASCompiler | Виконання скриптів, реєстрацію API, обробку прагм і пул контекстів. ScriptBind.cpp задає порядок реєстрації, а Bindings/*.inl містять прив’язки за групами API |
 | `Source/Engine/World` | Client, Mapper, Server | Item, ItemManager і CritterType для трьох ролей. FOCmd використовує Item.h. CraftManager потрібен ClientGL і Server. CritterManager і CritterData.h для MapperGL і Server. ProtoMap і Deprecated для роботи з картами. HexManager, CritterCl та ItemHex для відображення. Збереження світу залишається відповідальністю сервера |
 | `Source/Engine/Resources` | Client, Mapper | ResourceManager, кеш анімацій та підготовку кадрів |
 | `Source/Engine/Graphics` | Client, Mapper, Tools | Рендеринг ClientGL та MapperGL. Редактори портретів використовують F2Palette.h |
@@ -23,9 +23,9 @@
 | [ClientNetReceive.cpp](../Source/Client/ClientNetReceive.cpp) | ClientGL | NetProcess спрямовує повідомлення до обробників ClientNet*.cpp. Session обробляє сеанс, Critters персонажів, Items предмети й бартер, Messages текст і діалоги, Maps карти, Effects бойові події та звук, Data оновлення даних і журналу квестів |
 | [ClientInterface.cpp](../Source/Client/ClientInterface.cpp) | ClientGL | Перемикання екранів і виклик скриптових обробників. Файли ClientInterface*.cpp в цьому ж каталозі згруповано за екраном або функцією. Console відповідає за консоль, Hud за панель та індикатори, Game за ігрове поле й введення, Cursor та ContextMenu за курсор і контекстні дії. LocalMap і Worldmap містять карти |
 | `PReloaded/Client` | Client, Content | Конфігурацію клієнта й ресурси, які також відкривають Mapper та попередній перегляд NPC |
-| `Source/Server` | Server | Точку входу, обробники, карти, NPC, діалоги й збереження світу |
+| `Source/Server` | Server | Точку входу, обробники, карти, NPC, діалоги й збереження світу. Серверний API AngelScript згруповано в ServerScript*.cpp за предметною областю, зокрема ServerScriptItems.cpp, ServerScriptCritter.cpp і ServerScriptMap.cpp |
 | `Source/ASCompiler` | ASCompiler | Точку входу та заголовок компілятора AngelScript |
-| `Source/Mapper` | Mapper | Точку входу, реалізацію і власні заголовки MapperGL |
+| `Source/Mapper` | Mapper | MainMapper.cpp запускає редактор, Mapper.cpp керує його життєвим циклом. Введення обробляють MapperKeyboard і MapperMouse, редагування об’єктів — MapperObjects, MapperSelection і MapperProperties. Прив’язки AngelScript розміщено в MapperScript*.cpp |
 | `PReloaded/Mapper` | Mapper | Власні дані й відносні посилання на два сусідні каталоги |
 | `Scripts/Mapper` | Mapper | Власні модулі й допоміжні файли Mapper. Під час розгортання потрапляють до Server/scripts |
 | `Scripts/Client` | Client | Клієнтські модулі та включення. Вкладені імена client/ збережено для імпортів |
@@ -34,6 +34,7 @@
 | `PReloaded/Server/scripts` | Пакування | Компілятор, бібліотеки, файли проєктів і допоміжні команди |
 | `Source/Extensions` | Компоненти за ціллю DLL | Загальні заголовки та файли, зібрані для кількох цілей, залишити в одному місці |
 | `Content/{dialogs,maps,proto,text}`, `PReloaded/Server/data` | Content і Server | Для кожного формату визначити власника запису та всіх читачів |
+| [Game/](../Game/README.md) | Готова гра | Клієнт із FOConfig, сервер із ASCompiler, Mapper і згруповані інструменти. Джерела редагуємо поза Game |
 | `Tools/` та пакети `PReloaded/Tools/` | Tools | Відокремити код редакторів, спільні бібліотеки, шаблони конфігурацій і відстежувані бінарники |
 | `PReloaded/x64` | Пакет готових компонентів | Зберегти відтворюваний швидкий запуск, поки не визначено спосіб постачання |
 | Кореневі BAT, `cmake`, `tests` | Інфраструктура й тести | Винести спільний перелік ресурсів, залишити окремі правила портів, діагностики та оновлення |

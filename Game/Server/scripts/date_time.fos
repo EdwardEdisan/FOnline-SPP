@@ -1,0 +1,81 @@
+#include "date_time_h.fos"
+
+IDateTime@ GetCurrentDateTime()
+{
+    DateTime dt;
+
+    GetTime(dt.year, dt.month, dt.day, dt.dayOfWeek, dt.hour, dt.minute, dt.second, dt.milliseconds);
+
+    return dt;
+}
+
+
+/**
+ * Gets a DateTime string which displays both date and time.
+ * @param map Target Map.
+ * @return Current DateTime string which displays both date and time.
+ */
+// Default, show both date/time
+string GetCurrentDateTimeString()
+{
+    return GetCurrentDateTimeString(true, true);
+}
+
+/**
+ * Gets a DateTime string which displays date or/and time.
+ * @param date Display date.
+ * @param time Display time.
+ * @return Current DateTime string with specified options.
+ */
+string GetCurrentDateTimeString(bool date, bool time)
+{
+    IDateTime@ dt = GetCurrentDateTime();
+    string     timestr = "";
+    if(date)
+        timestr = dt.Day + "/" + dt.Month + "/" + dt.Year;
+
+    if(time)
+    {
+        if(date)
+            timestr = timestr + " ";
+        timestr = timestr + (dt.Hour < 10 ? "0" : "") + dt.Hour + ":" + (dt.Minute < 10 ? "0" : "") + dt.Minute + ":" + (dt.Second < 10 ? "0" : "") + dt.Second;
+    }
+    return timestr;
+}
+class DateTime : IDateTime
+{
+    uint16 year;
+    uint16 month;
+    uint16 dayOfWeek;
+    uint16 day;
+    uint16 hour;
+    uint16 minute;
+    uint16 second;
+    uint16 milliseconds;
+
+    DateTime()
+    {
+        year = 0;
+        month = 0;
+        dayOfWeek = 0;
+        day = 0;
+        hour = 0;
+        minute = 0;
+        second = 0;
+        milliseconds = 0;
+    }
+
+    uint16 get_Year()         { return year; }
+    uint16 get_Month()        { return month; }
+    uint16 get_DayOfWeek()    { return dayOfWeek; }
+    uint16 get_Day()          { return day; }
+    uint16 get_Hour()         { return hour; }
+    uint16 get_Minute()       { return minute; }
+    uint16 get_Second()       { return second; }
+    uint16 get_Milliseconds() { return milliseconds; }
+
+    string@ ToString()
+    {
+        return "" + hour + ":" + minute + " " + year + "/" + month + "/" + day;
+    }
+};

@@ -11,7 +11,7 @@ description: Розробка C++ у FOClassic і нативних розшир�
 
 ## Перевірити контракт
 
-- Для AngelScript зістав оголошення скрипта, реєстрацію в [ScriptBind.cpp](../../../Source/Engine/Scripting/ScriptBind.cpp) або `#pragma bindfunc`, нативну реалізацію та назву DLL, яку формує Script::LoadDynamicLibrary. Перевір роль, тип повернення, посилання, власника об’єкта й термін життя після перезавантаження.
+- Для AngelScript зістав оголошення скрипта, прив’язку в [Bindings](../../../Source/Engine/Scripting/Bindings/) і порядок реєстрації в [ScriptBind.cpp](../../../Source/Engine/Scripting/ScriptBind.cpp) або `#pragma bindfunc`, нативну реалізацію та назву DLL, яку формує Script::LoadDynamicLibrary. Перевір роль, тип повернення, посилання, власника об’єкта й термін життя після перезавантаження.
 - Для x64 розрізняй вказівник, розмір у пам’яті та ширину поля у файлі або пакеті. Зістав зміни зі структурами в `tests/*ABI64.h` і [WorldLayoutX64.h](../../../tests/WorldLayoutX64.h). Зміну формату погодь між читачем і записувачем поточної версії. Документуй наслідки для наявних даних.
 - Для шляхів простеж `Shared/FileManager.cpp`, місця прямого відкриття файлів, робочий каталог процесу, розгортання та відновлення. Наприклад, зміна PATH_SERVER_SAVE зачіпає клієнтські записи, резервні копії та [Restore-World.ps1](../../../PReloaded/Server/Restore-World.ps1).
 

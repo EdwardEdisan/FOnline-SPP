@@ -1,5 +1,7 @@
 # FOnline-SPP
 
+[Готова гра для Windows x64](Game/README.md) міститься в `Game/`. Після клонування з Git LFS запустіть `Game/Server/Server.exe`, потім `Game/Client/ClientGL.exe`. Якщо великі ресурси не завантажилися, виконайте `git lfs pull`.
+
 FOnline-SPP is a single-player project for Windows x64. The OpenGL client connects to a local server by default. Development takes place on `main`, with its own [roadmap](ROADMAP.md) and release builds.
 
 The project builds on [FOnline-BraveNewWorld](https://github.com/Sasabmeg/FOnline-BraveNewWorld), FOClassic and PReloaded. See the [license](LICENSE) and the original project notes below for attribution.

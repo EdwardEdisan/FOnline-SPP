@@ -1,0 +1,4 @@
+#ifndef __FILE_WRITE_H__
+#define __FILE_WRITE_H__
+#define _FileWriteString                 # (__file, __text) do { file f; f.open(__file, "a"); f.writeString(__text); f.close(); } while(false);
+#endif

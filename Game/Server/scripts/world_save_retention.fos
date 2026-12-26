@@ -1,0 +1,15 @@
+// The engine numbers saves from 1 to 9999. Leave the list intact on every 24th save.
+void SelectWorldSavesToDelete(uint currentIndex, array<uint>& deleteIndexes)
+{
+    if(currentIndex == 1)
+    {
+        deleteIndexes.resize(5);
+        for(uint i = 0; i < 5; i++)
+            deleteIndexes[i] = 9999 - i;
+    }
+    else if(currentIndex > 4 && ((currentIndex % 24) != 0))
+    {
+        deleteIndexes.resize(1);
+        deleteIndexes[0] = currentIndex - 5;
+    }
+}

@@ -1,0 +1,72 @@
+bool       isGMT = false;
+bool IsGMTEnabled()
+{
+    return(isGMT);
+}
+void SetGMTEnabled(bool enabled) { isGMT = enabled; }
+
+uint16 RepairPid = 0;
+uint   RepairItem = 0;
+void SetRepairPid(uint16 pid)
+{
+    RepairPid = pid;
+}
+void SetRepairItem(uint id)
+{
+    RepairItem = id;
+}
+uint16 GetRepairPid() { return RepairPid; }
+uint GetRepairItem() { return RepairItem; }
+
+bool       LevelUp;
+void SetChosenTabLevelUp(bool enable)   // Export
+{
+    LevelUp = enable;
+}
+bool IsChosenTabLevelUp() { return LevelUp; }
+
+bool       InterfaceShown = true;
+// bool InterfaceExpanded=false;
+
+bool IsInterfaceShown()
+{
+    return(InterfaceShown);
+}
+
+void ToggleInterfaceShown()
+{
+    InterfaceShown = !InterfaceShown;
+}
+
+void SetInterfaceShown(bool setting)
+{
+    InterfaceShown = setting;
+}
+
+bool WallRoofTransparency = false;
+
+bool IsWallRoofTransparency()
+{
+	return( WallRoofTransparency );
+}
+
+bool ToggleWallRoofTransparency() // hotkey
+{
+	WallRoofTransparency = !WallRoofTransparency;
+	RestoreWallRoofTransparency( true );
+
+	return( WallRoofTransparency );
+}
+
+void RestoreWallRoofTransparency( bool force = false ) // on entering map
+{
+	uint8 alpha = (WallRoofTransparency ? __ConfigWallRoofAlpha : uint8(-1));
+
+	if( force || alpha < uint8(-1) )
+	{
+		//
+		// __WallAlpha should be way "cheaper" than previous hack -- SetAlphaItemType()
+		//
+		__RoofAlpha = __WallAlpha = alpha;
+	}
+}

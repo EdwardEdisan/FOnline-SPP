@@ -64,6 +64,8 @@ namespace TiledMapper
                 Load();
             }
             string bundled = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\Server\maps\presets"));
+            if (!File.Exists(Path.Combine(bundled, "block.txt")))
+                bundled = Path.GetFullPath(Path.Combine(AppDomain.CurrentDomain.BaseDirectory, @"..\..\..\Server\maps\presets"));
             if (string.IsNullOrEmpty(PresetsPath) && File.Exists(Path.Combine(bundled, "block.txt")))
                 PresetsPath = bundled;
             if (string.IsNullOrEmpty(PresetsPath))

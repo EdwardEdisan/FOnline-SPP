@@ -15,7 +15,7 @@ description: Розробка MapperGL у SPP, його AngelScript-плагін
 
 Власні скрипти редагуй у [Scripts/Mapper](../../../Scripts/Mapper/). Спільні модулі лежать у Scripts/Shared, реєстрації в Scripts/scripts.cfg. Чотири дерева об’єднує cmake/ScriptSources.ps1. Перевіряй включення також у MapperUtils.cpp, який читає _mapper_defines.fos під час збірки C++.
 
-Для команди або плагіна перевір секції Mapper scripts та Mapper binds у [scripts.cfg](../../../Scripts/scripts.cfg), модулі mapper_main і mapper_plugin. Для вбудованої операції простеж [Mapper.cpp](../../../Source/Mapper/Mapper.cpp), зокрема Global_SaveMap для запису. Якщо потрібні зміни спільного API або DLL MapperUtils, застосуй [engine-development](../engine-development/SKILL.md).
+Для команди або плагіна перевір секції Mapper scripts та Mapper binds у [scripts.cfg](../../../Scripts/scripts.cfg), модулі mapper_main і mapper_plugin. Для вбудованої операції простеж [MapperScriptMaps.cpp](../../../Source/Mapper/MapperScriptMaps.cpp), зокрема Global_SaveMap для запису. Якщо потрібні зміни спільного API або DLL MapperUtils, застосуй [engine-development](../engine-development/SKILL.md).
 
 [Mapper.cfg](../../../PReloaded/Mapper/Mapper.cfg) визначає ClientPath і ServerPath. Mapper перемикає корінь FileManager між двома наборами даних. Простеж активний корінь до й після операції, включно з помилкою. Перевір шлях серверних скриптів та бібліотек окремо від клієнтського art.
 

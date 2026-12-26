@@ -196,6 +196,8 @@ namespace FOMonitor
             }
 
             string client = Path.GetFullPath(Path.Combine(Application.StartupPath, @"..\..\Client"));
+            if (!File.Exists(Path.Combine(client, "ClientGL.exe")))
+                client = Path.GetFullPath(Path.Combine(Application.StartupPath, @"..\..\..\Client"));
             useClientGL = File.Exists(Path.Combine(client, "ClientGL.exe"));
             if (useClientGL)
             {

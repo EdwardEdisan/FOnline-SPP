@@ -230,6 +230,7 @@ static class ToolsTest
                 return 0;
             }
             string server = Path.GetFullPath("PReloaded/Server");
+            Check(GamePaths.Server(Path.GetFullPath("PReloaded/Tools/Editors/DialogEditor")) == server, "Grouped editor path");
             Check(GamePaths.Server(Path.GetFullPath("PReloaded/Tools/DialogEditor")) == server, "Installed server path");
             Check(GamePaths.PortraitServer("Content/proto/critters/2238",true) == server, "Prototype tree");
             Check(GamePaths.PortraitServer("PReloaded/Server/data/CritterTypes.cfg",false) == server, "Critter types tree");

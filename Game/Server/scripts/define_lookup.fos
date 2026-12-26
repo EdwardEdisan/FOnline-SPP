@@ -1,0 +1,54 @@
+import void ReadDefines(string@ fileName, dictionary& items, array<string>@ defines) from "utils";
+
+dictionary    ItemPids;
+dictionary    VarIds;
+dictionary    BaseTypes;
+dictionary    MapData;
+array<string> ItemNames;
+array<string> VarNames;
+
+//// Get the id of the item using identifiers
+// stored in ITEMPID.H file
+bool GetItemPid(const string& in identifier, int& out pid)
+{
+    return ItemPids.get(identifier, pid);
+}
+bool GetVarId(const string& in identifier, int& out id)
+{
+    return VarIds.get(identifier, id);
+}
+// void GetVarNames(const string& filter
+bool GetBaseType(const string& in identifier, int& out id)
+{
+    return BaseTypes.get(identifier, id);
+}
+
+bool GetBaseType(const int& in id, string& out name)
+{
+	array<string@> keys;
+	uint kLen = BaseTypes.keys( keys );
+	for( uint k=0; k<kLen; k++ )
+	{
+		int tmp = 0;
+		if( BaseTypes.get( keys[k], tmp ) && tmp == id )
+		{
+			name = keys[k];
+			return( true );
+		}
+	}
+
+	return( false );
+}
+
+bool GetMapData(const string& in identifier, int& out id)
+{
+    return MapData.get(identifier, id);
+}
+
+void LoadDefineLookup()
+{
+    ReadDefines("scripts/ITEMPID.H", ItemPids, ItemNames);
+    ReadDefines("scripts/_vars.fos", VarIds, VarNames);
+    ReadDefines("scripts/_basetypes.fos", BaseTypes, null);
+    ReadDefines("scripts/mapdata_h.fos", MapData, null);
+}

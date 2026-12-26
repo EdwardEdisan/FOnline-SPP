@@ -1,0 +1,674 @@
+//
+// FOnline: 2238
+// Rotators
+//
+// skills.fos
+//
+
+// This script contains global handlers for use of some skills.
+
+#include "_macros.fos"
+#include "MsgStr.h"
+#include "utils_h.fos"
+#include "reputations_h.fos"
+#include "_colors.fos"
+#include "_vars.fos"
+
+
+#define SKILLS_DEBUG_LOGGING_ALLOWED     (false)
+
+void SkillsLog(Critter& cr, string@ s) {
+    if (SKILLS_DEBUG_LOGGING_ALLOWED) {
+        Log("SKILLS: " + s);
+    }
+    if (cr.GetAccess() >= ACCESS_TESTER) {
+        cr.Say(SAY_NETMSG, s);
+    }
+}
+
+void SkillsLog(string@ s) {
+    if (SKILLS_DEBUG_LOGGING_ALLOWED) {
+        Log("SKILLS: " + s);
+    }
+}
+
+
+Item@ SelectSkillItem(Critter& cr, Item@ item, uint16 skill)
+{
+    Item@ handItem = _CritGetItemHand(cr);
+    if(valid(handItem) && handItem.Proto.Misc_ToolSkillNum == skill)
+        return handItem;
+    return item;
+}
+
+Item@ SelectSkillItemExt(Critter& cr, Item@ item, uint16 skill)
+{
+    Item@ handItem = _CritGetItemHandExt(cr);
+    if(valid(handItem) && handItem.Proto.Misc_ToolSkillNum == skill)
+        return handItem;
+    return item;
+}
+
+
+bool UseFirstAidOnCritter(Critter& cr, Critter& targetCr, Item@ item)
+{
+/*
+    if(valid(cr.GetMap()) && cr.GetMap().IsTurnBased())
+    {
+        cr.Say(SAY_NETMSG, "This skill cannot be used during turn-based combat.");
+        return true;
+    }
+*/
+
+    bool isSelf = (targetCr.Id == cr.Id);
+    bool isMedic = cr.Perk[PE_MEDIC] > 0;
+    bool isFieldMedic = cr.Perk[PE_FIELD_MEDIC] > 0;
+
+    if (targetCr.IsDead()) {
+        cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NORESSURECT);
+        return true;
+    }
+
+    if (!_CritNeedFirstAid(targetCr)) {
+        if (_CritNeedDoctor(targetCr)) {
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NOFIRSTAID_NEEDDOCTOR);
+        } else if (isSelf) {
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NONEED_FIRSTAID);
+        }
+        return true;
+    }
+
+    if (targetCr.Timeout[TO_SK_FIRST_AID] > 0) {
+        if (cr.IsPlayer())
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_WEARINESS);
+        return false;
+    }
+
+    if (!isSelf && cr.Param[MODE_HIDE] != 0 && cr.GetAccess() < ACCESS_TESTER) {
+        if ((cr.Param[PE_MEDIC] == 0 && cr.Param[PE_GHOST] == 0) || CLAMP((cr.Skill[SK_SNEAK] + cr.Skill[SK_FIRST_AID]) / 3, 1, 95) < Random(1, 100)) {
+            cr.ParamBase[MODE_HIDE] = 0;
+        }
+    }
+
+    int firstAidSkill = cr.Skill[SK_FIRST_AID];
+	//  5% skill penalty/bonus for every IN below 5 or above 6
+	//  Gifted trait penalty 20%
+	int skillIntModPercent = skillIntModPercent = (20 + cr.Stat[ST_INTELLECT] - (_CritHasTrait(cr, TRAIT_GIFTED) ? 5 : 0 ) ) * 4;
+	firstAidSkill = (firstAidSkill * skillIntModPercent) / 100;
+
+    int itemFactor = 1;
+
+    @item = SelectSkillItem(cr, item, SK_FIRST_AID);
+    if (!valid(item)) {
+        @item = SelectSkillItemExt(cr, item, SK_FIRST_AID);
+    }
+    if (valid(item)) {
+        firstAidSkill += item.Proto.Misc_ToolSkillBonus;
+
+        GameVar@ firstAidToolUseVar = GetLocalVar(LVAR_doctor_use, cr.Id);
+        if (valid(firstAidToolUseVar)) {
+            firstAidToolUseVar = firstAidToolUseVar + 1;
+            int firstAidToolMaxUse = 5 + (firstAidSkill / 20) + cr.PerkBase[PE_MEDIC] * 5 + cr.PerkBase[PE_FIELD_MEDIC] * 5;
+            if (firstAidToolUseVar >= firstAidToolMaxUse) {
+                firstAidToolUseVar = 0;
+                cr.DeleteItem(item.GetProtoId(), 1);
+                cr.Say(SAY_NETMSG, "You emptied and used up all the resources in your medical tool.");
+            } else {
+                if (firstAidToolUseVar.GetValue() < firstAidToolMaxUse / 4) {
+                    cr.Say(SAY_NETMSG, "You used up some of your medical supplies.");
+                } else if (firstAidToolUseVar.GetValue() < firstAidToolMaxUse / 2) {
+                    cr.Say(SAY_NETMSG, "You used up almost half of your medical supplies.");
+                } else if (firstAidToolUseVar.GetValue() < firstAidToolMaxUse * 3 / 4) {
+                    cr.Say(SAY_NETMSG, "You used up more than half of your medical supplies.");
+                } else {
+                    cr.Say(SAY_NETMSG, "You used up most of your medical supplies.");
+                }
+            }
+        }
+        switch (item.GetProtoId()) {
+            case PID_FIRST_AID_KIT:
+                itemFactor = 15;
+                break;
+            case PID_FIELD_MEDIC_KIT:
+                itemFactor = 20;
+                break;
+            default:
+                itemFactor = 10;
+        }
+    }
+
+    int curHp = targetCr.Stat[ST_CURRENT_HP];
+    int maxHp = targetCr.Stat[ST_MAX_LIFE];
+    int heal = 0;
+    int healFactor = 100;
+    if (isSelf) {
+        healFactor = 40;
+    } else {
+        healFactor = 50;
+    }
+    if (isMedic) {
+        healFactor += 10;
+    }
+    if (isFieldMedic) {
+        healFactor += 10;
+    }
+    healFactor += itemFactor;
+
+    heal = CLAMP((maxHp - curHp) * healFactor / 100, 0, 70 + (firstAidSkill / 4) + (isMedic ? 15 : 0) + (isFieldMedic ? 15 : 0) + itemFactor * 3);
+    if (curHp + heal > maxHp) {
+        heal = maxHp - curHp;
+    }
+    //  BNW MECHANICS CHANGE: see issue #110 https://github.com/Sasabmeg/FOnline-BraveNewWorld/issues/110
+    //  Plasma damage will reduce healing for a short period of time
+    if (_IsPlasmaBurnt(targetCr)) {
+        if (_GetPlasmaBurntValue(targetCr) > 0) {
+            int healReduce = CLAMP(_GetPlasmaBurntValue(targetCr), 0, 75);
+            int mdc = cr.Perk[PE_MEDIC] > 0 ? 1 : 0;
+            int fmdc = cr.Perk[PE_FIELD_MEDIC] > 0 ? 1 : 0;
+            healReduce = (healReduce * (3 - mdc - fmdc)) / 3;
+            float healFactor2 = float(CLAMP(100 - healReduce, 25, 100)) / 100;
+            int oldAmount = heal;
+            heal = int(heal * healFactor2);
+            //cr.Say(SAY_NETMSG, "Heal factor = " + healFactor2 + ", healReduce = " + healReduce + ", irremediable% = " + _GetPlasmaBurntValue(targetCr) + ", oldAmount = " + oldAmount + ", newAmount = " + heal);
+            //Log("Heal factor = " + healFactor2 + "healReduce = " + healReduce + ", irremediable% = " + _GetPlasmaBurntValue(targetCr) + ", oldAmount = " + oldAmount + ", newAmount = " + heal);
+        }
+    }
+    //  BNW MECHANICS CHANGE END
+
+    //  Way of the Fruit Perk increase all healing received
+    if (targetCr.Perk[PE_WAY_OF_THE_FRUIT] > 0 && targetCr.Timeout[TO_FRUIT] > 0 && heal > 0) {
+        int fruitBonus = (heal * (5 + cr.Stat[ST_CHARISMA])) / 100;
+        heal += MAX(fruitBonus, 1 + (cr.Stat[ST_CHARISMA] + 2) / 3);
+        //cr.Say(SAY_NETMSG, "First Aid::Way of the Fruit perk bonus: " + fruitBonus);
+    }
+
+    //  Healer perk bonus
+    int healerBonusPercent = 0;
+    if (cr.Perk[PE_HEALER_II] > 0) {
+        if (isSelf) {
+            healerBonusPercent = 5 + cr.Stat[ST_INTELLECT];
+        } else {
+            healerBonusPercent = 10 + cr.Stat[ST_INTELLECT];
+        }
+        //cr.Say(SAY_NETMSG, "First Aid::Healer bonus = " + healerBonus);
+        if (healerBonusPercent > 0 && heal > 0) {
+            int healerBonus = (heal * healerBonusPercent) / 100;
+            healerBonus = MAX(healerBonus, healerBonusPercent/5);
+            heal += healerBonus;
+            //cr.Say(SAY_NETMSG, "First Aid::Healer bonus: (" + healerBonusPercent + "%, " + healerBonus + ")");
+        }
+    }
+
+    if (heal < 1)
+        heal = 1;
+
+    targetCr.StatBase[ST_CURRENT_HP] += heal;
+    //  if TB then no heal over time from FA
+    if (valid(cr.GetMap()) && !cr.GetMap().IsTurnBased()) {
+        targetCr.EraseTimeEvents(CTE_FIRST_AID);
+        int faTickTimer = isFieldMedic ? 3 : isMedic ? 4 : 5;
+        targetCr.AddTimeEvent("cte_FirstAid", REAL_SECOND(faTickTimer), CTE_FIRST_AID, 4 * 10000 + 10 * (heal / 4) + faTickTimer);
+    }
+    //  Floating healing text.
+    FloatingHealText(targetCr, heal, HEAL_TEXT_REASON_FIRSTAID, SKILL_CHECK_SUCCESS);
+
+    cr.Say(SAY_NETMSG, "First Aid: +" + heal);
+    if (!isSelf) {
+        targetCr.Say(SAY_NETMSG, "First Aid: +" + heal);
+    }
+    _SetTimeout(targetCr, TO_SK_FIRST_AID, FIRST_AID_TIMEOUT(cr, firstAidSkill));
+
+    int healXpFactor = 1;
+    if (_IsTrueNpc(targetCr) && !IsCurrentEnemy(targetCr, cr.Id)) {
+        healXpFactor *= 5;
+    }
+    if (isFieldMedic) {
+        healXpFactor *= 2;
+    } else if (isMedic) {
+        healXpFactor = int(healXpFactor * 1.5);
+    }
+    cr.StatBase[ST_EXPERIENCE] += heal * healXpFactor;
+    if (_IsTrueNpc(targetCr) && cr.Id != targetCr.Id && IsHumanoid(targetCr) && !IsCurrentEnemy(targetCr, cr.Id)) {
+        if (_ValidReputationIndex(targetCr.Stat[ST_TEAM_ID])) {
+            AddReputation(cr, targetCr.Stat[ST_TEAM_ID], heal / 20, REP_FIRST_AID_CAP);
+        }
+        if (cr.IsSeenBy(targetCr)) {
+            targetCr.Say(SAY_NORM_ON_HEAD, "Thank you.");
+        }
+    }
+
+    if (cr.IsPlayer()) {
+        AddScore(cr, SCORE_DOCTOR, 1);
+    }
+
+    return true;
+}
+
+uint cte_FirstAid(Critter& cr, int identifier, uint& rate) {
+    //Log("cte_FirstAid :: identifier = " + identifier + ", rate = " + rate);
+    int heal = (rate / 10) % 1000;
+    int tickTimer = rate % 10;
+    int curHp = cr.Stat[ST_CURRENT_HP];
+    int maxHp = cr.Stat[ST_MAX_LIFE];
+    if (curHp + heal > maxHp) {
+        heal = maxHp - curHp;
+    }
+    if (heal <= 0) {
+        return 0;
+    }
+    cr.StatBase[ST_CURRENT_HP] += heal;
+    FloatingHealText(cr, heal, HEAL_TEXT_REASON_FIRSTAID, SKILL_CHECK_SUCCESS);
+    cr.Say(SAY_NETMSG, "First Aid regeneration: +" + heal);
+    if (cr.Stat[ST_CURRENT_HP] >= cr.Stat[ST_MAX_LIFE]) {
+        return 0;
+    }
+    if ((rate / 10000) - 1 <= 0) {
+        return 0;
+    } else {
+        rate = (((rate / 10000) - 1) * 10000) + 10 * heal + tickTimer;
+        return REAL_SECOND(tickTimer);
+    }
+}
+
+bool UseDoctorOnCritter(Critter& cr, Critter& targetCr, Item@ item)
+{
+/*
+    if(valid(cr.GetMap()) && cr.GetMap().IsTurnBased())
+    {
+        cr.Say(SAY_NETMSG, "This skill cannot be used during turn-based combat.");
+        return true;
+    }
+*/
+
+    bool isSelf = (targetCr.Id == cr.Id);
+    bool isKo = targetCr.IsKnockout() && targetCr.Stat[ST_CURRENT_HP] > 0;
+    bool isInjured = _CritNeedDoctor(targetCr);
+    bool isMedic = cr.Perk[PE_MEDIC] > 0;
+    bool isFieldMedic = cr.Perk[PE_FIELD_MEDIC] > 0;
+
+    if(targetCr.IsDead()) {
+        cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NORESSURECT);
+        return true;
+    }
+
+    if (!isInjured && !isKo) {
+        if(_CritNeedFirstAid(targetCr))
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NODOCTOR_NEEDFIRSTAID);
+        else if(isSelf)
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NONEED_DOCTOR);
+        return true;
+    }
+
+    if (targetCr.Timeout[TO_SK_DOCTOR] > 0) {
+        if (isKo && isMedic ) {     //can heal KO even with cooldown with Medic perk
+            targetCr.StatBase[ST_CURRENT_AP] = 0;
+        }
+        if (!isSelf && cr.Param[MODE_HIDE] != 0 && cr.GetAccess() < ACCESS_TESTER) {
+            //  if ghost or field medic perk, they can heal from sneak undetected, otherwise skill dependent if unsneak or not
+            if ((cr.Param[PE_FIELD_MEDIC] == 0 && cr.Param[PE_GHOST] == 0) || CLAMP((cr.Skill[SK_SNEAK] + cr.Skill[SK_DOCTOR]) / 4, 1, 95) < Random(1, 100)) {
+                cr.ParamBase[MODE_HIDE] = 0;
+            }
+        }
+
+        if (cr.IsPlayer() && isInjured)
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_WEARINESS);
+        return true;
+    }
+
+    if (!isSelf && cr.Param[MODE_HIDE] != 0 && cr.GetAccess() < ACCESS_TESTER) {
+        //  if ghost or field medic perk, they can heal from sneak undetected, otherwise skill dependent if unsneak or not
+        if ((cr.Param[PE_FIELD_MEDIC] == 0 && cr.Param[PE_GHOST] == 0) || CLAMP((cr.Skill[SK_SNEAK] + cr.Skill[SK_DOCTOR]) / 4, 1, 95) < Random(1, 100)) {
+            cr.ParamBase[MODE_HIDE] = 0;
+        }
+    }
+
+    int doctorSkill = cr.Skill[SK_DOCTOR];
+	//  5% skill penalty/bonus for every IN below 5 or above 6
+	//  Gifted trait penalty 20%
+	int skillIntModPercent = skillIntModPercent = (20 + cr.Stat[ST_INTELLECT] - (_CritHasTrait(cr, TRAIT_GIFTED) ? 5 : 0 ) ) * 4;
+	doctorSkill = (doctorSkill * skillIntModPercent) / 100;
+
+    @item = SelectSkillItem(cr, item, SK_DOCTOR);
+    if (!valid(item)) {
+        @item = SelectSkillItemExt(cr, item, SK_DOCTOR);
+    }
+
+    int itemFactor = 3;
+    if (valid(item)) {
+        doctorSkill += item.Proto.Misc_ToolSkillBonus;
+        GameVar@ doctorToolUseVar = GetLocalVar(LVAR_doctor_use, cr.Id);
+        if (valid(doctorToolUseVar)) {
+            doctorToolUseVar = doctorToolUseVar + 1;
+            int doctorToolMaxUse = 5 + CLAMP((doctorSkill-200)/10, 0, 10) + cr.PerkBase[PE_MEDIC] * 5 + cr.PerkBase[PE_FIELD_MEDIC] * 5;
+            if (doctorToolUseVar >= doctorToolMaxUse) {
+                doctorToolUseVar = 0;
+                cr.DeleteItem(item.GetProtoId(), 1);
+                cr.Say(SAY_NETMSG, "You emptied and used up all the resources in your medical tool.");
+            } else {
+                if (doctorToolUseVar.GetValue() < doctorToolMaxUse / 4) {
+                    cr.Say(SAY_NETMSG, "You used up some of your medical supplies.");
+                } else if (doctorToolUseVar.GetValue() < doctorToolMaxUse / 2) {
+                    cr.Say(SAY_NETMSG, "You used up almost half of your medical supplies.");
+                } else if (doctorToolUseVar.GetValue() < doctorToolMaxUse * 3 / 4) {
+                    cr.Say(SAY_NETMSG, "You used up more than half of your medical supplies.");
+                } else {
+                    cr.Say(SAY_NETMSG, "You used up most of your medical supplies.");
+                }
+            }
+
+        }
+        switch (item.GetProtoId()) {
+            case PID_DOCTORS_BAG:
+                itemFactor = 4;
+                break;
+            case PID_PARAMEDICS_BAG:
+                itemFactor = 5;
+                break;
+            default:
+                itemFactor = 3;
+        }
+    }
+
+    int uninjured = 0;
+    int injured = 0;
+    int difficulty = 1;
+    difficulty += _CritHasInjureBody(cr, DAMAGE_LEFT_ARM) ? 1 : 0;
+    difficulty += _CritHasInjureBody(cr, DAMAGE_RIGHT_LEG) ? 1 : 0;
+    difficulty += _CritHasInjureBody(cr, DAMAGE_EYE) ? 1 : 0;
+
+    for (int i = DAMAGE_EYE; i <= DAMAGE_LEFT_LEG; ++i) {
+        if (!_CritHasInjureBody(targetCr, i))
+            continue;
+        injured++;
+        int roll = Random(5, 95) * ((isSelf && !isMedic) ? 2 : 1) * difficulty / itemFactor;
+        if(doctorSkill > roll) {
+            _CritUninjureBody(targetCr, i);
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_HEAL_DMG(i - DAMAGE_POISONED));
+            uninjured++;
+        } else {
+            cr.SayMsg(SAY_NETMSG, TEXTMSG_GAME, STR_SKILL_NOHEAL_DMG(i - DAMAGE_POISONED));
+        }
+        doctorSkill -= 20 + (isFieldMedic ? 0 : (isMedic ? 15 : 30));
+    }
+
+    if (uninjured == 0 && injured > 0 && isSelf && !isMedic) {
+        int curHp = targetCr.Stat[ST_CURRENT_HP];
+        int hurt = curHp * Random(3, 7 * injured) / 100;
+        targetCr.StatBase[ST_CURRENT_HP] -= hurt;
+        targetCr.Action(CRITTER_ACTION_DAMAGE_FORCE, 1, null);
+        targetCr.Say(SAY_NETMSG, "|" + COLOR_DORANGE + " While trying to heal your injuries you hurt yourself for |" + COLOR_ORANGE + " " + hurt + "|" + COLOR_DORANGE + "  damage.");
+    }
+
+    if (isKo) { //heals KO
+        targetCr.StatBase[ST_CURRENT_AP] = (isFieldMedic ? 5 : (isMedic ? 3 : 0));
+    }
+
+    if (isInjured || (isKo && isMedic)) {
+        _SetTimeout(targetCr, TO_SK_DOCTOR, DOCTOR_TIMEOUT(cr, doctorSkill));
+    }
+
+    if (uninjured > 0)
+    {
+        if (isSelf)
+            VerboseAction(cr, "applies wound dressing" + (uninjured > 1 ? "s" : ""));
+        else
+            VerboseAction(cr, targetCr, "treats injur" + (uninjured > 1 ? "ies" : "y") + " of TARGET");
+        int doctorNpcBaseXp = (_IsTrueNpc(targetCr) && !IsCurrentEnemy(targetCr, cr.Id)) ? 100 : 20;
+        cr.StatBase[ST_EXPERIENCE] += uninjured * doctorNpcBaseXp * (isFieldMedic ? 5 : (isMedic ? 3 : 1));
+        if (_IsTrueNpc(targetCr) && !isSelf && IsHumanoid(targetCr) && !IsCurrentEnemy(targetCr, cr.Id)) {
+            if (_ValidReputationIndex(targetCr.Stat[ST_TEAM_ID]))
+                AddReputation(cr, targetCr.Stat[ST_TEAM_ID], uninjured * 8, REP_DOCTOR_CAP);
+            if (cr.IsSeenBy(targetCr))
+                targetCr.Say(SAY_NORM_ON_HEAD, "Thank you.");
+        }
+    } else {
+        /*if( isSelf )
+                VerboseAction( cr, "TODO uninjured=0 isSelf" );
+           else
+                VerboseAction( cr, targetCr, "TODO uninjured=0 TARGET" );*/
+    }
+
+    if (cr.IsPlayer() && isInjured) {
+        AddScore(cr, SCORE_DOCTOR, uninjured);
+    }
+    return true;
+}
+
+void GainSkillXp(Critter& cr, uint skillNum, int xp) {
+    SkillsLog(cr, "Skill XP gained :: Skill = " + SkillName(skillNum) + ", XP = " + xp);
+    int xpForNextSkill = 0;
+    uint xpSkillVarNum = 0;
+    int oldSkill = cr.Skill[skillNum];
+    switch (skillNum) {
+        case SK_LOCKPICK:
+            xpSkillVarNum = LVAR_skill_xp_lockpick;
+            break;
+        case SK_SCIENCE:
+            xpSkillVarNum = LVAR_skill_xp_science;
+            break;
+        case SK_REPAIR:
+            xpSkillVarNum = LVAR_skill_xp_repair;
+            break;
+        case SK_BARTER:
+            xpSkillVarNum = LVAR_skill_xp_barter;
+            break;
+        case SK_GAMBLING:
+            xpSkillVarNum = LVAR_skill_xp_gambling;
+            break;
+        case SK_OUTDOORSMAN:
+            xpSkillVarNum = LVAR_skill_xp_outdoors;
+            break;
+        /*
+        case SK_STEAL:
+            xpSkillVarNum = LVAR_skill_xp_steal;
+            break;
+        case SK_SPEECH:
+            xpSkillVarNum = LVAR_skill_xp_speech;
+            break;
+            */
+        default:
+            SkillsLog(cr, "GainSkillXp :: Not valid skill.");
+            return;
+    }
+
+	GameVar@ xpVar = GetLocalVar(xpSkillVarNum, cr.Id);
+	if (!valid(xpVar)) {
+        SkillsLog(cr, "Invalid variable = " + xpSkillVarNum);
+        return;
+	}
+	if (xpVar.GetValue() > _XpForNextSkill(cr.Skill[skillNum])) {
+        xpVar = 0;
+	}
+
+    while (xp > 0 && cr.SkillBase[skillNum] < 200) {
+        xpForNextSkill = _XpForNextSkill(cr.SkillBase[skillNum]);
+        SkillsLog(cr, "" + SkillName(skillNum) +  " :: CurrentXp = " + xpVar.GetValue() + ", gainXp = " + xp);
+        if (xpVar.GetValue() + xp < xpForNextSkill) {
+            xpVar = xpVar.GetValue() + xp;
+            xp = 0;
+            SkillsLog(cr, "" + SkillName(skillNum) + " :: No skill gain: xp = " + xp + ", xpVar = " + xpVar.GetValue() + ", neededForNext = " + xpForNextSkill + ", skillValue = " + cr.Skill[skillNum]);
+        } else {
+            xp -= xpForNextSkill - xpVar.GetValue();
+            xpVar = 0;
+            cr.SkillBase[skillNum] += 1;
+            SkillsLog(cr, "" + SkillName(skillNum) + " :: Skill gain: xp = " + xp + ", xpVar = " + xpVar.GetValue() + ", neededForNext = " + xpForNextSkill + ", skillValue = " + cr.Skill[skillNum]);
+        }
+    }
+    if (cr.SkillBase[skillNum] > 200) {
+        cr.SkillBase[skillNum] = 200;
+    }
+    if (oldSkill < cr.Skill[skillNum]) {
+        string message = "Your " + SkillName(skillNum) + " skill has increased by " + (cr.SkillBase[skillNum] - oldSkill) + ".";
+        cr.Say(SAY_NETMSG, message);
+        cr.RunClientScript("client_utils@_playSound_unsafe", 0, 0, 0, "levelup.acm", null);
+    }
+}
+
+int GetCraftXpByPid(uint pid) {
+    switch (pid) {
+        case PID_METAL_ORE:
+        case PID_MINERAL:
+        case PID_GUNPOWDER:
+        case PID_MEAT_JERKY:
+        case PID_BRAHMINSHIT:
+            return 1;
+        case PID_ROT_GUT:
+        case PID_FIBER:
+        case PID_FIREWOOD:
+        case PID_FLINT:
+        case PID_PUMP_PARTS:
+        case PID_METAL_PARTS:
+        case PID_XANDER_ROOT:
+        case PID_BROC_FLOWER:
+        case PID_MUTATED_FRUIT:
+        case PID_MEAT:
+        case PID_ROPE:
+        case PID_GECKO_PELT:
+        case PID_TOBACCO:
+        case PID_CHEMICALS:
+        case PID_HYPODERMIC_NEEDLE:
+        case PID_MINERALS2:
+        case PID_GUNPOWDER2:
+        case PID_ALLOYS:
+        case PID_ELECTRONIC_PARTS:
+        case PID_ORE2:
+            return 3;
+        case PID_BIO_GEL:
+        case PID_BRAHMIN_HIDE:
+        case PID_GOLDEN_GECKO_PELT:
+            return 4;
+        case PID_FIBRE2:
+        case PID_CHEMICALS2:
+            return 6;
+        case PID_FIREGECKO_PELT:
+        case PID_ELECTRONIC_PARTS2:
+        case PID_METAL_PARTS2:
+        case PID_ALLOYS2:
+        case PID_URANIUM_ORE:
+            return 7;
+        default:
+            return 0;
+    }
+}
+
+
+uint GetCraftingSkillNumByCraftPid(Item& item) {
+    const ProtoItem@ proto = item.Proto;
+    int craftSkillNum = 0;
+
+    if (proto.Type == ITEM_TYPE_WEAPON) {
+        int weaponSkillNum = proto.Weapon_Skill_0;
+        switch (weaponSkillNum) {
+            case SK_ENERGY_WEAPONS:
+                craftSkillNum = SK_SCIENCE;
+                break;
+            default:
+                craftSkillNum = SK_REPAIR;
+        }
+        switch (proto.ProtoId) {
+            case PID_CATTLE_PROD:
+            case PID_SUPER_CATTLE_PROD:
+            case PID_MEGA_POWER_FIST:
+            case PID_POWER_FIST:
+                craftSkillNum = SK_SCIENCE;
+                break;
+            case PID_SPEAR:
+            case PID_SHARPENED_POLE:
+            case PID_SHARP_SPEAR:
+            case PID_KNIFE:
+            case PID_THROWING_KNIFE:
+            case PID_MOLOTOV_COCKTAIL:
+            case PID_SLEDGEHAMMER:
+            case PID_SHOVEL:
+                craftSkillNum = SK_OUTDOORSMAN;
+                break;
+            default:
+        }
+        //SkillsLog("proto weaponSkillNum = " + weaponSkillNum + ", name = " + SkillName(weaponSkillNum));
+    } else if (proto.Type == ITEM_TYPE_ARMOR) {
+        switch (proto.ProtoId) {
+            case PID_LEATHER_ARMOR:
+            case PID_LEATHER_ARMOR_HELMET:
+            case PID_LEATHER_JACKET:
+            case PID_LEATHER_JACKET_HELMET:
+                craftSkillNum = SK_OUTDOORSMAN;
+                break;
+            case PID_TESLA_ARMOR:
+            case PID_TESLA_HELMET:
+                craftSkillNum = SK_SCIENCE;
+                break;
+            default:
+                craftSkillNum = SK_REPAIR;
+        }
+        //SkillsLog("proto ARMOR craftskill = " + craftSkillNum);
+    } else if (proto.Type == ITEM_TYPE_DRUG) {
+        switch (proto.ProtoId) {
+            case PID_WEAK_HEALING_POWDER:
+            case PID_HEALING_POWDER:
+            case PID_ANTIDOTE:
+                craftSkillNum = SK_OUTDOORSMAN;
+                break;
+            default:
+                craftSkillNum = SK_SCIENCE;
+        }
+        //SkillsLog("proto DRUG craftskill = " + craftSkillNum);
+    } else if (proto.Type == ITEM_TYPE_AMMO) {
+        switch (proto.ProtoId) {
+            case PID_SMALL_ENERGY_CELL:
+            case PID_MICRO_FUSION_CELL:
+                craftSkillNum = SK_SCIENCE;
+                break;
+            default:
+                craftSkillNum = SK_REPAIR;
+        }
+        //SkillsLog("proto AMMO craftskill = " + craftSkillNum);
+    } else {
+        switch (proto.ProtoId) {
+            case PID_LOCK:
+            case PID_LOCKPICKS:
+            case PID_EXP_LOCKPICK_SET:
+            case PID_ELECTRONIC_LOCKPICKS:
+            case PID_ELEC_LOCKPICK_MKII:
+                craftSkillNum = SK_LOCKPICK;
+                break;
+            case PID_AXE:
+            case PID_WATERBAG:
+            case PID_WATERBAG_EMPTY:
+            case PID_TENT:
+            case PID_PRIMITIVE_TOOL:
+            case PID_RADIO:
+            case PID_LIGHTER:
+            case PID_ROPE:
+            case PID_FLARE:
+            //case PID_FLARE_GREEN:
+            //case PID_FLARE_WHITE:
+            //case PID_FLARE_YELLOW:
+            case PID_BEAR_TRAP_SPRUNG:
+                craftSkillNum = SK_OUTDOORSMAN;
+                break;
+            case PID_METAL_PARTS:
+            case PID_METAL_PARTS2:
+            case PID_ALLOYS:
+            case PID_ALLOYS2:
+            case PID_GUNPOWDER:
+            case PID_GUNPOWDER2:
+            case PID_MULTI_TOOL:
+            case PID_MOVABLE_AMMO_BOX_S1:
+            case PID_MOVABLE_AMMO_BOX_L1:
+            case PID_POOR_BOX:
+            case PID_MOVABLE_CHEST:
+            case PID_MOVABLE_CRATE:
+            case PID_MOVABLE_FOOTLOCKER1:
+            case PID_MOVABLE_LOCKER1:
+            case PID_MOVABLE_SAFE:
+            case PID_MOVABLE_FRIDGE:
+                craftSkillNum = SK_REPAIR;
+                break;
+            default:
+                craftSkillNum = 0;
+        }
+        //SkillsLog("proto ELSE craftskill = " + craftSkillNum);
+    }
+
+    return craftSkillNum;
+}

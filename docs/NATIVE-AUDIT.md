@@ -4,9 +4,9 @@
 
 ## Межі обліку
 
-[Інвентаризація](native-inventory.csv) охоплює 968 відстежуваних файлів. Поле CompiledBy містить цілі, які за build.ninja безпосередньо компілюють файл, включно з ресурсами. IncludedBy містить цілі з чинним записом Ninja про пряму або транзитивну залежність. Це не перелік бібліотек компонування. Роздільник імен цілей — `|`.
+[Інвентаризація](native-inventory.csv) охоплює 1020 відстежуваних файлів. Поле CompiledBy містить цілі, які за build.ninja безпосередньо компілюють файл, включно з ресурсами. IncludedBy містить цілі з чинним записом Ninja про пряму або транзитивну залежність. Це не перелік бібліотек компонування. Роздільник імен цілей — `|`.
 
-- 200 файлів передано компіляторам, 178 знайдено серед включень. Два файли входять в обидві групи. Разом 376 унікальних входів.
+- 237 файлів передано компіляторам, 193 знайдено серед включень. Два файли входять в обидві групи. Разом 428 унікальних входів.
 - У вибірці 557 файлів foclassic/Legacy. У цьому графі Release не виявлено їх компіляції чи включення. Порожні колонки не дають підстав видаляти файли. Залишаються інші платформи, редактори, генератори та ручні збірки.
 - Враховано відстежувані C, C++, заголовки, ASM, RC і додаткові файли, прочитані компілятором, зокрема п’ять .fos. Зовнішні залежності в build/_deps, згенеровані заголовки, готові програми без джерел і керований код Tools не належать до цієї кількості.
 - Після перевірки Release x64 Ninja має запис залежностей WorldSave.cpp. Для повної інвентаризації запускай Check-x64.bat Release, який також збирає FOCmd.
@@ -42,7 +42,7 @@ Compare-Object (Import-Csv docs/native-inventory.csv) $rows -Property Source,Com
 
 1. [Кореневий CMake](../CMakeLists.txt) формує x64-tools із ClientGL, MapperGL, Server, ASCompiler, ScriptExtensions і AngelScriptX64. Визначення SPP_GRAPHICS_TESTS прив’язано до шляхів MainClient.cpp, MainMapper.cpp та SpriteManager.cpp. [Platform.cmake](../foclassic/Source/cmake/Platform.cmake) визначає системні бібліотеки. Кожна програма та ScriptBindDummy явно викликають configure_engine_target з [EngineTarget.cmake](../foclassic/Source/cmake/EngineTarget.cmake). Лише програми викликають copy_engine_program для копіювання EXE та публічних PDB. ASCompiler потрапляє у Tools.
 2. [Генератор](../foclassic/CMakeLists.txt) читає [NetProtocol.h](../Source/Engine/Network/NetProtocol.h) для створення CMake.Net.h. Зміни протоколу відстежує властивість каталогу CMAKE_CONFIGURE_DEPENDS. Заголовки розширень беруться з каталогу Headers під час збірки. Слід зберегти генерацію перед компіляцією розширень.
-3. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp з [Core](../Source/Engine/Core/) використовує ще й FOCmd. Заголовок [App.h](../foclassic/Source/Shared/App.h) залишається у Shared. Log.h також потрібен ScriptBindDummy та FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
+3. ScriptBind.cpp включає 13 файлів [Bindings](../Source/Engine/Scripting/Bindings/) для ClientGL, MapperGL, Server і ScriptBindDummy. Їх компілюють у складі ScriptBind.cpp зі спільними макросами ролі та станом реєстрації. ScriptBind.cpp і ScriptUtils.cpp компілюються також у ScriptBindDummy, з якою компонуються Server і ASCompiler. App.cpp з [Core](../Source/Engine/Core/) використовує ще й FOCmd. Заголовок [App.h](../foclassic/Source/Shared/App.h) залишається у Shared. Log.h також потрібен ScriptBindDummy та FOCmd. tests/AngelScriptX64.cpp включає ScriptContextPool.h за відносним шляхом. Заголовки ABI в tests читають як програми, так і DLL.
 4. [Tools/Build.bat](../Tools/Build.bat) вбудовує [F2Palette.h](../Source/Engine/Graphics/F2Palette.h) як Palette.h у редактори з CritterPreview.cs. У Ninja видно лише ClientGL і MapperGL. Потрібна перевірка редакторів після зміни цього шляху.
 5. CheckWorldX64.cmake, CheckServerStability.cmake, TestContent.ps1 і TestCarTransfer.ps1 використовують шлях вихідних EXE під build/x64/foclassic/Source. MeasureEngineWarnings.cmake фільтрує діагностику за старим шляхом джерел. Фізичне перенесення джерел і зміна каталогу бінарників мають різні наслідки.
 
@@ -108,7 +108,9 @@ Item і ItemManager перенесено в Source/Engine/World та спіль�
 
 Режим --SinglePlayer вилучено разом із міжпроцесною синхронізацією, екраном слотів та мережевою командою збереження і завантаження. У заголовку світу сервер записує нуль у зарезервоване 32-бітне поле перед ігровим часом. Ненульове значення означає непідтримуваний формат. Окремий читач FOCmd зберігає можливість аналізувати старі файли.
 
-У Source/Extensions перенесено всі вісім цілей DLL разом зі спільними заголовками. Після зміни 43 шляхів збіглися всі 922 записи інвентаризації. Контрольні суми восьми DLL у тестовому Server/scripts збіглися зі збіркою Release у build/x64/Source/Extensions. Великі Mapper.cpp, ServerScript.cpp і ScriptBind.cpp розбивати за відповідальністю окремими змінами.
+У Source/Extensions перенесено всі вісім цілей DLL разом зі спільними заголовками. Після зміни 43 шляхів збіглися всі 922 записи інвентаризації. Контрольні суми восьми DLL у тестовому Server/scripts збіглися зі збіркою Release у build/x64/Source/Extensions.
+
+Серверний API AngelScript розділено на 19 модулів. ServerScript.cpp керує життєвим циклом скриптів і аудитом пам’яті. ServerScriptExternal.cpp готує скрипти клієнта й редактора. ServerScriptSort.h оголошує обидва варіанти SortCritterByDist для ServerScriptVisibility.cpp і ServerScriptMapQueries.cpp.
 
 У [ClientInterfaceInit.cpp](../Source/Client/ClientInterfaceInit.cpp) винесено дев’ять методів FOClient без змін у тілах функцій. Новий файл компілює лише ClientGL. У Release x64 перевірено ініціалізацію інтерфейсу, масштаб і пікселі SPR за 1280×800 з автоматичним масштабом та 1920×1080 з масштабом 125 %.
 

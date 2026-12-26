@@ -1,0 +1,52 @@
+/**
+*   FO version:     FOClassic: Brave New World
+*   Contributor:    Sasabazmeg
+*   File:           client_buffs.fos
+*
+*   Description:    Radiation helper for client, to be able to track effects for chosenTabs and guiTooltips.
+*/
+
+#ifndef __CLIENT_BUFFS__
+#define __CLIENT_BUFFS__
+
+#include "../_macros.fos"
+#include "../_colors.fos"
+#include "client_buffs_h.fos"
+
+
+
+//  client buffs
+uint[] timeouts = { 0,  //  CLIENT_BUFFS_SALMON
+                    0,  //  CLIENT_BUFFS_TUNA
+                    0,  //  CLIENT_BUFFS_TUNA
+                    0,  //  CLIENT_BUFFS_BOOZE
+                    0,  //  CLIENT_BUFFS_G_G_BEER
+                    0,  //  CLIENT_BUFFS_ROE_RUM
+                    0,  //  CLIENT_BUFFS_ROT_GUT
+                    0,  //  CLIENT_BUFFS_WATER
+                  };
+
+
+uint GetClientBuffsTimeout(uint index) {
+    if (index >= timeouts.length()) {
+        return 0;
+    } else {
+        return timeouts[index];
+    }
+}
+
+
+bool SetClientBuffsTimeout(uint index, uint value) {
+    if (index >= timeouts.length()) {
+        Log("Client buffs timeout out of bounds. <" + index + ">. Please report to developers.");
+        Message("Client buffs timeout out of bounds. <" + index + ">. Please report to developers.");
+        return false;
+    } else {
+        //Message("Client buffs timeout set: <" + index + ", " + value + ">");
+        timeouts[index] = value;
+        return true;
+    }
+}
+
+
+#endif 	//	__CLIENT_BUFFS__

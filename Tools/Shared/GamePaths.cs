@@ -1,18 +1,26 @@
 using System;
 using System.IO;
 
-// Installed tools live in Tools/<program>. FOConfig can also run from Client.
+// Installed tools live in Tools/<category>/<program> or Tools/<program>. FOConfig can also run from Client.
 internal static class GamePaths
 {
+    private static string Installation(string folder)
+    {
+        DirectoryInfo parent = new DirectoryInfo(folder).Parent;
+        if (parent.Parent != null && String.Equals(parent.Parent.Name, "Tools", StringComparison.OrdinalIgnoreCase))
+            return parent.Parent.Parent.FullName;
+        return parent.Parent.FullName;
+    }
+
     internal static string Server(string toolFolder)
     {
-        return Path.GetFullPath(Path.Combine(toolFolder, @"..\..\Server"));
+        return Path.Combine(Installation(toolFolder), "Server");
     }
 
     internal static string ClientConfig(string folder)
     {
         if (File.Exists(Path.Combine(folder, "FOnline.cfg"))) return folder;
-        return Path.GetFullPath(Path.Combine(folder, @"..\..\Client"));
+        return Path.Combine(Installation(folder), "Client");
     }
 
     internal static string EditorFolder(string kind)

@@ -1,0 +1,69 @@
+import string itemBonusColor(uint itemType, uint bonusType, int value) from "item_bonus";
+#include "_macros.fos"
+#include "_colors.fos"
+
+string showItemBonus(ItemCl& it, int type, int value) {
+    string result = "";
+    if (type == 0)
+        return result;
+    if (it.GetType() == ITEM_TYPE_ARMOR) {
+        switch(type) {
+            case BONUS_ARMOR_CRIT_CHANCE:   {result="\nCrit Chance: "  + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "-" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_CRIT_POWER:    {result="\nCrit Power: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "-" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_NORMAL_DT:     {result="\nNormal DT: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_LASER_DT:      {result="\nLaser DT: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_FIRE_DT:       {result="\nFire DT: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_PLASMA_DT:     {result="\nPlasma DT: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_NORMAL_DR:     {result="\nNormal DR: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_LASER_DR:      {result="\nLaser DR: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_FIRE_DR:       {result="\nFire DR: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_PLASMA_DR:     {result="\nPlasma DR: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_EXPLODE_DT:    {result="\nExplode DT: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_EXPLODE_DR:    {result="\nExplode DR: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_MAX_AP:        {result="\nAction Points: "+ itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_RAD_RES:       {result="\nRad Resist: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_POISON_RES:    {result="\nPoison Resist: "+ itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_STRENGTH:      {result="\nStrength: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_PERCEPTION:    {result="\nPerception: "   + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_ENDURANCE:     {result="\nEndurance: "    + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_CHARISMA:      {result="\nCharisma: "     + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_INTELLIGENCE:  {result="\nIntelligence: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_AGILITY:       {result="\nAgility: "      + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_LUCK:          {result="\nLuck: "         + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_CARRY_WEIGHT:  {result="\nCarry Weight: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            case BONUS_ARMOR_HEALING_RATE:  {result="\nHealing Rate: " + itemBonusColor(ITEM_TYPE_ARMOR, type, value) + "+" + value + "|" + COLOR_LGREEN + " ";break;}
+            default: break;
+        }
+    } else if (it.GetType() == ITEM_TYPE_WEAPON) {
+        switch(type) {
+            case BONUS_WEAPON_CRITICAL_ROLL:    { result = "\nCritical Power: " + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_CRITICAL_CHANCE:  { result = "\nCritical Chance: "+ itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MIN_DMG:          { result = "\nMin damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_DMG:          { result = "\nMax damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_ACCURACY:         { result = "\nAccuracy: "       + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_AP:           { result = "\nAction points: "  + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_RANGE:        { result = "\nRange: "          + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            default: break;
+        }
+    }
+    return result;
+}
+
+string showWeaponUpgradeBonus(int type, int value) {
+    string result = "";
+    if (type == 0) {
+        return result;
+    } else {
+        switch(type) {
+            case BONUS_WEAPON_CRITICAL_ROLL:    { result = "\nCritical Power: " + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_CRITICAL_CHANCE:  { result = "\nCritical Chance: "+ itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MIN_DMG:          { result = "\nMin damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_DMG:          { result = "\nMax damage: "     + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value + "%|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_ACCURACY:         { result = "\nAccuracy: "       + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_AP:           { result = "\nAction points: "  + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            case BONUS_WEAPON_MAX_RANGE:        { result = "\nRange: "          + itemBonusColor(ITEM_TYPE_WEAPON, type, value) + "+" + value +  "|" + COLOR_LGREEN + " "; break; }
+            default: break;
+        }
+    }
+    return result;
+}

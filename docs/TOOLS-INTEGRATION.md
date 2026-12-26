@@ -2,6 +2,24 @@
 
 На базі `f32ffaf` у `cmake/ToolFolders.cmake:41–58` є 18 викликів tool. Для кожної папки перевіряється наявність рівно одного EXE. Це перевірка пакування. Нижче розрізнено шляхи, підтверджені кодом, налаштування та компоненти, для яких встановлено лише склад пакета.
 
+## Готовий пакет Game
+
+У [Game](../Game/README.md) FOConfig встановлено лише в Client. В Administration розміщено FOMonitor та консольний FOCmd. В Editors — вісім редакторів, у Converters — три конвертери й інструменти кольору, в Utilities — п’ять утиліт. Повну відповідність назв папок і джерел визначає [PublishGame.ps1](../cmake/PublishGame.ps1). Збережено імена EXE, за якими спільний код вибирає режим роботи. Окреме локальне розгортання Deploy-Tools.bat використовує попередню структуру runtime/x64/Tools без категорій.
+
+### Підготовка нового пакета
+
+З кореня репозиторію з Git LFS, Visual Studio та .NET Framework 4.8 targeting pack виконайте у PowerShell кожну команду після успішного завершення попередньої.
+
+```powershell
+.\Build.bat Release
+.\Check-x64.bat Release
+.\Build-Tools.bat
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File cmake/PublishGame.ps1 -Destination build/Game-candidate
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tests/TestToolWindows.ps1 -Stage build/Game-candidate
+```
+
+Програми під час запуску змінюють файли. Перевіряйте вікна на окремій копії кандидата, а для публікації сформуйте чистий пакет в іншій новій папці. Звірте зміни з Game перед оновленням. Скрипт відмовляється перезаписувати наявну інсталяцію. Пакет містить локальні бінарники Release, готові MacGyver і MapperColorTool та обидва JAR із PReloaded. Тест вікон охоплює FOConfig і 17 інших програм. FOCmd перевіряє tests/TestFOCmd.ps1.
+
 ## Джерела 18 програм
 
 Код програм і бібліотек зберігається у [Tools](../Tools/). У PReloaded/Tools залишаються готові пакети, конфігурації, ресурси й сценарії, що виконуються під час роботи редакторів. [ToolPaths.props](../Tools/ToolPaths.props) визначає корінь пакетів для MSBuild. ObjectListView та Ionic.Zip беруться з пакета ObjectEditor. Для zlib.net та CSScriptLibrary використовуються окремі копії з ліцензіями в Tools/ThirdParty.

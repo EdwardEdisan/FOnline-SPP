@@ -2592,9 +2592,6 @@ Oleg "olegmmm" Mareskin
 |0xff706050 Project Leader
 |0xff907824 Wipe
 
-|0xff706050 Fallout of Nevada Content by
-|0xff907824 Nevada Band Studio
-
 |0xff8c8c84 FOnline: Reloaded Dev-Team (PRELOADED)
 
 |0xff706050 Project Leader

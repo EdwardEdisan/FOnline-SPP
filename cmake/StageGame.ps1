@@ -38,7 +38,18 @@ foreach ($name in $components) {
     foreach ($file in (Get-ChildItem -LiteralPath "$src\$name" -File)) {
         if ($file.Extension -notin '.cfg','.txt') { continue }
         $path = Join-Path $target $file.Name
-        if (Test-Path -LiteralPath $path) { continue }
+        if (Test-Path -LiteralPath $path) {
+            # Only migrate the unmodified client archive list shipped in aecb80a (LF or CRLF).
+            if ($name -ne 'Client' -or $file.Name -ne 'DataFiles.cfg') { continue }
+            $previousLists = @(
+                '7956374BC4047D1D54FE5D2D4B1245494421B0F31FBD3742307BED4C092444B3'
+                '243233F60BF6AF589F913F46E2A9B366956A6DDA08A5CEE91F34DF4B6E99AA9E'
+            )
+            if ((Get-FileHash -LiteralPath $path).Hash -in $previousLists) {
+                [IO.File]::Copy($file.FullName, $path, $true)
+            }
+            continue
+        }
         if ($Profile -ne 'Mapper' -and $file.Name -in 'Server.cfg','FOnline.cfg') {
             $settings = [IO.File]::ReadAllText($file.FullName, $encoding)
             if ($name -eq 'Server') {

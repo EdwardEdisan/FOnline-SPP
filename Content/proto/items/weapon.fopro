@@ -6014,8 +6014,8 @@ CraftLevel=1
 [Proto]
 ProtoId=25445
 Type=3
-PicMap=art\items\saiga-12.fofrm
-PicInv=art\inven\Saiga-12.png
+PicMap=art\items\guns\combatshotgun.fofrm
+PicInv=art\inven\assshot.frm
 Flags=134217886
 DisableEgg=1
 Deteriorable=1
@@ -6061,8 +6061,8 @@ CraftLevel=2
 [Proto]
 ProtoId=25452
 Type=3
-PicMap=art\items\guns\plasmagat.fofrm
-PicInv=art\inven\plasmagat.fofrm
+PicMap=art\items\guns\gatling.fofrm
+PicInv=art\inven\minilazr.frm
 Flags=134217886
 DisableEgg=1
 Deteriorable=1
@@ -6259,4 +6259,3 @@ Weapon_ApCost_0=6
 Weapon_Aim_0=1
 Weapon_SoundId_0=66
 CraftLevel=1
-

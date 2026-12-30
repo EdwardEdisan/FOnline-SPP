@@ -67,6 +67,7 @@ void FOClient::TryExit()
         switch( GetMainScreen() )
         {
             case CLIENT_MAIN_SCREEN_LOGIN:
+                if( LocalSession::RequestHostExit() ) break;
                 if( LocalSession::enabled )
                     LocalSession::Stop();
                 else

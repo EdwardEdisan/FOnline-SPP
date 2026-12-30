@@ -18,6 +18,50 @@ The existing OTHER_YOU_TURN field carries milliseconds, all bits set for unlimit
 
 On the working tree based on 9261be4, the isolated AsterVale fixture with three configured seconds retained solo input after 32 seconds and accepted manual end. A standalone server using the same staged fixture reported 4.016 seconds between actor callbacks including the transition. Both probes forced combat from a disposable script. These checks do not cover natural encounter generation, a second client reconnecting in play, or visual HUD inspection.
 
+## Stage 4.5 two-client regression
+
+Working tree based on `bfc3f4e`. [TestDuoTurn.ps1](../tests/TestDuoTurn.ps1) stages a server, two clients and a copy of the disposable AsterVale and BirchHill save. Use the [session fixture](SESSION-AUDIT.md) with local-map player IDs 1 and 2. Run after Build.bat Release. Supply only disposable credentials shared by the two test accounts.
+
+```powershell
+$duo = @{
+    FixtureSave = 'build/duo/Server/save'
+    FirstName = 'AsterVale'
+    SecondName = 'BirchHill'
+    TestPassword = $env:SPP_TEST_PASSWORD
+}
+.\tests\TestDuoTurn.ps1 @duo
+.\tests\TestDuoTurn.ps1 @duo -Unlimited
+.\tests\TestDuoTurn.ps1 @duo -Unlimited -NpcAttack
+```
+
+| Scenario | Observed result |
+| --- | --- |
+| 20 seconds, reconnect | Two runs resumed with 14,481 and 14,110 ms. The observer saw the opening actor and received a fresh 20,000 ms turn. |
+| Unlimited, disconnect | The next player took control without waiting for a deadline. Both received the unlimited marker. |
+| NPC attack | The probe spawned a dog (prototype 82) and scheduled its attack. The normal NPC attack path started turns. Both players received turns and the server recorded NPC turn entry and exit. |
+| HUD at 1024 x 768 | The timed capture showed Your turn 14. The unlimited branch originally rendered a literal VALUE. After removing the placeholder from the localized string, the capture showed Your turn alone. |
+
+The default and unlimited probes force turn entry on a disposable map. The NPC probe supplies the attack plan. Screenshots stay under the staged client directories. Review the turn tab separately from camera position. These tests do not cover natural world-map encounter generation, companions or a save restored mid-fight.
+
+## Stage 4.5 field verification
+
+[TestFieldCombat.ps1](../tests/TestFieldCombat.ps1) uses a disposable save with player ID 1 on a local map. Run from the repository root after a Release build with two unused ports. Use only disposable credentials. The test creates new installations under build. [FieldCombat.fos](../tests/FieldCombat.fos) runs only in their staged main modules.
+
+```powershell
+$field = @{
+    FixtureSave = 'build/duo/Server/save'
+    TestName = 'AsterVale'
+    TestPassword = $env:SPP_TEST_PASSWORD
+}
+.\tests\TestFieldCombat.ps1 @field
+.\tests\TestFieldCombat.ps1 @field -Travel -Port 36609
+```
+
+- **Travel.** The probe transfers the actor to the world map. The client sends a movement command, accepts an encounter if prompted and ends its first turn. Normal encounter selection and spawning are left intact. The observed route left map 204, entered a generated turn-enabled map 208 and reached a player turn. The route is stochastic. A non-hostile encounter can require a repeat.
+- **Companion.** The fixture creates an ally using MakeFollower with FOLLOWER_TYPE_COMPANION and schedules a dog attack. The ally received and completed an AI turn. This verifies participation and owner linkage. Recruitment dialogue and long-term loyalty are outside the probe.
+- **Save and restart.** The final server save recorded active combat, map 204, follower 5004145, 187 HP and 10 AP. A restart retained the map, eligibility, follower and owner link. Replaying a copy of the previous generation recorded 187 HP during player initialization and a later +4 heal in critter_idle. Comparing only post-login samples would have mistaken regeneration for a load discrepancy.
+- **Open issue.** Active combat was absent on reload. [MapManager.cpp](../Source/Server/MapManager.cpp) writes MapData. [Map.h](../Source/Server/Map.h) holds the turn sequence, cursor, round, transition phase and clock outside this record. Login after server restart therefore differs from reconnecting to a running server. Exact turn continuation needs a versioned snapshot and tests for participant validity, remaining AP and time, and pending events.
+
 ## Decisions for implementation
 
 Keep the map turn engine and the existing initiative calculation. Resolve world policy on the server before selecting or creating an encounter. Preserve the active fight's mode until it ends. Capture the player time limit separately at each turn start. A zero setting means unlimited in the editor, but the existing wire and client behavior would expire such a turn immediately.

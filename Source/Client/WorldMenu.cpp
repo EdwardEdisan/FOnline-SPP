@@ -3,6 +3,7 @@
 #include "GameOptions.h"
 #include "Keyboard.h"
 #include "LocalSession.h"
+#include "SessionAccess.h"
 #include "Log.h"
 #include "Text.h"
 #include "SoundManager.h"
@@ -33,6 +34,11 @@ bool FOClient::WorldMenuFrame( bool live )
     static std::string seconds;
     bool openRules = false;
     static bool home = true, settings = false;
+    static bool joining = false, portFocus = false;
+    static std::string host, number, lanGuest;
+    static bool hosting = false, review = false;
+    static int hostWorld = 0;
+    bool openHost = false;
     static int choice = 1;
     static int selected = 0, offset = 0;
     static bool editing = false, confirming = false;
@@ -46,7 +52,7 @@ bool FOClient::WorldMenuFrame( bool live )
         wasLive = false;
         Keyb::Lost();
     }
-    if( live && !wasLive )
+    if( live && !confirmEnd && !wasLive )
     {
         wasLive = sandbox = true;
         pending = CurrentRules();
@@ -108,6 +114,44 @@ bool FOClient::WorldMenuFrame( bool live )
         if( MainWindow->KeyboardEvents[i] != FL_KEYDOWN ) continue;
         const uint8 key = Keyb::MapKey( MainWindow->KeyboardEvents[i + 1] );
         if( key == DIK_ESCAPE ) back = true;
+        else if( confirmEnd ) accept |= key == DIK_Y;
+        else if( hosting )
+        {
+            if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
+            else if( !review )
+            {
+                if( key == DIK_UP ) --hostWorld;
+                else if( key == DIK_DOWN ) ++hostWorld;
+                else if( key == DIK_BACK && !lanGuest.empty() ) lanGuest.pop_back();
+                else
+                {
+                    const std::string input = MainWindow->KeyboardEventsText[i / 2].c_str();
+                    if( input.size() == 1 && input[0] > ' ' && lanGuest.size() < 16 ) lanGuest += input;
+                }
+                message.clear();
+            }
+        }
+        else if( joining )
+        {
+            if( key == DIK_F2 ) openHost = true;
+            else if( key == DIK_TAB || key == DIK_UP || key == DIK_DOWN ) portFocus = !portFocus;
+            else if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
+            else
+            {
+                auto& field = portFocus ? number : host;
+                if( key == DIK_BACK )
+                {
+                    if( !field.empty() ) field.pop_back();
+                }
+                else
+                {
+                    const std::string input = MainWindow->KeyboardEventsText[i / 2].c_str();
+                    if( input.size() == 1 && input[0] > ' ' && field.size() < (portFocus ? 6u : 129u) )
+                        field += input;
+                }
+                message.clear();
+            }
+        }
         else if( sandbox )
         {
             if( key == DIK_RETURN ) enter = true;
@@ -140,7 +184,7 @@ bool FOClient::WorldMenuFrame( bool live )
     if( !SprMngr.BeginScene( 0xFF101815 ) ) return true;
     const uint green = 0xFFA8E0AC, gold = 0xFFE5BF75, faint = 0xFF8BA89A;
     Fill( left, top, width, 2, gold );
-    Label( left, top + 14, width, sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
+    Label( left, top + 14, width, confirmEnd ? "END HOSTED SESSION?" : hosting ? "MULTIPLAYER   /   HOST WORLD" : joining ? "MULTIPLAYER   /   JOIN SERVER" : sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
     auto button = [&]( int x, int w, const char* title ) {
         bool hover = over( x, bottom, w, 38 );
         Fill( x, bottom, w, 38, hover ? 0xFF47664E : 0xFF293F34 );
@@ -148,7 +192,22 @@ bool FOClient::WorldMenuFrame( bool live )
         return click && hover;
     };
     const int right = left + width - 134;
-    if( sandbox )
+    if( confirmEnd )
+    {
+        Label( left, list, width, "Everyone will be disconnected in 5 seconds.", green );
+        Label( left, list + 36, width, "The server will save this world before closing.", green );
+        if( button( left, 146, "Stay" ) || back )
+        {
+            confirmEnd = false;
+            Keyb::Lost();
+        }
+        else if( button( right - 42, 176, "End session" ) || accept )
+        {
+            Keyb::Lost();
+            Stop();
+        }
+    }
+    else if( sandbox )
     {
         Label( left, list, 140, "COMBAT", gold );
         const int x = left + 130;
@@ -192,6 +251,74 @@ bool FOClient::WorldMenuFrame( bool live )
             }
         }
     }
+    else if( hosting )
+    {
+        const int last = (int)worlds.size() - 1;
+        hostWorld = std::clamp( hostWorld, 0, std::max( last, 0 ) );
+        if( !review && click )
+        {
+            if( over( left, list, 44, 38 ) && hostWorld > 0 ) --hostWorld;
+            if( over( left + width - 44, list, 44, 38 ) && hostWorld < last ) ++hostWorld;
+        }
+        Fill( left, list, width, 38, 0xFF192720 );
+        if( !review && hostWorld > 0 ) Label( left + 14, list + 4, 30, "<", gold );
+        if( !review && hostWorld < last ) Label( left + width - 30, list + 4, 30, ">", gold );
+        Label( left + 48, list + 4, width - 96, last < 0 ? "Create a world first" : worlds[hostWorld].name, green );
+        Fill( left, list + 44, width, 38, 0xFF304A39 );
+        Label( left + 12, list + 48, width - 24, "Guest IPv4: " + lanGuest + (review ? "" : "_") +
+            "      LAN port: " + std::to_string( port ), green );
+        if( button( left, 116, "Back" ) || back )
+        {
+            if( review ) review = false;
+            else { hosting = false; joining = true; }
+            message.clear();
+        }
+        else if( button( right, 134, review ? "Host" : "Review" ) || enter )
+        {
+            if( last < 0 || worlds[hostWorld].id.empty() ) message = "Choose a named world.";
+            else if( !worlds[hostWorld].problem.empty() ) message = worlds[hostWorld].problem;
+            else if( !SessionAccess::ParseGuest( lanGuest ) ) message = "Enter the guest's private LAN IPv4 address.";
+            else if( !review ) { review = true; message.clear(); }
+            else
+            {
+                active = worlds[hostWorld].id;
+                Start( worlds[hostWorld], lanGuest );
+                if( state == State::Starting )
+                {
+                    hosting = review = home = false;
+                    lanGuest.clear();
+                }
+            }
+        }
+    }
+    else if( joining )
+    {
+        auto field = [&]( int y, bool isPort, const char* title, const std::string& value ) {
+            if( click && over( left, y, width, 38 ) ) portFocus = isPort;
+            const bool focus = portFocus == isPort;
+            Fill( left, y, width, 38, focus ? 0xFF304A39 : 0xFF192720 );
+            Label( left + 12, y + 4, 118, title, focus ? gold : faint );
+            const size_t count = (width - 165) / 12;
+            const auto tail = value.size() > count ? value.substr( value.size() - count ) : value;
+            Label( left + 132, y + 4, width - 145, tail + (focus ? "_" : ""), green );
+        };
+        field( list, false, "Host or IPv4", host );
+        field( list + 46, true, "Port", number );
+        if( button( left, 116, "Back" ) || back )
+        {
+            joining = false;
+            message.clear();
+        }
+        else if( button( left + 125, 156, "Host World" ) || openHost )
+        {
+            joining = false;
+            hosting = true;
+            hostWorld = 0;
+            lanGuest.clear();
+            message.clear();
+        }
+        else if( button( right, 134, "Join" ) || enter ) Join( host, number );
+    }
     else if( home && settings )
     {
         auto volume = [&]( int y, const char* title, int value ) {
@@ -221,12 +348,12 @@ bool FOClient::WorldMenuFrame( bool live )
         for( int i = 0; i < 6; ++i )
         {
             const int y = list + i * spacing;
-            const bool available = (i != 0 || canResume) && i != 3;
+            const bool available = i != 0 || canResume;
             const bool hover = over( left, y, width, spacing - 3 );
             Fill( left, y, width, spacing - 3, hover || choice == i ? 0xFF304A39 : 0xFF192720 );
             Label( left + 14, y, 190, labels[i], available ? green : faint, FONT_TYPE_FAT );
             if( i == 0 && canResume ) Label( left + 204, y, width - 215, worlds.front().name, gold );
-            if( i == 3 ) Label( left + 204, y, width - 215, "Coming later", faint );
+            if( i == 3 ) Label( left + 204, y, width - 215, "Join Server / Host World", faint );
             if( click && hover && available ) action = i;
         }
         if( action == 0 && canResume )
@@ -242,6 +369,13 @@ bool FOClient::WorldMenuFrame( bool live )
             editing = action == 1;
             draft = {};
             name.clear();
+            message.clear();
+        }
+        if( action == 3 )
+        {
+            joining = true;
+            portFocus = false;
+            if( number.empty() ) number = "4000";
             message.clear();
         }
         if( action == 4 ) settings = true;
@@ -352,8 +486,11 @@ bool FOClient::WorldMenuFrame( bool live )
         message.clear();
     }
     std::string hint = message;
+    if( confirmEnd ) hint = "Esc   Stay      Y   End session";
     if( live && hint.empty() ) hint = "Mode changes after combat. Current turn stays unchanged.";
     if( sandbox && hint.empty() ) hint = "Turn limits apply to multiplayer only.";
+    if( hosting && hint.empty() ) hint = review ? "Allow this guest IP until exit. Leaving ends play for everyone." : "Up / Down   World      Type guest IP      Enter   Review";
+    if( joining && hint.empty() ) hint = "Tab   Switch field      Enter   Join      F2   Host      Esc   Back";
     if( home && hint.empty() ) hint = settings ? "Audio changes apply to this session." : "Up / Down   Select      Enter   Open";
     if( confirming ) hint = "Moves the whole folder to .deleted- in Server/Worlds.";
     if( hint.empty() && !editing && !worlds.empty() )

@@ -24,14 +24,30 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 | Stability | CheckServerStability.cmake and CheckServerASan.cmake | Both passed 120 seconds of game-loop observation. This excludes startup time |
 | Bytecode restart | Release check-script-restart | Fresh process restored the mob cache and completed shutdown |
 | Script memory | check-script-memory | Release and ASan returned zero outstanding AngelScript blocks after shutdown |
+| Travel and companion combat | [TestFieldCombat.ps1](../tests/TestFieldCombat.ps1) with a disposable ID 1 fixture | Run with and without -Travel. Check the [field observations](COMBAT-AUDIT.md#stage-45-field-verification) for the outstanding turn restoration gap. |
+| Two-client combat | [TestDuoTurn.ps1](../tests/TestDuoTurn.ps1) with a [disposable fixture](COMBAT-AUDIT.md#stage-45-two-client-regression) | Test reconnect, unlimited disconnect and NPC attack independently. Inspect staged HUD captures. |
 | Live sandbox | Add -CheckLiveRules to the player turn fixture | Change mode and seconds from the menu during a turn. Verify server confirmation, manual completion, eligibility after battle and the saved file. |
 | Player turn limit | [TestNativeWorldMenu.ps1](../tests/TestNativeWorldMenu.ps1) with -CheckSoloTurn, -FixtureSave, -TestName and -TestPassword | Use a disposable local-map fixture with actor ID 1. The staged script forces a turn. Verify input after 32 seconds and manual completion despite a three-second multiplayer setting. Check-x64 covers wraparound and reconnect arithmetic. |
 | World combat mode | [TestWorldCombat.ps1](../tests/TestWorldCombat.ps1) after Build.bat Release | Check server script mode on original, named, real-time restart and fresh worlds. Exercise actual attacks separately. |
+| Host World | [TestHostWorld.ps1](../tests/TestHostWorld.ps1) after Build.bat Release with -FixtureSave, -TestName, -ObserverName and -TestPassword | Requires a private IPv4 interface and two disposable accounts sharing a test password. Opens a temporary LAN listener permitting this machine as the guest. Verify invalid address handling, cancelled review, 17-second setting, guest login over the local LAN address, cancellation via Esc, confirmation via Y, delivery of the five-second game message, private reload on loopback and restored Sandbox editing. Physical LAN testing on two machines is skipped. |
+| Direct join | [TestJoin.ps1](../tests/TestJoin.ps1) after Build.bat Release | Use a free loopback port. Exercise address validation, empty form rejection, keyboard input, standalone cache transfer, login exit, return to menu, separate caches and server lifetime. For authenticated coverage add -FixtureSave, -TestName, -ObserverName and -TestPassword with two disposable characters sharing a test password. Reserve the selected port and the next one. Verify refusal on the idle private port, retry on the dedicated port, the second player staying connected and private login after return. LAN coverage remains separate. |
 | Native menu | [TestNativeWorldMenu.ps1](../tests/TestNativeWorldMenu.ps1) after Build.bat Release | Exercise keyboard creation, login, return, A to B to Continue (B) to A, stable HWND, sandbox edits from 60 to 65 seconds in A and cancellation in B, cancelled deletion, removal of A and preservation of both sets of world files. Keep character login and fullscreen checks separate. |
 | Windows Forms fallback | [TestSessions.ps1](../tests/TestSessions.ps1) after Build.bat Release | Passed with two world names, including Unicode. Tested metadata, list rows, A ? B ? A, cancellation, duplicate launch rejection, occupied port, simulated client failure and final commits. A separate owner-exit test saved OwnerTest and stopped the writer. |
 | Named worlds | [TestWorldIds.ps1](../tests/TestWorldIds.ps1) after Build.bat Release | Passed on the working tree based on 80ab139. A used the save manager, B used direct writes. Verified independent generation numbering, invalid ID rejection, interrupted publication, targeted recovery, missing world detection and original layout isolation. See [populated world checks](SESSION-AUDIT.md#named-world-follow-up). |
 | World memory | check-world-memory | Release and ASan reported zero outstanding NPCs, items, item contents, maps and locations |
 | Asset and inventory checks | Git LFS fsck for objects and pointers, archive digest comparison, GetNativeInventory.ps1 | Passed. All 461 native rows matched the recorded path and target sets |
+
+## Host World on two machines
+
+Skipped by project decision. This procedure is retained for reference only.
+
+Use two disposable installations of the same build on a trusted LAN. Use a named test world with separate fixture characters. Record the host port and both computers' LAN IPv4 addresses. Do not expose the game port to the Internet.
+
+1. Start the world privately on A. Confirm that B cannot enter via A's LAN address. Close the world normally.
+2. Host on A with a different guest address from B's. Confirm B cannot reach the world. Reopen with B's address. Join from B using A's address and the displayed port. Confirm both characters are in the same world.
+3. On B put a known item in a shared container. On A select Exit, then Stay. Verify both characters can still act and B received no shutdown notice.
+4. Confirm End session on A. Check the game message on B before disconnect. Verify the host returns to the menu after saving. Record whether the client reports a socket reset at shutdown.
+5. Continue privately on A. Check the item, move it to another shared container and verify B cannot enter. Save and reopen explicitly for B. Check the original guest character and the item's new location.
 
 ## Render checks
 

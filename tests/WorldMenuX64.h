@@ -1,5 +1,269 @@
 #pragma once
 
+#include "SessionAccess.h"
+
+static void CheckHostFrame( FOClient& client )
+{
+    using namespace LocalSession;
+    static int step = 0;
+    static bool login = false;
+    MainWindow->Focused = true;
+    auto key = []( int code, const char* text = "" ) {
+        MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+        MainWindow->KeyboardEvents.push_back( code );
+        MainWindow->KeyboardEventsText.push_back( text );
+    };
+    if( worlds.size() != 1 || worlds[0].id != "Fixture" )
+    {
+        GameOpt.Quit = true;
+        return;
+    }
+    if( step < 6 )
+    {
+        switch( step++ )
+        {
+        case 0:
+            if( SessionAccess::ParseGuest( "127.0.0.1" ) || SessionAccess::ParseGuest( "0.0.0.0" ) ||
+                SessionAccess::ParseGuest( "172.32.1.1" ) || SessionAccess::ParseGuest( "10.0.0.256" ) ||
+                SessionAccess::ParseGuest( "192.168.1.1 " ) || !SessionAccess::ParseGuest( "172.31.2.1" ) )
+                GameOpt.Quit = true;
+            key( FL_Down ); key( FL_Down ); key( FL_Enter );
+            break;
+        case 1: key( FL_F + 2 ); break;
+        case 2: key( FL_Enter ); break;
+        case 3:
+            if( message.empty() ) GameOpt.Quit = true;
+            for( char c : CommandLine->GetStr( "CheckHostWorld" ) )
+            {
+                char t[] = { c, 0 };
+                key( c, t );
+            }
+            key( FL_Enter );
+            break;
+        case 4: key( FL_Escape ); break;
+        case 5: key( FL_Enter ); break;
+        }
+        return;
+    }
+    if( step == 6 )
+    {
+        key( FL_Enter );
+        ++step;
+        return;
+    }
+    if( state == State::Playing && !client.WorldNeedsCache )
+    {
+        if( !login && (client.IsConnected || client.InitNetReason != INIT_NET_REASON_NONE ||
+            !client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN )) ) return;
+        if( !login )
+        {
+            client.LogTryConnect();
+            login = true;
+        }
+        if( !client.Chosen || !client.IsConnected ) return;
+        if( step == 7 && !CanEdit() )
+        {
+            WriteLog( "Hosted login passed.\n" );
+            ++step;
+        }
+        if( step == 8 && GetFileAttributesA( "end-host.test" ) != INVALID_FILE_ATTRIBUTES )
+        {
+            static int prompt = 0;
+            switch( prompt++ )
+            {
+            case 0:
+                MainWindow->do_callback();
+                if( !confirmEnd ) GameOpt.Quit = true;
+                break;
+            case 1:
+                key( FL_Escape );
+                break;
+            case 2:
+                if( confirmEnd || !client.IsConnected || !RequestHostExit() ) GameOpt.Quit = true;
+                else WriteLog( "Host cancelled exit and stayed connected.\n" );
+                break;
+            case 3:
+                key( 'y', "y" );
+                ++step;
+                break;
+            }
+        }
+        if( step == 10 && CanEdit() )
+        {
+            WriteLog( "Private restart passed.\n" );
+            ++step;
+        }
+        if( step == 11 && GetFileAttributesA( "end-private.test" ) != INVALID_FILE_ATTRIBUTES )
+        {
+            client.NetDisconnect();
+            Stop();
+            ++step;
+        }
+    }
+    else if( state == State::Menu )
+    {
+        if( step == 9 && message.empty() )
+        {
+            login = false;
+            key( FL_Enter );
+            ++step;
+        }
+        else
+        {
+            if( step == 12 && message.empty() ) WriteLog( "Host test complete.\n" );
+            GameOpt.Quit = true;
+        }
+    }
+}
+
+// The staged client boots with an empty cache. Log in after cache transfer.
+static void CheckDuoTurnFrame( FOClient& client )
+{
+    static bool loggedIn = false, sawActor = false;
+    static ULONGLONG started = 0;
+    if( !loggedIn && !client.IsConnected && client.InitNetReason == INIT_NET_REASON_NONE &&
+        client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN ) )
+    {
+        loggedIn = true;
+        client.LogTryConnect();
+    }
+    if( !client.Chosen || !client.IsTurnBased ) return;
+    if( !sawActor && client.TurnBasedCurCritterId )
+    {
+        sawActor = true;
+        WriteLog( "Duo actor %u duration %u\n", client.TurnBasedCurCritterId, client.turnClock.duration );
+    }
+    if( !client.IsTurnBasedMyTurn() ) return;
+    if( !started )
+    {
+        started = GetTickCount64();
+        WriteLog( "Duo owner %u duration %u\n", client.TurnBasedCurCritterId, client.turnClock.duration );
+    }
+    static bool captured = false;
+    if( !captured && GetTickCount64() - started >= 1000 )
+        captured = client.SaveScreenshot();
+    if( GetTickCount64() - started >= 2500 )
+        GameOpt.Quit = true;
+}
+
+static void CheckGuestFrame( FOClient& client )
+{
+    static bool sent = false;
+    if( client.WorldNeedsCache && !client.IsConnected && client.InitNetReason == INIT_NET_REASON_NONE &&
+        client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN ) )
+    {
+        WriteLog( "Guest connection failed before cache transfer.\n" );
+        client.TryExit();
+        return;
+    }
+    if( !sent && !client.WorldNeedsCache && !client.IsConnected && client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN ) )
+    {
+        WriteLog( "Guest cache ready.\n" );
+        char name[128] {}, password[128] {};
+        const auto n = GetEnvironmentVariableA( "SPP_JOIN_TEST_NAME", name, sizeof(name) );
+        const auto k = GetEnvironmentVariableA( "SPP_JOIN_TEST_PASSWORD", password, sizeof(password) );
+        if( !n || !k || n >= sizeof(name) || k >= sizeof(password) || GameOpt.Host.c_std_str() != "127.0.0.1" )
+        {
+            client.TryExit();
+            return;
+        }
+        sent = true;
+        GameOpt.Name = name;
+        client.Password = password;
+        client.LogTryConnect();
+    }
+    if( sent && client.Chosen && client.IsConnected )
+    {
+        WriteLog( "Guest authenticated.\n" );
+        client.NetDisconnect();
+        GameOpt.Quit = true;
+    }
+}
+
+static void CheckObserverFrame( FOClient& client )
+{
+    static bool sent = false, entered = false;
+    if( !sent && !client.IsConnected && client.InitNetReason == INIT_NET_REASON_NONE &&
+        client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN ) )
+    {
+        sent = true;
+        client.LogTryConnect();
+    }
+    if( !entered && client.Chosen && client.IsConnected )
+    {
+        entered = true;
+        WriteLog( "Observer authenticated.\n" );
+    }
+    if( entered && !client.IsConnected ) GameOpt.Quit = true;
+}
+
+static void CheckWorldMenuFrame( FOClient& client );
+
+static void CheckJoinFrame( FOClient& client )
+{
+    using namespace LocalSession;
+    static int step = 0;
+    checkJoin = true;
+    MainWindow->Focused = true;
+    auto key = []( int code, const char* text = "" ) {
+        MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+        MainWindow->KeyboardEvents.push_back( code );
+        MainWindow->KeyboardEventsText.push_back( text );
+    };
+    switch( step++ )
+    {
+    case 0:
+        if( JoinPort( "../bad", "4000" ) || JoinPort( "a..b", "1" ) || JoinPort( "256.0.1.1", "4" ) ||
+            JoinPort( "localhost", "0" ) || JoinPort( "host", "65536" ) || JoinPort( "host", "-1" ) ||
+            JoinPort( "game-1.example.org", "65535" ) != 65535 )
+        {
+            GameOpt.Quit = true;
+            return;
+        }
+        key( FL_Down );
+        key( FL_Down );
+        key( FL_Enter );
+        break;
+    case 1:
+        key( FL_Enter );
+        break;
+    case 2:
+        if( message.empty() ) { GameOpt.Quit = true; return; }
+        for( char c : std::string( "127.0.0.1" ) ) { char t[] = { c, 0 }; key( c, t ); }
+        key( FL_Tab );
+        for( int i = 0; i < 4; ++i ) key( FL_BackSpace );
+        if( CommandLine->IsOption( "CheckJoinPort" ) )
+        {
+            for( char c : std::to_string( port ) ) { char t[] = { c, 0 }; key( c, t ); }
+            key( FL_Enter );
+            break;
+        }
+        ++step;
+        [[fallthrough]];
+    case 3:
+        if( CommandLine->IsOption( "CheckJoinPort" ) )
+            for( int i = 0; i < 5; ++i ) key( FL_BackSpace );
+        for( char c : std::to_string( CommandLine->GetInt( "CheckJoinPort", port ) ) ) { char t[] = { c, 0 }; key( c, t ); }
+        key( FL_Enter );
+        break;
+    case 4:
+        key( FL_Escape );
+        break;
+    case 5:
+        if( state != State::Menu || !message.empty() || GameOpt.Port != port || guest )
+        {
+            GameOpt.Quit = true;
+            return;
+        }
+        WriteLog( "Join menu returned.\n" );
+        if( !CommandLine->IsOption( "CheckLocalLogin" ) ) GameOpt.Quit = true;
+        else { key( FL_Up ); key( FL_Up ); }
+        break;
+    default:
+        CheckWorldMenuFrame( client );
+    }
+}
+
 // Only run in a fresh, isolated installation.
 static void CheckWorldMenuFrame( FOClient& client )
 {
@@ -183,5 +447,48 @@ static void CheckWorldMenuFrame( FOClient& client )
     case 10: key( cycle ? FL_Escape : FL_Enter ); break;
     case 11: key( FL_Enter ); break;
     default: GameOpt.Quit = true;
+    }
+}
+
+static void CheckFieldFrame( FOClient& client )
+{
+    static bool attempted = false, online = false, moving = false, acted = false;
+    static ULONGLONG firstTurn = 0;
+    if( client.IsConnected && client.Chosen ) online = true;
+    if( online && !client.IsConnected ) { GameOpt.Quit = true; return; }
+    if( !attempted && !client.IsConnected && client.InitNetReason == INIT_NET_REASON_NONE &&
+        client.IsMainScreen( CLIENT_MAIN_SCREEN_LOGIN ) )
+    {
+        attempted = true;
+        client.LogTryConnect();
+    }
+    if( !client.Chosen ) return;
+    if( client.IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) )
+    {
+        if( !moving && client.WorldmapGroupCurX > 0 )
+        {
+            const int x = client.WorldmapGroupCurX, y = client.WorldmapGroupCurY;
+            client.Net_SendRuleGlobal( GM_CMD_SETMOVE, x > 500 ? x - 450 : x + 450, y );
+            WriteLog( "Field travel from %d %d.\n", x, y );
+            moving = true;
+        }
+        if( client.GetActiveScreen() == CLIENT_SCREEN_DIALOGBOX &&
+            client.DlgboxType >= DIALOGBOX_ENCOUNTER_ANY && client.DlgboxType <= DIALOGBOX_ENCOUNTER_TB )
+        {
+            client.Net_SendRuleGlobal( GM_CMD_ANSWER, COMBAT_MODE_TURN_BASED );
+            client.ShowScreen( CLIENT_SCREEN_NONE );
+            WriteLog( "Field accepted encounter.\n" );
+        }
+    }
+    if( !client.IsTurnBasedMyTurn() ) return;
+    if( !firstTurn )
+    {
+        firstTurn = GetTickCount64();
+        WriteLog( "Field player turn.\n" );
+    }
+    if( !acted && GetTickCount64() - firstTurn > 1200 )
+    {
+        client.Net_SendCombat( COMBAT_TB_END_TURN, 1 );
+        acted = true;
     }
 }

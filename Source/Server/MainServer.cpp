@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "WorldCombat.h"
+#include "SessionAccess.h"
 #include "SandboxSettings.h"
 
 #include <locale.h>
@@ -102,7 +103,18 @@ static bool SelectWorld( int argc, char** argv )
         else if( !std::strncmp( argv[i], "--WorldId=", 10 ) )
             return false;
     }
-    WorldCombat::solo = CommandLine->IsOption( "LocalSession" );
+    const bool owned = CommandLine->IsOption( "LocalSession" );
+    if( CommandLine->IsOption( "LanGuest" ) )
+    {
+        #ifdef DEV_VERSION
+        return false; // Development builds grant administrator access on entry.
+        #else
+        if( !owned || count != 1 ) return false;
+        SessionAccess::guestAddress = SessionAccess::ParseGuest( CommandLine->GetStr( "LanGuest" ) );
+        if( !SessionAccess::guestAddress ) return false;
+        #endif
+    }
+    WorldCombat::solo = owned && !SessionAccess::guestAddress;
     if( !count )
         return true;
 
@@ -152,18 +164,27 @@ static int RunLocalSession()
     Script::SetLogDebugInfo( true );
     StartGameLoop();
     SyncManager::GetForCurThread()->UnlockAll();
+    bool readySent = false;
     HANDLE ends[] = { stop.get(), owner.get() };
     while( !LoopFinished )
     {
-        if( WaitForMultipleObjects( 2, ends, FALSE, 100 ) != WAIT_TIMEOUT )
+        const DWORD result = WaitForMultipleObjects( 2, ends, FALSE, 100 );
+        if( result != WAIT_TIMEOUT )
         {
-            FOQuit = true;
+            if( result == WAIT_OBJECT_0 && readySent && SessionAccess::guestAddress )
+                SessionAccess::closing = true;
+            else
+                FOQuit = true;
             break;
         }
-        if( LoopInitialized.exchange( false ) && !SetEvent( ready.get() ) )
+        if( LoopInitialized.exchange( false ) )
         {
-            FOQuit = true;
-            break;
+            readySent = SetEvent( ready.get() ) != FALSE;
+            if( !readySent )
+            {
+                FOQuit = true;
+                break;
+            }
         }
     }
     LoopThread.Wait();

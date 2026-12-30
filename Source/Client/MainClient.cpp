@@ -59,7 +59,12 @@ int main( int argc, char** argv )
     GAME_OPTION_EXT( CommandLine ) = CommandLine;
     if( !CommandLine->IsOption( "no-restore-directory" ) )
         RestoreMainDirectory();
-    if( CommandLine->IsOption( "WorldMenu" ) || !_stricmp( GetExecutableName( false, false ).c_str(), "FOnline" ) )
+    LocalSession::guest = CommandLine->IsOption( "JoinHost" );
+    if( LocalSession::guest )
+    {
+        if( !SetCurrentDirectoryW( L"Client" ) ) return 1;
+    }
+    else if( CommandLine->IsOption( "WorldMenu" ) || !_stricmp( GetExecutableName( false, false ).c_str(), "FOnline" ) )
     {
         if( !LocalSession::Prepare() )
         {
@@ -80,6 +85,7 @@ int main( int argc, char** argv )
 	std::string str(buffer);
 	fl_mkdir("clientlogs", 0);
 
+    if( LocalSession::guest ) str.insert( str.size() - 4, "_guest" );
     LogToFile(str.c_str());
 	//LogToFile("Client_1:2:3.log");
     WriteLog( "Starting Client (%s)...\n", FOCLASSIC_VERSION_LOGSTRING );
@@ -99,7 +105,17 @@ int main( int argc, char** argv )
     LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_ROOT ), SECTION_MAIN, SECTION_DETAIL );
     GAME_OPTION_EXT( ConfigFile ) = ConfigFile;
     GetClientOptions();
-    if( LocalSession::enabled )
+    if( LocalSession::guest )
+    {
+        const auto host = CommandLine->GetStr( "JoinHost" );
+        const int target = LocalSession::JoinPort( host, CommandLine->GetStr( "JoinPort" ) );
+        if( !target ) return 1;
+        GameOpt.Host = host;
+        GameOpt.Port = static_cast<uint16>( target );
+        GameOpt.ProxyType = 0;
+        GameOpt.Name = "";
+    }
+    else if( LocalSession::enabled )
     {
         GameOpt.Host = "127.0.0.1";
         GameOpt.Port = static_cast<uint16>( LocalSession::port );
@@ -129,10 +145,20 @@ int main( int argc, char** argv )
 
     // Create window
     MainWindow = new FOWindow();
+    if( LocalSession::enabled )
+    {
+        static auto previousClose = MainWindow->callback();
+        MainWindow->callback( []( Fl_Widget* widget, void* data ) {
+            if( !LocalSession::RequestHostExit() ) previousClose( widget, data );
+        } );
+    }
 
 
     // Create engine
     FOEngine = new FOClient();
+    #if defined(SPP_GRAPHICS_TESTS)
+    if( CommandLine->IsOption( "CheckJoinGuest" ) ) FOEngine->WorldNeedsCache = true;
+    #endif
     if( !FOEngine || !FOEngine->Init() )
     {
         LogDiagnostic( DiagnosticPhase::Initialization, "engine-init-failed" );
@@ -197,12 +223,36 @@ int main( int argc, char** argv )
             continue;
         }
         #endif
+        if( LocalSession::GuestRunning() )
+        {
+            ShowWindow( fl_xid( MainWindow ), SW_HIDE );
+            while( !GameOpt.Quit && LocalSession::GuestRunning() ) Fl::wait( 0.1 );
+            ShowWindow( fl_xid( MainWindow ), SW_SHOW );
+            MainWindow->KeyboardEvents.clear();
+            MainWindow->KeyboardEventsText.clear();
+            MainWindow->MouseEvents.clear();
+            Keyb::Lost();
+            continue;
+        }
         #if defined(SPP_GRAPHICS_TESTS) && defined(FO_WINDOWS)
+        if( CommandLine->IsOption( "CheckHostWorld" ) && LocalSession::enabled )
+            CheckHostFrame( *FOEngine );
+        if( CommandLine->IsOption( "CheckJoin" ) && LocalSession::enabled )
+            CheckJoinFrame( *FOEngine );
+        if( CommandLine->IsOption( "CheckJoinGuest" ) && LocalSession::guest )
+            CheckGuestFrame( *FOEngine );
+        if( CommandLine->IsOption( "CheckObserver" ) && !LocalSession::enabled )
+            CheckObserverFrame( *FOEngine );
+        if( CommandLine->IsOption( "CheckFieldCombat" ) && !LocalSession::enabled )
+            CheckFieldFrame( *FOEngine );
+        if( CommandLine->IsOption( "CheckDuoTurn" ) && !LocalSession::enabled )
+            CheckDuoTurnFrame( *FOEngine );
         if( CommandLine->IsOption( "CheckWorldMenu" ) && LocalSession::enabled )
             CheckWorldMenuFrame( *FOEngine );
         #endif
         if( !FOEngine->MainLoop() )
             Thread::Sleep( 100 );
+        if( GameOpt.Quit && LocalSession::RequestHostExit() ) GameOpt.Quit = false;
     }
     GameOpt.Quit = true;
 

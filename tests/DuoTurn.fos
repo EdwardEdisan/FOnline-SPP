@@ -1,0 +1,36 @@
+uint duoNpcId = 0;
+uint duoTicks = 0;
+
+void CheckDuoTurn()
+{
+    if(duoTicks >= 6) return;
+    Critter@ a = GetCritter(1);
+    Critter@ b = GetCritter(2);
+    if(!valid(a) || !valid(b) || _IsOffline(a) || _IsOffline(b)) return;
+    if(!valid(a.GetMap()) || !valid(b.GetMap())) return;
+    if(a.GetMapId() != b.GetMapId())
+    {
+        b.TransitToMap(a.GetMapId(), a.HexX, a.HexY, a.Dir);
+        return;
+    }
+    if(++duoTicks != 6) return;
+    Map@ map = a.GetMap();
+    map.FollowWorldMode();
+    #ifdef DUO_NPC
+    Critter@ dog;
+    for(int dx = -2; dx <= 2 && !valid(dog); dx++)
+        for(int dy = -2; dy <= 2 && !valid(dog); dy++)
+            @dog = map.AddNpc(82, a.HexX + dx, a.HexY + dy, 0, null, null, "");
+    if(!valid(dog) || !AddAttackPlane(dog, 0, a))
+    {
+        Log("Duo NPC setup failed");
+        return;
+    }
+    duoNpcId = dog.Id;
+    Log("Duo NPC attack scheduled");
+    #endif
+    #ifndef DUO_NPC
+    map.BeginTurnBased(a);
+    #endif
+    Log("Duo turn started");
+}

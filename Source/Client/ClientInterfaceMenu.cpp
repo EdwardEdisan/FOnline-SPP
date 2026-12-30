@@ -55,7 +55,7 @@ void FOClient::LogDraw()
 
 void FOClient::LogKeyDown( uint8 dik, const char* dik_text )
 {
-    if( dik == DIK_ESCAPE && LocalSession::enabled )
+    if( dik == DIK_ESCAPE && (LocalSession::enabled || LocalSession::guest) )
     {
         TryExit();
         return;
@@ -226,10 +226,17 @@ void FOClient::MoptLMouseUp()
             AddMess( MSGBOX_GAME, MsgGame->GetStr( STR_OPTIONS_NOT_AVIABLE ) );
     }
 	else if (IfaceHold == IFACE_MOPT_EXIT && IsCurInRect(MoptExit, 0, 0)) {
-		WriteLog("DC: FOClient::MoptLMouseUp()");
+        if( LocalSession::RequestHostExit() )
+        {
+            IfaceHold = IFACE_NONE;
+            return;
+        }
+        WriteLog("DC: FOClient::MoptLMouseUp()");
 		NetDisconnect();
         if( LocalSession::enabled )
             LocalSession::Stop();
+        else if( LocalSession::guest )
+            GameOpt.Quit = true;
 	}
     else if( IfaceHold == IFACE_MOPT_RESUME && IsCurInRect( MoptResume, 0, 0 ) )
         ShowScreen( CLIENT_SCREEN_NONE );

@@ -1,0 +1,70 @@
+uint fieldTicks = 0;
+uint fieldFollower = 0;
+uint fieldOrigin = 0;
+bool fieldReported = false;
+
+Critter@ FieldSpawn(Map& map, Critter& player, uint16 pid)
+{
+    for(int dx = -2; dx <= 2; dx++)
+        for(int dy = -2; dy <= 2; dy++)
+        {
+            Critter@ npc = map.AddNpc(pid, player.HexX + dx, player.HexY + dy, 0, null, null, "");
+            if(valid(npc)) return npc;
+        }
+    return null;
+}
+
+void FieldState(string phase)
+{
+    Critter@ player = GetCritter(1);
+    if(!valid(player) || !valid(player.GetMap())) return;
+    Map@ map = player.GetMap();
+    Critter@ ally = GetCritter(fieldFollower);
+    bool linked = valid(ally) && GetFollowersOwner(ally) is player && ally.GetMapId() == map.Id;
+    Log("FIELD " + phase + " map=" + map.Id + " follower=" + fieldFollower + " linked=" + (linked ? 1 : 0) +
+        " combat=" + (map.IsTurnBased() ? 1 : 0) + " eligible=" + (map.IsTurnBasedAvailability() ? 1 : 0) +
+        " hp=" + player.Stat[ST_CURRENT_HP] + " ap=" + player.Stat[ST_CURRENT_AP]);
+}
+
+void FieldLoop()
+{
+    Critter@ player = GetCritter(1);
+    if(!valid(player) || _IsOffline(player) || fieldReported) return;
+    if(++fieldTicks < 6) return;
+    #ifdef FIELD_RELOAD
+    fieldFollower = FIELD_ID;
+    FieldState("reload");
+    fieldReported = true;
+    return;
+    #endif
+    if(fieldTicks == 6)
+    {
+        Map@ map = player.GetMap();
+        if(!valid(map)) return;
+        fieldOrigin = map.Id;
+        #ifdef FIELD_TRAVEL
+        player.TransitToGlobal(false);
+        Log("FIELD travel from map=" + fieldOrigin);
+        return;
+        #endif
+        #ifndef FIELD_TRAVEL
+        map.FollowWorldMode();
+        Critter@ ally = FieldSpawn(map, player, 1);
+        Critter@ enemy = FieldSpawn(map, player, 82);
+        if(!valid(ally) || !valid(enemy)) { Log("FIELD spawn failed"); return; }
+        if(!MakeFollower(ally, FOLLOWER_TYPE_COMPANION, "follower@FollowerBaseInit", 0, player, true)) return;
+        fieldFollower = ally.Id;
+        ally.FollowerVarBase[FV_ATTACK_POLICY] = ATTACKPOLICY_ANY_NPC;
+        FieldState("ready");
+        AddAttackPlane(enemy, 0, player);
+        AddFollowersEnemy(player, enemy);
+        #endif
+    }
+    #ifdef FIELD_TRAVEL
+    if(valid(player.GetMap()) && player.GetMapId() != fieldOrigin)
+    {
+        FieldState("encounter");
+        fieldReported = true;
+    }
+    #endif
+}

@@ -219,7 +219,7 @@ void DrawChosenTabs() // Export
         {
             uint remaining = GetTurnBasedTime();
             if(remaining == 0xFFFFFFFF)
-                DrawTab(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), COLOR_DGREEN);
+                DrawTab(ReplaceText(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), "VALUE", ""), COLOR_DGREEN);
             else
                 DrawTab(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), int(remaining / 1000 + (remaining % 1000 != 0 ? 1 : 0)), COLOR_DGREEN);
         }

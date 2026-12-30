@@ -6,6 +6,7 @@
 
 #include "CommandLine.h"
 #include "WorldCombat.h"
+#include "SessionAccess.h"
 #ifdef FO_WINDOWS
 #include "LiveSandbox.h"
 #endif
@@ -533,6 +534,7 @@ void FOServer::MainLoop()
     const int seconds = CommandLine->GetInt( "SmokeTest", 1 );
     const uint testDuration = (seconds > 0 && seconds <= 86400 ? seconds : 1) * 1000u;
     #ifdef FO_WINDOWS
+    ULONGLONG shutdownAt = 0;
     Sandbox::Channel sandbox;
     if( WorldCombat::solo && !WorldStorage::worldRoot.empty() )
     {
@@ -552,6 +554,26 @@ void FOServer::MainLoop()
         LogicThreadSync.SynchronizePoint();
 
         #ifdef FO_WINDOWS
+        if( SessionAccess::closing )
+        {
+            if( !shutdownAt )
+            {
+                SynchronizeLogicThreads();
+                ClVec players;
+                CrMngr.GetCopyPlayers( players, false );
+                for( Client* player : players )
+                    if( !player->IsNotValid && player->IsOnline() && player->GameState == STATE_PLAYING )
+                        player->Send_Text( player, SessionAccess::shutdownNotice, SAY_NETMSG );
+                ResynchronizeLogicThreads();
+                shutdownAt = GetTickCount64() + 5000;
+                WriteLog( "Host ended session. Admission closed, shutdown scheduled.\n" );
+            }
+            else if( GetTickCount64() >= shutdownAt )
+            {
+                FOQuit = true;
+                break;
+            }
+        }
         if( sandbox.data && sandbox.data->State() == Sandbox::Requested )
         {
             auto& exchange = *sandbox.data;
@@ -1042,6 +1064,12 @@ void FOServer::Net_Listen( void* )
             #endif
 
             WriteLogF( _FUNC_, " - Listen error<%s>. Continue listening.\n", GetLastSocketError() );
+            continue;
+        }
+
+        if( !SessionAccess::Allows( ntohl( from.sin_addr.s_addr ) ) )
+        {
+            closesocket( sock );
             continue;
         }
 
@@ -3717,16 +3745,18 @@ bool FOServer::InitReal()
     sockaddr_in sin;
     sin.sin_family = AF_INET;
     sin.sin_port = htons( port );
-    sin.sin_addr.s_addr = htonl( INADDR_LOOPBACK );
+    sin.sin_addr.s_addr = htonl( SessionAccess::guestAddress ? INADDR_ANY : INADDR_LOOPBACK );
+    if( SessionAccess::guestAddress )
+        WriteLog( "Hosting LAN world with one permitted guest address. Player turn limit %u seconds.\n", WorldCombat::playerSeconds );
 
     if( bind( ListenSock, (sockaddr*)&sin, sizeof(sin) ) == SOCKET_ERROR )
     {
         #ifdef FO_WINDOWS
         const int error = WSAGetLastError();
-        WriteLog( "Cannot bind localhost port<%u>: %s (WSA %d).\n", port,
+        WriteLog( "Cannot bind %s port<%u>: %s (WSA %d).\n", SessionAccess::guestAddress ? "LAN" : "localhost", port,
                   error == WSAEADDRINUSE ? "port already in use" : "bind failed", error );
         #else
-        WriteLog( "Cannot bind localhost port<%u>.\n", port );
+        WriteLog( "Cannot bind game port<%u>.\n", port );
         #endif
         return false;
     }

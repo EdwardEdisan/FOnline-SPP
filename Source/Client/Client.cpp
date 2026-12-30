@@ -222,7 +222,7 @@ bool FOClient::Init()
     }
 
     char cache_name[MAX_FOPATH];
-    Str::Format( cache_name, "%s.%u", GameOpt.Host.c_str(), GameOpt.Port );
+    Str::Format( cache_name, LocalSession::guest ? "join-%s.%u" : "%s.%u", GameOpt.Host.c_str(), GameOpt.Port );
 
     char cache_fname[MAX_FOPATH];
     FileManager::GetFullPath( cache_name, PATH_CACHE, cache_fname );
@@ -628,7 +628,7 @@ int FOClient::MainLoop()
     IboxProcess();
     if( LocalSession::liveEditor && (!IsConnected || GetActiveScreen() != CLIENT_SCREEN_MENU || !LocalSession::CanEdit()) )
         LocalSession::liveEditor = false;
-    if( !LocalSession::liveEditor )
+    if( !LocalSession::liveEditor && !LocalSession::confirmEnd )
     {
         ParseKeyboard();
         ParseMouse();
@@ -696,7 +696,7 @@ int FOClient::MainLoop()
         return 1;
     }
 
-    if( LocalSession::liveEditor )
+    if( LocalSession::liveEditor || LocalSession::confirmEnd )
     {
         WorldMenuFrame( true );
         return 1;

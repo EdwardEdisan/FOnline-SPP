@@ -13,6 +13,7 @@
 #include "Utils.h"
 #include "Window.h"
 #include "ClientNetBuffer.h"
+#include "SessionAccess.h"
 
 using namespace std;
 
@@ -221,6 +222,8 @@ void FOClient::OnText( const char* str, uint crid, int how_say, uint16 intellect
 		else if( how_say == SAY_NETMSG )
         {
             AddMess( mess_type, FmtGameText( fstr_mb, fstr ) );
+            if( Str::Compare( fstr, SessionAccess::shutdownNotice ) )
+                WriteLog( "Host shutdown notice displayed.\n" );
         }
         else if( how_say == SAY_RADIO )
         {

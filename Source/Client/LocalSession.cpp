@@ -8,6 +8,7 @@
 #include <regex>
 #include "LocalSession.h"
 #include "LiveSandbox.h"
+#include "SessionAccess.h"
 
 namespace LocalSession
 {
@@ -16,6 +17,15 @@ namespace LocalSession
     using namespace std;
 
     bool enabled = false;
+    bool confirmEnd = false;
+    static bool hosted = false;
+
+    bool RequestHostExit()
+    {
+        if( !hosted || state != State::Playing ) return false;
+        confirmEnd = true;
+        return true;
+    }
     State state = State::Menu;
     vector<World> worlds;
     string message;
@@ -37,6 +47,72 @@ namespace LocalSession
             text[index++] = digits[byte & 15];
         }
         return string( text, 32 );
+    }
+
+    bool guest = false, checkJoin = false;
+    static winrt::handle guestProcess;
+
+    int JoinPort( const string& host, const string& number )
+    {
+        if( host.empty() || host.size() > 128 || host.back() == '.' || number.empty() ||
+            number.size() > 5 || number.find_first_not_of( "0123456789" ) != string::npos )
+            return 0;
+        const bool numeric = host.find_first_not_of( "0123456789." ) == string::npos;
+        static const regex label( "[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?" );
+        size_t start = 0;
+        int parts = 0;
+        while( start < host.size() )
+        {
+            const auto end = host.find( '.', start );
+            const auto part = host.substr( start, end - start );
+            if( !regex_match( part, label ) || (numeric && (part.size() > 3 ||
+                (part.size() > 1 && part.front() == '0') || stoi( part ) > 255)) )
+                return 0;
+            ++parts;
+            if( end == string::npos ) break;
+            start = end + 1;
+        }
+        const int value = stoi( number );
+        return value <= 65535 && (!numeric || parts == 4) ? value : 0;
+    }
+
+    bool Join( const string& host, const string& number )
+    {
+        const int target = JoinPort( host, number );
+        if( !target || !enabled || process || guestProcess || state != State::Menu )
+        {
+            message = "Enter a host name or IPv4 address and port 1-65535.";
+            return false;
+        }
+        wchar_t exe[32768];
+        const auto len = GetModuleFileNameW( nullptr, exe, 32768 );
+        wstring args = L"FOnline.exe --JoinHost " + wstring( host.begin(), host.end() ) +
+            L" --JoinPort " + to_wstring( target ) + L" --SkipIntro";
+        if( checkJoin && host == "127.0.0.1" )
+            args += L" --CheckJoinGuest";
+        STARTUPINFOW si { sizeof(si) };
+        PROCESS_INFORMATION pi {};
+        if( !len || len >= 32768 || !CreateProcessW( exe, args.data(), nullptr, nullptr, FALSE,
+            0, nullptr, server.parent_path().c_str(), &si, &pi ) )
+        {
+            message = "Could not start the multiplayer client.";
+            return false;
+        }
+        CloseHandle( pi.hThread );
+        guestProcess.attach( pi.hProcess );
+        message.clear();
+        return true;
+    }
+
+    bool GuestRunning()
+    {
+        if( !guestProcess ) return false;
+        if( WaitForSingleObject( guestProcess.get(), 0 ) == WAIT_TIMEOUT ) return true;
+        DWORD code = 1;
+        if( !GetExitCodeProcess( guestProcess.get(), &code ) || code )
+            message = "Multiplayer client stopped. Check the client log.";
+        guestProcess.close();
+        return false;
     }
 
     bool Prepare()
@@ -231,10 +307,16 @@ namespace LocalSession
         catch( ... ) { message = "Could not move world. Check directory permissions."; }
     }
 
-    void Start( const World& world )
+    void Start( const World& world, const std::string& lanGuest )
     {
         if( state != State::Menu || !world.problem.empty() )
             return;
+        const bool hosting = !lanGuest.empty();
+        if( hosting && (world.id.empty() || !SessionAccess::ParseGuest( lanGuest )) )
+        {
+            message = "Select a named world and enter a private LAN IPv4 address.";
+            return;
+        }
         message = "Cannot start local server. Check the installation.";
         std::error_code error;
         if( !world.id.empty() && !fs::is_directory( server / "Worlds" / world.id, error ) )
@@ -242,7 +324,7 @@ namespace LocalSession
         const auto key = winrt::to_hstring( Guid() );
         const wstring prefix = L"Local\\SPP-" + wstring( key );
         channel.Close();
-        if( !world.id.empty() && !channel.Open( prefix, true ) ) return;
+        if( !hosting && !world.id.empty() && !channel.Open( prefix, true ) ) return;
         ready.close();
         stop.close();
         ready.attach( CreateEventW( nullptr, TRUE, FALSE, (prefix + L"-ready").c_str() ) );
@@ -253,6 +335,8 @@ namespace LocalSession
             to_wstring( GetCurrentProcessId() ) + L" --SessionPort " + to_wstring( port );
         if( !world.id.empty() )
             args += L" --WorldId " + wstring( world.id.begin(), world.id.end() );
+        if( hosting )
+            args += L" --LanGuest " + wstring( lanGuest.begin(), lanGuest.end() );
         STARTUPINFOW si { sizeof(si) };
         PROCESS_INFORMATION pi {};
         if( !CreateProcessW( (server / "Server.exe").c_str(), args.data(), nullptr, nullptr, FALSE,
@@ -261,6 +345,7 @@ namespace LocalSession
         CloseHandle( pi.hThread );
         process.attach( pi.hProcess );
         started = GetTickCount64();
+        hosted = hosting;
         state = State::Starting;
         message = "Starting world...";
     }
@@ -269,9 +354,10 @@ namespace LocalSession
     {
         if( process && state != State::Saving )
         {
+            confirmEnd = false;
             SetEvent( stop.get() );
             state = State::Saving;
-            message = "Saving world...";
+            message = hosted ? "Ending the session and saving the world..." : "Saving world...";
         }
     }
 
@@ -284,7 +370,8 @@ namespace LocalSession
             GetExitCodeProcess( process.get(), &code );
             if( code == 2 ) message = "Check Server.cfg or close the other local server.";
             else if( code || state != State::Saving ) message = "Server stopped. Check Server/FOnlineServer.log.";
-            else if( message == "Saving world..." ) message.clear();
+            else if( hosted || message == "Saving world..." ) message.clear();
+            hosted = confirmEnd = false;
             liveEditor = false;
             channel.Close();
             process.close();

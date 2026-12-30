@@ -66,10 +66,48 @@ Complete each phase in an isolated installation. Record the revision, changed pa
 
 **Exit when** the same build supports private play, hosting and joining without manual configuration changes between sessions.
 
+#### Multiplayer host and join
+
+The [native menu](../Source/Client/WorldMenu.cpp) supports direct join and hosting a named world for one guest IPv4 address. The [game listener](../Source/Server/Server.cpp) defaults to loopback for private and standalone launches.
+
+| Entry | Player action | Exit |
+| --- | --- | --- |
+| Continue, New Game, Load Game | Play privately, including after hosting | Stop the owned server and wait for its save |
+| Multiplayer / Join Server | Enter host name or IPv4 address and port, then use the existing login for a dedicated or player-hosted server | Disconnect this client only and return to Multiplayer |
+| Multiplayer / Host World | Choose a named world, enter the guest LAN IPv4 address, review the port and confirm | Leaving ends the session for everyone and saves the world |
+| Back | Cancel before launch or connection | Restore the previous screen without changing access |
+
+Initially create worlds through New Game and reopen them for hosting after a clean shutdown. Preserve the same world ID, timeline, characters and Sandbox settings. Require fresh confirmation for every hosted session. Keep access out of world rules and Continue history. Defer live switching, discovery, favorites and character selection.
+
+**Hosting a world on a trusted LAN**
+
+1. Open Multiplayer and choose Host World (F2). Use Up and Down or the arrows to select a named world. Create one through New Game first if needed.
+2. Enter the **guest computer's** private IPv4 address. Select Review, check the world, guest and configured port, then select Host. Back cancels review. Do not forward the port to the Internet.
+3. On the guest computer, join using the **host computer's** LAN IPv4 address and the displayed port. Sign in through the existing login screen. The host uses loopback.
+4. Select Exit or close the host window. Choose Stay (Esc) to continue or End session (Y) to confirm. The prompt leaves the world running. After confirmation the server refuses new connections, sends a game message to connected players and waits five seconds before shutdown. Wait for saving to finish. Play or Continue opens the same world privately. Host World requires a fresh address and confirmation every time.
+
+The owned server binds all IPv4 interfaces during hosting. [SessionAccess.h](../Source/Engine/Shared/SessionAccess.h) accepts only 127.0.0.1 and the selected RFC 1918 source address before game processing. This is an address filter. Multiple users sharing that address can reach login. It does not identify a person or replace login. DEV_VERSION builds reject hosting. Hosted worlds use the saved multiplayer turn limit. Live Sandbox editing remains private. Dedicated LAN opt-in remains pending. Forced termination of the host process bypasses the confirmation and grace period.
+
+**Using Join Server**
+
+Select Multiplayer, type a host name (up to 128 ASCII characters) or IPv4 address and use Tab or click to edit the port (default 4000). Press Enter or click Join. Use only trusted, compatible servers. The first connection downloads the server cache. Use the normal login screen to sign in or retry. Esc at login or Exit in the game returns to the address form. Esc there returns home.
+
+The menu hides while a second instance of the same executable runs the guest client. The guest receives the endpoint without local login arguments and uses a separate join-prefixed cache per host and port. The original process retains local settings and its world list. This is an interim two-process implementation.
+
+[TestJoin.ps1](../tests/TestJoin.ps1) verified refusal, retry, authenticated guest exit with a second player still connected and private login in the original client on another port. These tests use independent copies of a fixture on loopback. They do not establish LAN access or progress across hosting transitions.
+
+**Implementation order**
+
+1. **Join Server.** Validate the address and decimal port (1 through 65535). Reject path characters. [MainClient.cpp](../Source/Client/MainClient.cpp) overrides the local endpoint and [Client.cpp](../Source/Client/Client.cpp) selects a cache during initialization. Select the destination before cache and script initialization or reinitialize both on transition. Isolate remote caches and credentials. Never submit local credentials automatically. Restore local endpoint, proxy and cache on return without rewriting configuration.
+2. **Ownership.** Separate private, hosted and joined sessions from native menu availability. Check ownership on both menu and application exit. Joining must never start or stop a [local server](../Source/Client/LocalSession.cpp), lock a world or enable local Sandbox editing. Clear pending connections on refusal, timeout, cancellation or disconnect and offer retry or Back.
+3. **Host World.** Separate process ownership from solo combat in [MainServer.cpp](../Source/Server/MainServer.cpp). Reuse the owner handle, readiness signal, world lock and shutdown handshake. Apply multiplayer turn settings. Keep private and default standalone binds on loopback. Require explicit server-side admission and privilege checks before enabling network access. Abort startup on invalid access settings or bind failure. Let dedicated administrators opt in independently.
+4. **Acceptance tests.** On disposable copies, leave a dedicated server with a second client still playing. Check failed login, cancellation and returning to a local world with its original endpoint and cache. Exercise occupied ports and owner exit during startup. Using isolated clients on one PC, verify private rejection, hosting, guest arrival and departure, host shutdown with a guest online, private rejection after restart and guest progress after reopening. Compare a shared container and pending event across restarts.
+
 ### 4. Implement world saves and simulation controls
 
 #### World snapshots
 
+- [ ] Restore [active combat](COMBAT-AUDIT.md#stage-45-field-verification) with the world. Include the participant order, current actor, AP, round, transition state and remaining duration including unlimited turns. Preserve legacy save loading.
 - [ ] Isolate campaigns. Save active, inactive and dead characters, faction memberships, NPCs, vehicles, containers, companions, quests, world clock and pending gameplay timers in the same generation. Restore only complete generations.
 - [ ] Add named world slots, rotating autosaves on location transitions and at configurable intervals, quicksave (F5), quickload (F9) and Continue. Preserve the last good generation after interrupted writes. Review [world recovery tests](../tests/TestWorldRecoveryX64.ps1) before extending coverage.
 - [ ] Test solo play with two characters. Have A put an item in a shared container. Switch to B, take the item and save. Reload the world and verify the item exists only in B's inventory. Switch back to A and verify the container stays empty and A retains personal progress.
@@ -117,4 +155,4 @@ Complete each phase in an isolated installation. Record the revision, changed pa
 
 The [combat audit](COMBAT-AUDIT.md) traces mode selection, initiative, deadlines and reconnect behavior. Gameplay validation remains open.
 
-**Next task** — exercise natural combat, HUD behavior, companions and two-client sessions. Player turn limits now use the shared clock. Verify two-client reconnection and HUD presentation in play. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.
+**Next task** — begin [world snapshots](#world-snapshots) with active combat restoration. Include guest progress after private play in the one-PC persistence regression. Physical two-machine testing is skipped. [Field tests](COMBAT-AUDIT.md#stage-45-field-verification) verified travel encounters and companion turns. Mid-fight saves currently lose the active turn on restart. [Two-client tests](COMBAT-AUDIT.md#stage-45-two-client-regression) covered reconnect, unlimited handoff, HUD labels and NPC attack turns. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.

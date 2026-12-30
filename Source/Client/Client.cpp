@@ -16,6 +16,7 @@
 #include "ItemManager.h"
 #include "Keyboard.h"
 #include "Log.h"
+#include "LocalSession.h"
 #include "MsgStr.h"
 #include "ResourceManager.h"
 #include "Script.h"
@@ -59,7 +60,7 @@ FOClient::FOClient() : Active( false )
     PingTick = 0;
     PingCallTick = 0;
     IsTurnBased = false;
-    TurnBasedTime = 0;
+    turnClock = {};
     TurnBasedCurCritterId = 0;
     DaySumRGB = 0;
     CurMode = 0;
@@ -480,7 +481,12 @@ bool FOClient::Init()
 
     // Start game
     // Check cache
-    if( refresh_cache )
+    if( LocalSession::enabled )
+    {
+        WorldNeedsCache = refresh_cache;
+        WriteLog( "Local world menu ready, cold cache %d.\n", (int)refresh_cache );
+    }
+    else if( refresh_cache )
     {
         InitNetReason = INIT_NET_REASON_CACHE;
     }
@@ -556,6 +562,9 @@ void FOClient::Finish()
 
 int FOClient::MainLoop()
 {
+    if( LocalSession::enabled && WorldMenuFrame() )
+        return 1;
+
     // Fixed FPS
     double start_loop = Timer::AccurateTick();
 
@@ -617,8 +626,13 @@ int FOClient::MainLoop()
     // Input
     ConsoleProcess();
     IboxProcess();
-    ParseKeyboard();
-    ParseMouse();
+    if( LocalSession::liveEditor && (!IsConnected || GetActiveScreen() != CLIENT_SCREEN_MENU || !LocalSession::CanEdit()) )
+        LocalSession::liveEditor = false;
+    if( !LocalSession::liveEditor )
+    {
+        ParseKeyboard();
+        ParseMouse();
+    }
 
     //CHECK_MULTIPLY_WINDOWS1;
 
@@ -679,6 +693,12 @@ int FOClient::MainLoop()
     if( IsVideoPlayed() )
     {
         RenderVideo();
+        return 1;
+    }
+
+    if( LocalSession::liveEditor )
+    {
+        WorldMenuFrame( true );
         return 1;
     }
 

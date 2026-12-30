@@ -38,7 +38,7 @@ Only the server owns the world and character files. A normal shutdown completes 
 
 ### Local session lifecycle
 
-[FOnline.exe](../Tools/SessionManager/Menu.cs) is a Windows Forms launcher beside Client and Server. [Session.cs](../Tools/SessionManager/Session.cs) creates a GUID directory via a temporary sibling, saves the display name, ID, UTC creation time and schema in world.json, and discovers older named worlds without metadata. Last save comes from the numbered files. The original layout is selectable when present. The launcher never writes simulation data.
+FOnline.exe is a copy of ClientGL at the installation root. It switches to the Client directory and draws the [world menu](../Source/Client/WorldMenu.cpp) before the first network request. Client/ClientGL.exe still supports direct connections. The [Windows Forms fallback](../Tools/SessionManager/Menu.cs) is SessionManager.exe. [LocalSession.cpp](../Source/Client/LocalSession.cpp) creates a GUID directory via a temporary sibling, saves the display name, ID, UTC creation time and schema in world.json, and discovers older named worlds without metadata. Last save comes from the numbered files. The original layout is selectable when present. The launcher never writes simulation data.
 
 Each Play request creates a fresh pair of Windows events. [MainServer.cpp](../Source/Server/MainServer.cpp) opens them and the launcher's process handle. The local path follows the same installation lock, Init, MainLoop and Finish as a manual server. It skips the administration panel and server window. Successful initialization signals readiness. The client receives loopback connection options for this process only. It retains the existing login and registration screens.
 

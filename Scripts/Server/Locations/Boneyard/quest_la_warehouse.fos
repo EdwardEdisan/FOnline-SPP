@@ -39,8 +39,7 @@ void r_SpawnMap(Critter& player, Critter@ npc)
     location.Color = COLOR_WM_QUEST;
     location.Update();
     Map@      map = location.GetMapByIndex(0);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     map.SetData(MAP_DATA_WAREHOUSE_OWNER, player.Id);
     SendPunksToSleep(map);
     SetQuestGarbager(0, player.Id, loc, LVAR_q_la_ware, 5);

@@ -44,8 +44,7 @@ void r_SpawnTanker(Critter& player, Critter@ npc)
     location.Color = COLOR_WM_QUEST;
     location.Update();
     Map@      map = location.GetMapByIndex(0);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     SetQuestGarbager(0, player.Id, loc, LVAR_q_klam_stranded, 4);
     // player.SetKnownLoc(true, loc);
 }

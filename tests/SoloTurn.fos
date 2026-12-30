@@ -1,0 +1,34 @@
+bool soloTurnStarted = false;
+uint soloOnlineLoops = 0;
+
+void CheckSoloTurn()
+{
+    Critter@ actor = GetCritter(1);
+    if(soloTurnStarted && valid(actor) && valid(actor.GetMap()) && __WorldCombatMode == COMBAT_MODE_REAL_TIME)
+    {
+        Map@ map = actor.GetMap();
+        if(map.IsTurnBased())
+        {
+            if(!map.IsTurnBasedAvailability()) Log("Premature mode change");
+            map.EndTurnBased();
+        }
+        else if(!map.IsTurnBasedAvailability())
+        {
+            Log("Live rules ready for next combat");
+            soloTurnStarted = false;
+            soloOnlineLoops = 0;
+            return;
+        }
+    }
+    if(!soloTurnStarted && __WorldCombatMode == COMBAT_MODE_TURN_BASED && valid(actor) && actor.IsPlayer() && !_IsOffline(actor) && valid(actor.GetMap()))
+    {
+        soloOnlineLoops++;
+        if(soloOnlineLoops >= 3)
+        {
+            soloTurnStarted = true;
+            actor.GetMap().FollowWorldMode();
+            actor.GetMap().BeginTurnBased(actor);
+            Log("Solo turn probe started");
+        }
+    }
+}

@@ -5,6 +5,10 @@
 #include "FL/Fl.H"
 
 #include "CommandLine.h"
+#include "WorldCombat.h"
+#ifdef FO_WINDOWS
+#include "LiveSandbox.h"
+#endif
 #include "ConfigFile.h"
 #include "ConstantsManager.h"
 #include "Critter.h"
@@ -528,11 +532,54 @@ void FOServer::MainLoop()
     const uint testStart = Timer::FastTick();
     const int seconds = CommandLine->GetInt( "SmokeTest", 1 );
     const uint testDuration = (seconds > 0 && seconds <= 86400 ? seconds : 1) * 1000u;
+    #ifdef FO_WINDOWS
+    Sandbox::Channel sandbox;
+    if( WorldCombat::solo && !WorldStorage::worldRoot.empty() )
+    {
+        const auto key = CommandLine->GetStr( "LocalSession" );
+        if( sandbox.Open( L"Local\\SPP-" + std::wstring( key.begin(), key.end() ), false ) )
+        {
+            sandbox.data->mode = WorldCombat::mode == COMBAT_MODE_TURN_BASED;
+            sandbox.data->seconds = WorldCombat::playerSeconds;
+            sandbox.data->Publish( Sandbox::Ready );
+        }
+    }
+    #endif
     uint nextSample = 0;
     while( !FOQuit )
     {
         // Synchronize point
         LogicThreadSync.SynchronizePoint();
+
+        #ifdef FO_WINDOWS
+        if( sandbox.data && sandbox.data->State() == Sandbox::Requested )
+        {
+            auto& exchange = *sandbox.data;
+            const unsigned mode = exchange.requestedMode, seconds = exchange.requestedSeconds;
+            const Sandbox::Rules rules { mode == 1, seconds };
+            Sandbox::Rules previous;
+            bool saved = false;
+            try
+            {
+                saved = mode <= 1 && seconds <= Sandbox::MaxSeconds &&
+                        Sandbox::Load( WorldStorage::worldRoot, previous ) &&
+                        previous.turnBased == (exchange.mode != 0) && previous.seconds == exchange.seconds &&
+                        Sandbox::Save( WorldStorage::worldRoot, rules );
+            }
+            catch( const std::exception& ) { saved = false; }
+            if( saved )
+            {
+                SynchronizeLogicThreads();
+                WorldCombat::mode = rules.turnBased ? COMBAT_MODE_TURN_BASED : COMBAT_MODE_REAL_TIME;
+                WorldCombat::playerSeconds = seconds;
+                ResynchronizeLogicThreads();
+                exchange.mode = mode;
+                exchange.seconds = seconds;
+                WriteLog( "Sandbox applied mode=%u seconds=%u.\n", mode, seconds );
+            }
+            exchange.Publish( saved ? Sandbox::Saved : Sandbox::Rejected );
+        }
+        #endif
 
         // World saver
         if( static_cast<int>( Timer::FastTick() - SaveWorldNextTick ) >= 0 )

@@ -67,8 +67,7 @@ void r_SpawnLoc(Critter& player, Critter@ npc)
     Location@ location = GetLocation(loc);
     location.Color = COLOR_WM_QUEST;
     location.Update();
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     location.AutoGarbage = false;
     array<Map@> maps;
     uint        mapcount = location.GetMaps(maps);

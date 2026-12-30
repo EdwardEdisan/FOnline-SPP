@@ -51,7 +51,9 @@ Complete each phase in an isolated installation. Record the revision, changed pa
 
 ### 3. Add session management and rules
 
-- [ ] Align the [client template](../Config/Client/Engine.cfg), saved client preference and [server fallback](../Scripts/Server/main.fos) with the turn-based default. Preserve explicit choices. Check [encounter selection](../Scripts/Server/worldmap.fos) and map-specific overrides.
+- [ ] Implement [Sandbox Settings](SANDBOX-SETTINGS.md) for each world. Reuse the editor during creation, from world selection, from Esc during play and in multiplayer administration. Start with combat mode and the player turn limit.
+
+- [x] Align the [client template](../Config/Client/Engine.cfg), saved client preference and [server fallback](../Scripts/Server/main.fos) with the turn-based default. Preserve explicit choices. Check [encounter selection](../Scripts/Server/worldmap.fos) and map-specific overrides.
 - [ ] With fresh settings, verify that solo and two-player encounters start in turns. Check initiative, action points, end of turn, AI turns and return to exploration. Verify reconnect and an explicit real-time choice separately.
 - [ ] Trace [__TurnBasedTick](../Scripts/Shared/config.fos) and its consumers. Wait beyond 30 seconds in a solo turn with action points remaining and verify control stays with the player. Test manual turn completion, timed and unlimited multiplayer turns, and reconnect without resetting a running deadline.
 
@@ -109,6 +111,10 @@ Complete each phase in an isolated installation. Record the revision, changed pa
 | Save restoration | Guest roster conflicts, backup retention and rollback permissions |
 | Hard mode | Death commit timing, availability of older world slots and recovery after interrupted writes |
 
-**Implemented** — [local world menu and lifecycle](ARCHITECTURE.md#local-session-lifecycle), [independent world roots](ARCHITECTURE.md#independent-worlds--storage-boundary) and [two-client switching tests](SESSION-AUDIT.md#named-world-follow-up). Close the client to return to the launcher and switch worlds.
+**Implemented** — [local world menu and lifecycle](ARCHITECTURE.md#local-session-lifecycle), [independent world roots](ARCHITECTURE.md#independent-worlds--storage-boundary) and [two-client switching tests](SESSION-AUDIT.md#named-world-follow-up). Named worlds support [recoverable deletion](../BUILD-x64.md#play-from-the-local-world-menu) with confirmation and an exclusive server lock. Press Esc at login or use the in-game Exit button to return to the native menu and switch worlds.
 
-**Next task** — define the multiplayer entry path and server-owned rules. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.
+**Implementation order** — native main menu, C++ session management, [Sandbox Settings](SANDBOX-SETTINGS.md), turn-based combat and turn limits, multiplayer, save management, then game time. The native local flow runs in C++ with SessionManager.exe retained for comparison.
+
+The [combat audit](COMBAT-AUDIT.md) traces mode selection, initiative, deadlines and reconnect behavior. Gameplay validation remains open.
+
+**Next task** — exercise natural combat, HUD behavior, companions and two-client sessions. Player turn limits now use the shared clock. Verify two-client reconnection and HUD presentation in play. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.

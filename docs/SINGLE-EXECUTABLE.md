@@ -1,19 +1,19 @@
 # One game window and one executable
 
-Status — planned from revision `5d7e398`. This document records the target and migration steps. The [current session lifecycle](ARCHITECTURE.md#local-session-lifecycle) remains the implementation baseline.
+Status — native menu in progress. Original plan from revision `5d7e398`. This document records the target and migration steps. The [current session lifecycle](ARCHITECTURE.md#local-session-lifecycle) remains the implementation baseline.
 
 ## Player experience
 
 Launch `FOnline.exe` once. Keep the same game window open from the main menu through loading, play, saving and return to the menu. Switching worlds must preserve the window, display mode and input focus. Show progress, cancellation and recoverable errors inside the game. Only Exit closes the application.
 
-The main menu offers **Continue**, **New Game**, **Load Game**, **Multiplayer**, **Settings** and **Exit**. Cooperative hosting belongs under Multiplayer. Keep [character selection](CHARACTERS.md) separate from world selection.
+The native main menu reserves Multiplayer for the hosting and join milestone. Settings currently controls session audio. The main menu offers **Continue**, **New Game**, **Load Game**, **Multiplayer**, **Settings** and **Exit**. Cooperative hosting belongs under Multiplayer. Keep [character selection](CHARACTERS.md) separate from world selection.
 
 ## Two milestones
 
 | Stage | Visible window | Processes during local play |
 | --- | --- | --- |
-| Current | Windows Forms launcher, then ClientGL, then launcher again | FOnline.exe, ClientGL.exe and hidden Server.exe |
-| First milestone | One native game window throughout | Native game client and hidden local server |
+| Development fallback | Windows Forms launcher, then ClientGL, then launcher again | SessionManager.exe, ClientGL.exe and hidden Server.exe |
+| First milestone (in progress) | One native game window throughout | Native game client and hidden local server |
 | Final target | Same native game window | One FOnline.exe hosting both client and local simulation |
 
 Deliver the first milestone independently. A hidden server remains useful while the engine roles are being separated. The final target concerns the playable application. Assets, settings, saves, extension libraries and authoring tools can remain separate files.
@@ -22,11 +22,11 @@ Deliver the first milestone independently. A hidden server remains useful while 
 
 ### 1. Move the session menu into the native client
 
-- [ ] Trace [Menu.cs](../Tools/SessionManager/Menu.cs), [Session.cs](../Tools/SessionManager/Session.cs), [client startup](../Source/Client/MainClient.cpp), [client initialization](../Source/Client/Client.cpp) and [server startup](../Source/Server/MainServer.cpp). Identify which fonts, resources and scripts are available before a server connection or cache refresh.
-- [ ] Port world discovery, creation, UTF-8 display names, metadata validation and original save support to C++. Preserve WorldId, world.json and existing directory semantics.
+- [x] Trace [Menu.cs](../Tools/SessionManager/Menu.cs), [Session.cs](../Tools/SessionManager/Session.cs), [client startup](../Source/Client/MainClient.cpp), [client initialization](../Source/Client/Client.cpp) and [server startup](../Source/Server/MainServer.cpp). Identify which fonts, resources and scripts are available before a server connection or cache refresh.
+- [x] Port world discovery, creation, UTF-8 display names, metadata validation and original save support to C++. Preserve WorldId, world.json and existing directory semantics.
 - [ ] Give the native session manager explicit states for menu, startup, connecting, playing, saving and shutdown. Keep rendering and input responsive while it waits. Handle cancellation and startup failures without leaving a child process behind.
 - [ ] Reuse the existing readiness and shutdown signals for the hidden server. Return to the menu after the final save and writer shutdown. Disconnecting from a remote server must leave that server running.
-- [ ] Make the native client the player entry point. Update the build and packaging together so only one target produces FOnline.exe. Retain the C# launcher as a separately named development fallback until parity is verified.
+- [x] Make the native client the player entry point. Update the build and packaging together so only one target produces FOnline.exe. Retain the C# launcher as a separately named development fallback until parity is verified.
 
 **Acceptance test** — from a cold cache, create A, play, return to the menu, create B and reopen A. Record the same window handle and client process ID across all transitions. Repeat in fullscreen and windowed modes. Verify that a busy port, failed load and cancelled start return control to the same menu.
 

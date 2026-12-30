@@ -15,6 +15,7 @@
 #include "Ini.h"
 #include "Keyboard.h"
 #include "Log.h"
+#include "LocalSession.h"
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
 #include "Timer.h"
@@ -24,6 +25,7 @@
 #include "SoundManager.h"
 #if defined(SPP_GRAPHICS_TESTS)
 #include "GraphicsResourcesX64.h"
+#include "WorldMenuX64.h"
 #endif
 
 using namespace std;
@@ -53,6 +55,19 @@ int main( int argc, char** argv )
     // Logging
     Timer::Init();
 
+    CommandLine = new CmdLine( argc, argv );
+    GAME_OPTION_EXT( CommandLine ) = CommandLine;
+    if( !CommandLine->IsOption( "no-restore-directory" ) )
+        RestoreMainDirectory();
+    if( CommandLine->IsOption( "WorldMenu" ) || !_stricmp( GetExecutableName( false, false ).c_str(), "FOnline" ) )
+    {
+        if( !LocalSession::Prepare() )
+        {
+            ShowMessage( "Cannot open the local installation. Check the Client directory." );
+            return 1;
+        }
+    }
+
 	//	Separate log files by adding timestamp
 	time_t rawtime;
 	struct tm * timeinfo;
@@ -70,12 +85,6 @@ int main( int argc, char** argv )
     WriteLog( "Starting Client (%s)...\n", FOCLASSIC_VERSION_LOGSTRING );
     LogDiagnostic( DiagnosticPhase::Initialization, "engine-init" );
 
-    // Command line
-    CommandLine = new CmdLine( argc, argv );
-    GAME_OPTION_EXT( CommandLine ) = CommandLine;
-    if( !CommandLine->IsOption( "no-restore-directory" ) )
-        RestoreMainDirectory();
-
     if( CommandLine->IsOption( "AudioSmoke" ) )
     {
         const bool ok = SndMngr.Init() && SndMngr.CheckOutput();
@@ -90,6 +99,12 @@ int main( int argc, char** argv )
     LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_ROOT ), SECTION_MAIN, SECTION_DETAIL );
     GAME_OPTION_EXT( ConfigFile ) = ConfigFile;
     GetClientOptions();
+    if( LocalSession::enabled )
+    {
+        GameOpt.Host = "127.0.0.1";
+        GameOpt.Port = static_cast<uint16>( LocalSession::port );
+        GameOpt.ProxyType = 0;
+    }
 
     // Disable SIGPIPE signal
     #ifndef FO_WINDOWS
@@ -182,6 +197,10 @@ int main( int argc, char** argv )
             continue;
         }
         #endif
+        #if defined(SPP_GRAPHICS_TESTS) && defined(FO_WINDOWS)
+        if( CommandLine->IsOption( "CheckWorldMenu" ) && LocalSession::enabled )
+            CheckWorldMenuFrame( *FOEngine );
+        #endif
         if( !FOEngine->MainLoop() )
             Thread::Sleep( 100 );
     }
@@ -193,6 +212,7 @@ int main( int argc, char** argv )
     // Destroy engine
     LogDiagnostic( DiagnosticPhase::Shutdown, "engine-finish" );
     FOEngine->Finish();
+    LocalSession::Finish();
     SAFEDEL( FOEngine );
 
     int result = 0;

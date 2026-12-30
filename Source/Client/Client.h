@@ -10,6 +10,7 @@
 #include "BufferManager.h"
 #include "DataMask.h"
 #include "Defines.h"
+#include "TurnClock.h"
 #include "HexManager.h"
 #include "IniParser.h"
 #include "MsgFiles.h"
@@ -50,6 +51,8 @@ public:
     bool IsCurInWindow();
     void FlashGameWindow();
     int  MainLoop();
+    bool WorldMenuFrame( bool live = false );
+    bool WorldNeedsCache = false;
     void NetDisconnect();
 
     uint16      NetState;
@@ -1686,7 +1689,7 @@ public:
     void       EraseCritter( uint remid );
 
     bool  IsTurnBased;
-    uint  TurnBasedTime;
+    TurnClock turnClock;
     uint  TurnBasedCurCritterId;
     bool  NoLogOut;
     uint* UID3, * UID2;

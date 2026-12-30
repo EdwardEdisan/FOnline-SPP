@@ -35,8 +35,7 @@ void r_SpawnMap(Critter& player, Critter@ npc)
     location.Update();
     Map@      map = location.GetMapByIndex(0);
 
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     map.SetData(MAP_DATA_NCR_BRAHMIN_WILLOW_OWNER, player.Id);
 
     SendChildrenToSleep(map);

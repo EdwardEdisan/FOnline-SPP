@@ -9,6 +9,7 @@
 #include "GameOptions.h"
 #include "Keyboard.h"
 #include "Log.h"
+#include "LocalSession.h"
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
 #include "ScriptUtils.h"
@@ -66,7 +67,10 @@ void FOClient::TryExit()
         switch( GetMainScreen() )
         {
             case CLIENT_MAIN_SCREEN_LOGIN:
-                GameOpt.Quit = true;
+                if( LocalSession::enabled )
+                    LocalSession::Stop();
+                else
+                    GameOpt.Quit = true;
                 break;
             case CLIENT_MAIN_SCREEN_REGISTRATION:
             case CLIENT_MAIN_SCREEN_CREDITS:

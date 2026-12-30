@@ -1463,7 +1463,7 @@ string GetMsgStr(int textMsg, uint strNum)
 void SetTurnBasedAvailability(Location@ loc)
 {
     for(uint i = 0, j = loc.GetMapCount(); i < j; i++)
-        loc.GetMapByIndex(i).SetTurnBasedAvailability(true);
+        loc.GetMapByIndex(i).FollowWorldMode();
 }
 
 /**

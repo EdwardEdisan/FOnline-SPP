@@ -1098,7 +1098,20 @@ class CFoundedEncounter
     uint        PositionY;
     uint        OwnerId;
     bool        OwnerGroup;
-    bool        TurnBased;
+    bool        initialTurns;
+    bool get_TurnBased() property
+    {
+        if(IsGenerated && LocationId != 0)
+        {
+            Location@ loc = GetLocation(LocationId);
+            if(valid(loc) && loc.GetMapCount() > 0)
+            {
+                Map@ first = loc.GetMapByIndex(0);
+                if(valid(first)) return first.IsTurnBasedAvailability();
+            }
+        }
+        return initialTurns;
+    }
     uint        LocationId;
     uint16      StartHexX;
     uint16      StartHexY;
@@ -1118,7 +1131,7 @@ class CFoundedEncounter
         PositionY = 0;
         OwnerId = 0;
         OwnerGroup = false;
-        TurnBased = false;
+        initialTurns = false;
         LocationId = 0;
         StartHexX = 0;
         StartHexY = 0;
@@ -1262,7 +1275,7 @@ CFoundedEncounter@ GetFoundedEncounter(uint index)
 
 CFoundedEncounter@ GetNearFoundedEncounter(array<Critter@>@ group, uint x, uint y, uint radius)
 {
-    int combatMode = group[0].Mode[MODE_DEFAULT_COMBAT];
+    int combatMode = __WorldCombatMode;
 	//Log("combatMode = " + combatMode);
 	//Log("x, y = " + x + ", " + y);
 	//Log("radius = " + radius);
@@ -1292,7 +1305,7 @@ CFoundedEncounter@ GetNearFoundedEncounter(array<Critter@>@ group, uint x, uint 
 /*
 CFoundedEncounter@ GetNearFoundedEncounter(array<Critter@>@ group, uint x, uint y, uint radius)
 {
-    int combatMode = group[0].Mode[MODE_DEFAULT_COMBAT];
+    int combatMode = __WorldCombatMode;
 	//Log("combatMode = " + combatMode);
 	//Log("x, y = " + x + ", " + y);
 	//Log("radius = " + radius);
@@ -2370,6 +2383,8 @@ void FindEncounter(array<Critter@>& group, Item@ car, uint x, uint y, uint& enco
 
             DPlayerLog(leader, "Created FoundedEncounter...");
 
+            const bool worldTurns = __WorldCombatMode == COMBAT_MODE_TURN_BASED;
+            const int encounterPrompt = worldTurns ? SAY_ENCOUNTER_TB : SAY_ENCOUNTER_RT;
             if(valid(car))
             {
                 //if(95 >= Random(1, 100))
@@ -2378,7 +2393,7 @@ void FindEncounter(array<Critter@>& group, Item@ car, uint x, uint y, uint& enco
 					//{
 						if(!playerCaravan && 95 >= Random(1, 100))
 						{
-							enc.Ask(SAY_ENCOUNTER_ANY, leader, false);
+							enc.Ask(encounterPrompt, leader, worldTurns);
 							waitForAnswer = true;
 						}
 					//}
@@ -2400,7 +2415,7 @@ void FindEncounter(array<Critter@>& group, Item@ car, uint x, uint y, uint& enco
 					//{
 						////Log("!fe.TurnBased= " + fe.TurnBased);
 						if (!IsCaravanLeader(leader) && outdoorsman >= Random(1, 100)) {
-							enc.Ask(SAY_ENCOUNTER_ANY, leader, false);
+							enc.Ask(encounterPrompt, leader, worldTurns);
 							waitForAnswer = true;
 							giveReward = true;
 						} else {
@@ -2520,12 +2535,12 @@ void InviteToEncounter(array<Critter@>& group, Item@ car, uint encounterDescript
     }
     Location@ loc = map.GetLocation();
 
-    // set turnbased for all maps in location (if appies)
-    if(!isGenerated && combatMode == COMBAT_MODE_TURN_BASED)     // || (combatMode==COMBAT_MODE_ANY && Random(0,1)==0)))
+    // Only new encounters opt in. Existing fights keep their current mode.
+    if(!isGenerated)
     {
         for(uint i = 0, j = loc.GetMapCount(); i < j; i++)
-            loc.GetMapByIndex(i).SetTurnBasedAvailability(true);
-        fe.TurnBased = true;
+            loc.GetMapByIndex(i).FollowWorldMode();
+        fe.initialTurns = combatMode == COMBAT_MODE_TURN_BASED;
     }
 
     Critter@ leader = group[0];

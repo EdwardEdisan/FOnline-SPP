@@ -5,6 +5,7 @@
 
 #include "Critter.h"
 #include "Defines.h"
+#include "TurnClock.h"
 #include "Item.h"
 #include "Mutex.h"
 #include "ProtoMap.h"
@@ -212,6 +213,9 @@ public:
     uint    TurnBasedTurn;
     uint    TurnBasedWholeTurn;
 
+    // Save an opt-in tag in a reserved word without changing MapData layout.
+    static constexpr uint WorldModeTag = 0x57434D31;
+    void FollowWorldMode();
     void BeginTurnBased( Critter* first_cr );
     void EndTurnBased();
     bool TryEndTurnBased(); // ?!?
@@ -236,6 +240,10 @@ public:
         RefCounter--;
         if( RefCounter <= 0 ) delete this;
     }
+
+private:
+    // Append after all SDK-visible fields to preserve their offsets.
+    TurnClock turnClock;
 };
 typedef std::map<uint, Map*> MapMap;
 typedef std::vector<Map*>    MapVec;

@@ -1,4 +1,5 @@
 #include "Core.h"
+#include "WorldCombat.h"
 
 #include "ConfigFile.h"
 #include "CritterManager.h"
@@ -1003,7 +1004,7 @@ void MapManager::GM_GroupMove( GlobalMapGroup* group )
         if( group->EncounterForce )
         {
             group->SyncLockGroup();
-            GM_GlobalInvite( group, rule->Data.Params[MODE_DEFAULT_COMBAT] );
+            GM_GlobalInvite( group );
             return;
         }
 
@@ -1185,7 +1186,7 @@ void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type 
         group->EncounterDescriptor = encounter_descriptor;
         if( type == WORLDMAP_PROCESS_ENTER )
         {
-            GM_GlobalInvite( group, rule->Data.Params[MODE_DEFAULT_COMBAT] );
+            GM_GlobalInvite( group );
         }
         else
         {
@@ -1207,8 +1208,9 @@ void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type 
     recursion_depth--;
 }
 
-void MapManager::GM_GlobalInvite( GlobalMapGroup* group, int combat_mode )
+void MapManager::GM_GlobalInvite( GlobalMapGroup* group )
 {
+    const int combat_mode = WorldCombat::mode;
     uint     encounter_descriptor = group->EncounterDescriptor;
     group->EncounterDescriptor = 0;
     uint     map_id = 0;

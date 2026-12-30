@@ -1,0 +1,330 @@
+#define NOMINMAX
+#include <windows.h>
+#include <objbase.h>
+#include <winrt/Windows.Data.Json.h>
+#include <filesystem>
+#include <fstream>
+#include <algorithm>
+#include <regex>
+#include "LocalSession.h"
+#include "LiveSandbox.h"
+
+namespace LocalSession
+{
+    namespace fs = std::filesystem;
+    using namespace winrt::Windows::Data::Json;
+    using namespace std;
+
+    bool enabled = false;
+    State state = State::Menu;
+    vector<World> worlds;
+    string message;
+    int port;
+    static fs::path server;
+    static winrt::handle process, ready, stop;
+    static ULONGLONG started;
+
+    static string Guid()
+    {
+        GUID id;
+        winrt::check_hresult( CoCreateGuid( &id ) );
+        char text[33];
+        unsigned index = 0;
+        for( auto byte : reinterpret_cast<const unsigned char(&)[16]>( id ) )
+        {
+            constexpr char digits[] = "0123456789abcdef";
+            text[index++] = digits[byte >> 4];
+            text[index++] = digits[byte & 15];
+        }
+        return string( text, 32 );
+    }
+
+    bool Prepare()
+    {
+        try { winrt::init_apartment( winrt::apartment_type::single_threaded ); }
+        catch( const winrt::hresult_error& ) { return false; }
+        server = fs::absolute( L"Server" );
+        if( !SetCurrentDirectoryW( L"Client" ) )
+            return false;
+        port = GetPrivateProfileIntW( L"Server", L"Port", 4000, (server / L"Server.cfg").c_str() );
+        enabled = true;
+        Refresh();
+        return true;
+    }
+
+    static World Read( const fs::path& root, const string& id )
+    {
+        World world { id, id.empty() ? "Original world" : id, "New", "" };
+        const auto metadata = root / "world.json";
+        if( !id.empty() && fs::exists( metadata ) )
+        {
+            try
+            {
+                ifstream file( metadata, ios::binary );
+                string data( (istreambuf_iterator<char>( file )), {} );
+                auto info = JsonObject::Parse( winrt::to_hstring( data ) );
+                auto name = winrt::to_string( info.GetNamedString( L"Name" ) );
+                if( info.GetNamedNumber( L"Schema" ) != 1 || winrt::to_string( info.GetNamedString( L"Id" ) ) != id || name.empty() )
+                    world.problem = "Check the world name, ID and schema.";
+                else
+                    world.name = name;
+            }
+            catch( const winrt::hresult_error& ) { world.problem = "Cannot read world.json."; }
+        }
+        auto save = root / "save";
+        auto last = fs::file_time_type::min();
+        static const regex filename( "world[0-9]{4}[.]fo", regex::icase );
+        if( fs::is_directory( save ) )
+            for( auto& entry : fs::directory_iterator( save ) )
+                if( entry.is_regular_file() && regex_match( entry.path().filename().string(), filename ) )
+                    last = max( last, entry.last_write_time() );
+        if( last != fs::file_time_type::min() )
+        {
+            auto ticks = last.time_since_epoch().count();
+            world.lastSave = ticks;
+            FILETIME ft { DWORD( ticks ), DWORD( ticks >> 32 ) }, local {};
+            SYSTEMTIME t {};
+            FileTimeToLocalFileTime( &ft, &local );
+            FileTimeToSystemTime( &local, &t );
+            char date[32];
+            sprintf_s( date, "%04u-%02u-%02u  %02u:%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute );
+            world.saved = date;
+        }
+        if( fs::exists( save / "publishing" ) || (world.saved == "New" && fs::exists( root / "save-backups" )) )
+            world.problem = "Recovery required. See Restore-World.ps1.";
+        return world;
+    }
+
+    void Refresh()
+    {
+        worlds.clear();
+        try
+        {
+            if( fs::exists( server / "save" ) || fs::exists( server / "save-backups" ) )
+                worlds.push_back( Read( server, "" ) );
+            static const wregex valid( L"[A-Za-z0-9][A-Za-z0-9_-]{0,47}" );
+            if( fs::is_directory( server / "Worlds" ) )
+                for( auto& entry : fs::directory_iterator( server / "Worlds" ) )
+                    if( entry.is_directory() && !(GetFileAttributesW( entry.path().c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT) &&
+                        regex_match( entry.path().filename().wstring(), valid ) )
+                        worlds.push_back( Read( entry.path(), entry.path().filename().string() ) );
+            sort( worlds.begin(), worlds.end(), []( const World& a, const World& b ) {
+                return a.lastSave == b.lastSave ? a.id < b.id : a.lastSave > b.lastSave;
+            } );
+        }
+        catch( const exception& ) { message = "Cannot read the worlds directory."; }
+    }
+
+    static Sandbox::Channel channel;
+    bool liveEditor = false;
+
+    bool CanEdit()
+    {
+        return state == State::Playing && channel.data && channel.data->State() != Sandbox::Waiting;
+    }
+
+    bool Applying()
+    {
+        return CanEdit() && channel.data->State() == Sandbox::Requested;
+    }
+
+    Sandbox::Rules CurrentRules()
+    {
+        return { channel.data->mode != 0, channel.data->seconds };
+    }
+
+    void RequestRules( const Sandbox::Rules& rules )
+    {
+        if( !CanEdit() || channel.data->State() != Sandbox::Ready ) return;
+        channel.data->requestedMode = rules.turnBased ? 1 : 0;
+        channel.data->requestedSeconds = rules.seconds;
+        message = "Saving settings...";
+        channel.data->Publish( Sandbox::Requested );
+    }
+
+    bool ReadRules( const World& world, Sandbox::Rules& rules )
+    {
+        if( world.id.empty() || !Sandbox::Load( server / "Worlds" / world.id, rules ) )
+        {
+            message = "Cannot read sandbox.cfg. Check the file and schema.";
+            return false;
+        }
+        return true;
+    }
+
+    bool SaveRules( const World& world, const Sandbox::Rules& rules )
+    {
+        if( world.id.empty() || state != State::Menu ) return false;
+        const auto root = server / "Worlds" / world.id;
+        HANDLE handle = CreateFileW( (server / "server.lock").c_str(), GENERIC_WRITE, 0, nullptr,
+                                     OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL | FILE_FLAG_DELETE_ON_CLOSE, nullptr );
+        if( handle == INVALID_HANDLE_VALUE )
+        {
+            message = "Close the running server before editing.";
+            return false;
+        }
+        winrt::handle lock( handle );
+        Sandbox::Rules previous;
+        if( (GetFileAttributesW( root.c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT) ||
+            !ReadRules( world, previous ) || !Sandbox::Save( root, rules ) )
+        {
+            message = "Cannot save sandbox.cfg. Check the world directory.";
+            return false;
+        }
+        return true;
+    }
+
+    string Create( const string& name, const Sandbox::Rules& rules )
+    {
+        try
+        {
+            const auto id = Guid();
+            const auto temp = server / "Worlds" / ("." + id);
+            SYSTEMTIME t;
+            GetSystemTime( &t );
+            wchar_t utc[40];
+            swprintf_s( utc, L"%04u-%02u-%02uT%02u:%02u:%02uZ", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond );
+            JsonObject info;
+            info.SetNamedValue( L"Id", JsonValue::CreateStringValue( winrt::to_hstring( id ) ) );
+            info.SetNamedValue( L"Name", JsonValue::CreateStringValue( winrt::to_hstring( name ) ) );
+            info.SetNamedValue( L"CreatedUtc", JsonValue::CreateStringValue( utc ) );
+            info.SetNamedValue( L"Schema", JsonValue::CreateNumberValue( 1 ) );
+            if( !fs::create_directories( temp ) )
+                return {};
+            ofstream out;
+            out.exceptions( ios::badbit | ios::failbit );
+            out.open( temp / "world.json", ios::binary );
+            out << winrt::to_string( info.Stringify() );
+            out.close();
+            if( !Sandbox::Save( temp, rules ) ) { message = "Cannot save sandbox.cfg."; return {}; }
+            fs::rename( temp, server / "Worlds" / id );
+            return id;
+        }
+        catch( ... ) { message = "Could not create world. Check disk space and permissions."; return {}; }
+    }
+
+    void Archive( const World& world )
+    {
+        if( state != State::Menu || world.id.empty() )
+            return;
+        const auto root = server / "Worlds" / world.id;
+        winrt::handle lock( CreateFileW( (server / "server.lock").c_str(), GENERIC_WRITE, 0, nullptr,
+                                        OPEN_ALWAYS, FILE_ATTRIBUTE_NORMAL, nullptr ) );
+        if( lock.get() == INVALID_HANDLE_VALUE || !lock )
+        {
+            lock.detach();
+            message = "Cannot lock server directory. Close the server first.";
+            return;
+        }
+        try
+        {
+            const auto attrs = GetFileAttributesW( root.c_str() );
+            if( attrs == INVALID_FILE_ATTRIBUTES || !(attrs & FILE_ATTRIBUTE_DIRECTORY) ||
+                (attrs & FILE_ATTRIBUTE_REPARSE_POINT) || Read( root, world.id ).name != world.name )
+            {
+                message = "World changed. Check the world list.";
+                return;
+            }
+            fs::rename( root, root.parent_path() / (".deleted-" + world.id + "-" + Guid()) );
+            message = "World moved to .deleted- folder in Server/Worlds.";
+        }
+        catch( ... ) { message = "Could not move world. Check directory permissions."; }
+    }
+
+    void Start( const World& world )
+    {
+        if( state != State::Menu || !world.problem.empty() )
+            return;
+        message = "Cannot start local server. Check the installation.";
+        std::error_code error;
+        if( !world.id.empty() && !fs::is_directory( server / "Worlds" / world.id, error ) )
+            return;
+        const auto key = winrt::to_hstring( Guid() );
+        const wstring prefix = L"Local\\SPP-" + wstring( key );
+        channel.Close();
+        if( !world.id.empty() && !channel.Open( prefix, true ) ) return;
+        ready.close();
+        stop.close();
+        ready.attach( CreateEventW( nullptr, TRUE, FALSE, (prefix + L"-ready").c_str() ) );
+        stop.attach( CreateEventW( nullptr, TRUE, FALSE, (prefix + L"-stop").c_str() ) );
+        if( !ready || !stop )
+            return;
+        wstring args = L"Server.exe --LocalSession " + wstring( key ) + L" --SessionOwner " +
+            to_wstring( GetCurrentProcessId() ) + L" --SessionPort " + to_wstring( port );
+        if( !world.id.empty() )
+            args += L" --WorldId " + wstring( world.id.begin(), world.id.end() );
+        STARTUPINFOW si { sizeof(si) };
+        PROCESS_INFORMATION pi {};
+        if( !CreateProcessW( (server / "Server.exe").c_str(), args.data(), nullptr, nullptr, FALSE,
+                             CREATE_NO_WINDOW, nullptr, server.c_str(), &si, &pi ) )
+            return;
+        CloseHandle( pi.hThread );
+        process.attach( pi.hProcess );
+        started = GetTickCount64();
+        state = State::Starting;
+        message = "Starting world...";
+    }
+
+    void Stop()
+    {
+        if( process && state != State::Saving )
+        {
+            SetEvent( stop.get() );
+            state = State::Saving;
+            message = "Saving world...";
+        }
+    }
+
+    void Poll()
+    {
+        if( !process ) return;
+        if( WaitForSingleObject( process.get(), 0 ) == WAIT_OBJECT_0 )
+        {
+            DWORD code = 1;
+            GetExitCodeProcess( process.get(), &code );
+            if( code == 2 ) message = "Check Server.cfg or close the other local server.";
+            else if( code || state != State::Saving ) message = "Server stopped. Check Server/FOnlineServer.log.";
+            else if( message == "Saving world..." ) message.clear();
+            liveEditor = false;
+            channel.Close();
+            process.close();
+            ready.close();
+            stop.close();
+            state = State::Menu;
+            Refresh();
+        }
+        else if( CanEdit() )
+        {
+            const auto result = channel.data->State();
+            if( result == Sandbox::Saved || result == Sandbox::Rejected )
+            {
+                message = result == Sandbox::Saved ? "Saved. Mode applies from the next fight on eligible maps." : "Save failed. Check sandbox.cfg and permissions.";
+                channel.data->Publish( Sandbox::Ready );
+            }
+        }
+        else if( state == State::Starting )
+        {
+            if( WaitForSingleObject( ready.get(), 0 ) == WAIT_OBJECT_0 )
+            {
+                state = State::Playing;
+                message.clear();
+            }
+            else if( GetTickCount64() - started > 300000 )
+            {
+                Stop();
+                message = "Startup timed out. Check the server log.";
+            }
+        }
+    }
+
+    void Finish()
+    {
+        if( process )
+        {
+            Stop();
+            WaitForSingleObject( process.get(), INFINITE );
+            Poll();
+        }
+        if( enabled ) winrt::uninit_apartment();
+    }
+}

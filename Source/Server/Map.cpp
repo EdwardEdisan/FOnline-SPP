@@ -14,6 +14,7 @@
 #include "ScriptReservedFunctions.h"
 #include "Text.h"
 #include "Timer.h"
+#include "WorldCombat.h"
 #include "Utils.h"
 
 using namespace std;
@@ -79,6 +80,7 @@ bool Map::Init( ProtoMap* proto, Location* location )
     Data.IsTurnBasedAviable = false;
     IsTurnBasedOn = false;
     TurnBasedEndTick = 0;
+    turnClock = {};
     TurnSequenceCur = 0;
     TurnSequence.clear();
     IsTurnBasedTimeout = false;
@@ -442,10 +444,33 @@ bool Map::Generate()
     return true;
 }
 
+void Map::FollowWorldMode()
+{
+    Data.Reserved[0] = WorldModeTag;
+    if( !IsTurnBasedOn )
+        Data.IsTurnBasedAviable = WorldCombat::mode == COMBAT_MODE_TURN_BASED;
+}
+
 void Map::Process()
 {
     if( IsTurnBasedOn )
         ProcessTurnBased();
+
+    // Preserve both turn-based fights and real-time combat until battle timeouts clear.
+    if( !IsTurnBasedOn && Data.Reserved[0] == WorldModeTag &&
+        Data.IsTurnBasedAviable != (WorldCombat::mode == COMBAT_MODE_TURN_BASED) )
+    {
+        CrVec actors;
+        GetCritters( actors, true );
+        bool busy = false;
+        for( auto* actor : actors )
+            if( actor->GetParam( TO_BATTLE ) > 0 )
+            {
+                busy = true;
+                break;
+            }
+        if( !busy ) FollowWorldMode();
+    }
 
     if( NeedProcess )
     {
@@ -2070,18 +2095,29 @@ void Map::EndTurnBased()
 
 void Map::ProcessTurnBased()
 {
+    const uint now = Timer::GameTick();
     if( !IsTurnBasedTimeout )
     {
         Critter* cr = GetCritter( GetCritterTurnId(), true );
-        if( !cr || (cr->IsDead() || cr->GetAllAp() <= 0 || cr->GetParam( ST_CURRENT_HP ) <= 0) )
+        if( !cr || cr->IsDead() || cr->GetAllAp() <= 0 || cr->GetParam( ST_CURRENT_HP ) <= 0 ||
+            (turnClock.duration == TurnClock::Unlimited && cr->IsPlayer() && static_cast<Client*>( cr )->IsOffline()) )
             EndCritterTurn();
     }
 
-    if( Timer::GameTick() >= TurnBasedEndTick )
+    if( !turnClock.Remaining( now ) )
     {
         IsTurnBasedTimeout = !IsTurnBasedTimeout;
         if( IsTurnBasedTimeout )
-            TurnBasedEndTick = Timer::GameTick() + TURN_BASED_TIMEOUT;
+        {
+            turnClock = { now, TURN_BASED_TIMEOUT };
+            TurnBasedEndTick = now + TURN_BASED_TIMEOUT;
+            Critter* cr = GetCritter( GetCritterTurnId(), true );
+            if( cr )
+            {
+                cr->Send_ParamOther( OTHER_YOU_TURN, 0 );
+                cr->SendA_ParamOther( OTHER_YOU_TURN, 0 );
+            }
+        }
         else
             NextCritterTurn();
     }
@@ -2089,26 +2125,28 @@ void Map::ProcessTurnBased()
 
 bool Map::IsCritterTurn( Critter* cr )
 {
-    if( TurnSequenceCur >= (int)TurnSequence.size() )
+    if( IsTurnBasedTimeout || !turnClock.Remaining( Timer::GameTick() ) ||
+        TurnSequenceCur < 0 || TurnSequenceCur >= (int)TurnSequence.size() )
         return false;
     return TurnSequence[TurnSequenceCur] == cr->GetId();
 }
 
 uint Map::GetCritterTurnId()
 {
-    if( TurnSequenceCur >= (int)TurnSequence.size() )
+    if( TurnSequenceCur < 0 || TurnSequenceCur >= (int)TurnSequence.size() )
         return 0;
     return TurnSequence[TurnSequenceCur];
 }
 
 uint Map::GetCritterTurnTime()
 {
-    uint tick = Timer::GameTick();
-    return TurnBasedEndTick > tick ? TurnBasedEndTick - tick : 0;
+    return IsTurnBasedTimeout ? 0 : turnClock.Remaining( Timer::GameTick() );
 }
 
 void Map::EndCritterTurn()
 {
+    if( IsTurnBasedTimeout ) return;
+    turnClock = {};
     TurnBasedEndTick = Timer::GameTick();
 }
 
@@ -2208,9 +2246,12 @@ void Map::NextCritterTurn()
             }
         }
 
-        cr->Send_ParamOther( OTHER_YOU_TURN, GameOpt.TurnBasedTick );
-        cr->SendA_ParamOther( OTHER_YOU_TURN, GameOpt.TurnBasedTick );
-        TurnBasedEndTick = Timer::GameTick() + GameOpt.TurnBasedTick;
+        const uint duration = cr->IsPlayer() ?
+            TurnClock::PlayerDuration( WorldCombat::solo, WorldCombat::playerSeconds ) : GameOpt.TurnBasedTick;
+        turnClock = { Timer::GameTick(), duration };
+        TurnBasedEndTick = duration == TurnClock::Unlimited ? 0 : turnClock.started + duration;
+        cr->Send_ParamOther( OTHER_YOU_TURN, static_cast<int>( duration ) );
+        cr->SendA_ParamOther( OTHER_YOU_TURN, static_cast<int>( duration ) );
 
         cr->EventTurnBasedProcess( this, true );
         EventTurnBasedProcess( cr, true );

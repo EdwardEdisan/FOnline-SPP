@@ -72,6 +72,7 @@ static void BindWorld( [[maybe_unused]] asIScriptEngine* engine, [[maybe_unused]
         RegisterObjectMethod( engine, "Map", "void SetDayTime(uint dayPart, uint time)", focFUNCTION( BIND_CLASS Map_SetDayTime ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void GetDayColor(uint dayPart, uint8& r, uint8& g, uint8& b) const", focFUNCTION( BIND_CLASS Map_GetDayColor ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void SetDayColor(uint dayPart, uint8 r, uint8 g, uint8 b)", focFUNCTION( BIND_CLASS Map_SetDayColor ), asCALL_CDECL_OBJFIRST );
+        RegisterObjectMethod( engine, "Map", "void FollowWorldMode()", focFUNCTION( BIND_CLASS Map_FollowWorldMode ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void SetTurnBasedAvailability(bool value)", focFUNCTION( BIND_CLASS Map_SetTurnBasedAvailability ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "bool IsTurnBasedAvailability() const", focFUNCTION( BIND_CLASS Map_IsTurnBasedAvailability ), asCALL_CDECL_OBJFIRST );
         RegisterObjectMethod( engine, "Map", "void BeginTurnBased(Critter@+ firstTurnCrit)", focFUNCTION( BIND_CLASS Map_BeginTurnBased ), asCALL_CDECL_OBJFIRST );

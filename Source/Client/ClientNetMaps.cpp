@@ -56,6 +56,8 @@ void FOClient::Net_OnLoadMap()
 
     DropScroll();
     IsTurnBased = false;
+    turnClock = {};
+    TurnBasedCurCritterId = 0;
 
     // Global
     if( !map_pid )

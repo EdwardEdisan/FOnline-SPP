@@ -41,8 +41,7 @@ void r_SpawnLocation(Critter& player, Critter@ npc)
     locidv = loc;
     Location@ location = GetLocation(loc);
     Map@      map = location.GetMapByIndex(0);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     map.SetData(MAP_DATA_FRISCO_SUBWAY_OWNER, player.Id);
     SetQuestGarbager(0, player.Id, loc, LVAR_q_san_subway, 5);
 

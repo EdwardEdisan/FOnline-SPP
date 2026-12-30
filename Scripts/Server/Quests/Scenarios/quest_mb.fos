@@ -109,8 +109,7 @@ void r_SpawnMap(Critter& player, Critter@ npc)
 
     if(valid(map))
     {
-        if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-            SetTurnBasedAvailability(location);
+        SetTurnBasedAvailability(location);
         map.SetData(MAP_DATA_Q_MB_OWNER, player.Id);
 
         Map@ curMap = player.GetMap();

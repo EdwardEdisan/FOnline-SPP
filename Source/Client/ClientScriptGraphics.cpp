@@ -61,8 +61,8 @@ bool FOClient::SScriptFunc::Global_IsTurnBased()
 
 uint FOClient::SScriptFunc::Global_GetTurnBasedTime()
 {
-    if( Self->HexMngr.IsMapLoaded() && Self->IsTurnBased && Self->TurnBasedTime > Timer::GameTick() )
-        return Self->TurnBasedTime - Timer::GameTick();
+    if( Self->HexMngr.IsMapLoaded() && Self->IsTurnBased )
+        return Self->turnClock.Remaining( Timer::GameTick() );
     return 0;
 }
 

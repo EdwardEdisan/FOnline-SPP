@@ -1,5 +1,6 @@
 #pragma once
 #include "BufferManager.h"
+#include "TurnClock.h"
 #include "FileManager.h"
 #include "FileHandle.h"
 #include "NetProtocol.h"
@@ -112,9 +113,24 @@ static bool CheckScriptShutdownX64()
     return true;
 }
 
+static bool CheckTurnClockX64()
+{
+    const unsigned start = 0xFFFFFF00u;
+    const TurnClock timed { start, TurnClock::PlayerDuration( false, 3 ) };
+    const TurnClock rejoined { 900, timed.Remaining( start + 1200 ) };
+    const TurnClock solo { start, TurnClock::PlayerDuration( true, 3 ) };
+    const TurnClock hosted { start, TurnClock::PlayerDuration( false, 0 ) };
+    const TurnClock longest { start, TurnClock::PlayerDuration( false, 4294967 ) };
+    return timed.Remaining( start + 2999 ) == 1 && !timed.Remaining( start + 3000 ) &&
+           rejoined.duration == 1800 && !rejoined.Remaining( 2700 ) &&
+           solo.Remaining( start + 32000 ) == TurnClock::Unlimited &&
+           hosted.Remaining( start + 32000 ) == TurnClock::Unlimited &&
+           longest.Remaining( start + 30000 ) == 4294937000u && !TurnClock{}.Remaining( start );
+}
+
 static bool CheckBuffersX64()
 {
-    if( !CheckScriptShutdownX64() )
+    if( !CheckTurnClockX64() || !CheckScriptShutdownX64() )
         return false;
     if( !CheckBufferOwnershipX64() || !CheckWorldCachesX64() || !CheckFailedWorldLoadX64() )
         return false;

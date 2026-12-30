@@ -53,10 +53,7 @@ void StartFirstTentQuest(Critter& player)
     array<Critter@> critters = { player };
     uint            locId = CreateLocation(LOCATION_Q_FirstTent, worldX, worldY, critters);
     SetRootMapData(GetLocation(locId), MAP_DATA_OWNER, player.Id);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-    {
-        SetTurnBasedAvailability(GetLocation(locId));
-    }
+    SetTurnBasedAvailability(GetLocation(locId));
 
     Location@ location = GetLocation(locId);
     location.Color = COLOR_WM_QUEST;
@@ -84,10 +81,7 @@ void r_SpawnFarmhouse(Critter& player, Critter@ npc)
     array<Critter@> critters = { player };
     uint            locId = CreateLocation(LOCATION_Q_FirstTent2, farmX, farmY, critters);
     SetRootMapData(GetLocation(locId), MAP_DATA_OWNER, player.Id);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-    {
-        SetTurnBasedAvailability(GetLocation(locId));
-    }
+    SetTurnBasedAvailability(GetLocation(locId));
 
     Location@ location = GetLocation(locId);
     location.Color = COLOR_WM_QUEST;

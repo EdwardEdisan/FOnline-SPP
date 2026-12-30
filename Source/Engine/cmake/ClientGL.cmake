@@ -60,6 +60,9 @@ set( CLIENT_SOURCES
 	"${CLIENT_SOURCE_DIR}/FontManager.cpp"
 	"${CLIENT_SOURCE_DIR}/FontManager.h"
 	"${CLIENT_SOURCE_DIR}/MainClient.cpp"
+	"${CLIENT_SOURCE_DIR}/LocalSession.cpp"
+	"${CLIENT_SOURCE_DIR}/LocalSession.h"
+	"${CLIENT_SOURCE_DIR}/WorldMenu.cpp"
 	"${CLIENT_SOURCE_DIR}/QuestManager.cpp"
 	"${CLIENT_SOURCE_DIR}/QuestManager.h"
 	"${CLIENT_SOURCE_DIR}/ResourceClient.h"
@@ -78,7 +81,7 @@ target_sources( ClientGL
 )
 target_compile_definitions( ClientGL PRIVATE FOCLASSIC_CLIENT )
 target_include_directories( ClientGL PRIVATE ${FOCLASSIC_INCLUDES} "${GRAPHICS_SOURCE_DIR}" "${INPUT_SOURCE_DIR}" "${RESOURCES_SOURCE_DIR}" "${WORLD_SOURCE_DIR}" "${NETWORK_SOURCE_DIR}" "${CLIENT_SOURCE_DIR}" )
-target_link_libraries( ClientGL ${CLIENT_GL_LIBS} )
+target_link_libraries( ClientGL windowsapp ${CLIENT_GL_LIBS} )
 
 configure_engine_target( ClientGL PlatformClient )
 copy_engine_program( ClientGL "${RELEASE_DIR}" ${FOCLASSIC_COPY_CLIENT_DIR} )

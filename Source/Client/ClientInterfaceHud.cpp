@@ -399,7 +399,7 @@ void FOClient::IntLMouseUp()
     else if( IfaceHold == IFACE_INT_COMBAT_TURN && IsCurInRect( IntBCombatTurn ) && IsTurnBasedMyTurn() )
     {
         Net_SendCombat( COMBAT_TB_END_TURN, 1 );
-        TurnBasedTime = 0;
+        turnClock = {};
         TurnBasedCurCritterId = 0;
     }
     else if( IfaceHold == IFACE_INT_COMBAT_END && IsCurInRect( IntBCombatEnd ) && IsTurnBased )

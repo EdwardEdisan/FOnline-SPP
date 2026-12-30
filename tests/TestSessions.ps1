@@ -12,7 +12,7 @@ foreach ($role in 'Client','Server') {
 $bin = "$root\build\x64\Source\Engine"
 Copy-Item "$bin\Server.exe" "$dest\Server"
 Copy-Item "$bin\ClientGL.exe" "$dest\Client\EngineProbe.exe"
-Copy-Item "$bin\FOnline.exe" $dest
+Copy-Item "$bin\SessionManager.exe" $dest
 & "$env:WINDIR\Microsoft.NET\Framework64\v4.0.30319\csc.exe" /nologo /platform:x64 /codepage:65001 /main:SessionX64 /reference:System.Web.Extensions.dll "/out:$dest\SessionX64.exe" "$PSScriptRoot\SessionX64.cs" "$root\Tools\SessionManager\Session.cs" "$root\Tools\SessionManager\Menu.cs"
 if ($LASTEXITCODE) { throw 'Session harness compilation failed' }
 Copy-Item "$dest\SessionX64.exe" "$dest\Client\ClientGL.exe"

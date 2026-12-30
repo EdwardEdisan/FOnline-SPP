@@ -167,10 +167,18 @@ void FOServer::SScriptFunc::Map_SetDayColor( Map* map, uint day_part, uint8 r, u
     map->SetDayColor( day_part, r, g, b );
 }
 
+void FOServer::SScriptFunc::Map_FollowWorldMode( Map* map )
+{
+    if( map->IsNotValid )
+        SCRIPT_ERROR_R( "This nullptr." );
+    map->FollowWorldMode();
+}
+
 void FOServer::SScriptFunc::Map_SetTurnBasedAvailability( Map* map, bool value )
 {
     if( map->IsNotValid )
         SCRIPT_ERROR_R( "This nullptr." );
+    if( map->Data.Reserved[0] == Map::WorldModeTag ) map->Data.Reserved[0] = 0;
     map->Data.IsTurnBasedAviable = value;
 }
 

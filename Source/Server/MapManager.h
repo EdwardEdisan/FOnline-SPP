@@ -167,7 +167,7 @@ public:
     void         GM_GroupSetMove( GlobalMapGroup* group, float to_x, float to_y, float speed );
     void         GM_GroupMove( GlobalMapGroup* group );
     void         GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type );
-    void         GM_GlobalInvite( GlobalMapGroup* group, int combat_mode );
+    void         GM_GlobalInvite( GlobalMapGroup* group );
     bool         GM_CheckEntrance( Location* loc, ScriptArray* arr, uint8 entrance );
     ScriptArray* GM_CreateGroupArray( GlobalMapGroup* group );
 

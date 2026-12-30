@@ -8,7 +8,7 @@ The project builds on [FOnline-BraveNewWorld](https://github.com/Sasabmeg/FOnlin
 
 ## Windows x64 quick start
 
-For the local world menu, build from source with `Build.bat Release`, run `Deploy.bat Release` and open `runtime\x64\FOnline.exe`. Select or create a world and click **Play**. Close the client to save and return to the menu. Back up the entire `Server/Worlds/<WorldId>` directory for a named world. See [local session instructions](BUILD-x64.md#play-from-the-local-world-menu). The original save paths below apply when no world ID is selected.
+For the local world menu, build from source with `Build.bat Release`, run `Deploy.bat Release` and open `runtime\x64\FOnline.exe`. Choose **New Game** or **Load Game**, then select a world and click **Play**. **Continue** opens the most recent save. Press Esc at login or use Exit in the game menu to save and return to the world list. Back up the entire `Server/Worlds/<WorldId>` directory for a named world. See [local session instructions](BUILD-x64.md#play-from-the-local-world-menu). The original save paths below apply when no world ID is selected.
 
 The local server owns your world and characters. To move your progress, stop the server and copy both `runtime/x64/Server/save/` and `runtime/x64/Server/save-backups/`. Keep the entire save directory, including `clients/`. Each application keeps its own settings, logs and cache.
 

@@ -37,8 +37,7 @@ void r_SpawnCamp(Critter& player, Critter@ npc)
     map.SetData(MAP_DATA_RAILGANG_OWNER, player.Id);
     map.SetEvent(MAP_EVENT_IN_CRITTER, "_OnEnterCamp");
 
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
 
     SetQuestGarbager(0, player.Id, loc, LVAR_q_ncr_rail_gang, 12);
 }

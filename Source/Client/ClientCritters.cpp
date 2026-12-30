@@ -47,7 +47,7 @@ void FOClient::EraseCritter( uint remid )
 
 bool FOClient::IsTurnBasedMyTurn()
 {
-    return IsTurnBased && Timer::GameTick() < TurnBasedTime && Chosen && Chosen->GetId() == TurnBasedCurCritterId && Chosen->GetAllAp() > 0;
+    return IsTurnBased && turnClock.Remaining( Timer::GameTick() ) && Chosen && Chosen->GetId() == TurnBasedCurCritterId && Chosen->GetAllAp() > 0;
 }
 
 void FOClient::LookBordersPrepare()

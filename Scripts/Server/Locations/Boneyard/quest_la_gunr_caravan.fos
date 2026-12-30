@@ -46,8 +46,7 @@ void r_SpawnLocation(Critter& player, Critter@ npc)
     location.Color = COLOR_WM_QUEST;
     location.Update();
     Map@      map = location.GetMapByIndex(0);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     map.SetData(MAP_DATA_GUNRUNNER_CARAVAN_OWNER, player.Id);
     SetQuestGarbager(0, player.Id, loc, LVAR_q_la_gunr_caravan, 16);
     // player.SetKnownLoc(true, loc);

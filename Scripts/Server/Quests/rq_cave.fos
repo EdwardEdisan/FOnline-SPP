@@ -155,8 +155,7 @@ void r_AcceptQuest(Critter& player, Critter@ npc)
     location.Color = COLOR_WM_QUEST;
     location.Update();
 
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
 
     location.AutoGarbage = false;
 

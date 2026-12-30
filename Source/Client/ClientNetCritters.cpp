@@ -521,9 +521,9 @@ void FOClient::Net_OnCritterParam()
     }
     else if( index == OTHER_YOU_TURN )
     {
-        TurnBasedTime = Timer::GameTick() + value;
-        TurnBasedCurCritterId = cr->GetId();
-        HexMngr.SetCritterContour( cr->GetId(), CONTOUR_CUSTOM );
+        turnClock = { Timer::GameTick(), static_cast<uint>( value ) };
+        TurnBasedCurCritterId = value ? cr->GetId() : 0;
+        HexMngr.SetCritterContour( TurnBasedCurCritterId, value ? CONTOUR_CUSTOM : 0 );
     }
 }
 
@@ -711,13 +711,11 @@ void FOClient::Net_OnChosenParam()
         }
         case OTHER_YOU_TURN:
         {
-            if( value < 0 )
-                value = 0;
             ChosenAction.clear();
-            TurnBasedTime = Timer::GameTick() + value;
-            TurnBasedCurCritterId = Chosen->GetId();
+            turnClock = { Timer::GameTick(), static_cast<uint>( value ) };
+            TurnBasedCurCritterId = value ? Chosen->GetId() : 0;
             HexMngr.SetCritterContour( 0, 0 );
-            FlashGameWindow();
+            if( value ) FlashGameWindow();
             break;
         }
         case OTHER_CLEAR_MAP:

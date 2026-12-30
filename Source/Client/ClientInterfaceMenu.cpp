@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include "Client.h"
+#include "LocalSession.h"
 #include "Crypt.h"
 #include "GameOptions.h"
 #include "Keyboard.h"
@@ -54,6 +55,11 @@ void FOClient::LogDraw()
 
 void FOClient::LogKeyDown( uint8 dik, const char* dik_text )
 {
+    if( dik == DIK_ESCAPE && LocalSession::enabled )
+    {
+        TryExit();
+        return;
+    }
     if( dik == DIK_RETURN || dik == DIK_NUMPADENTER )
     {
         LogTryConnect();
@@ -189,7 +195,7 @@ void FOClient::MoptDraw()
         SprMngr.DrawSprite( MoptExitPicDown, MoptExit[0], MoptExit[1] );
     else if( IfaceHold == IFACE_MOPT_RESUME )
         SprMngr.DrawSprite( MoptResumePicDown, MoptResume[0], MoptResume[1] );
-    SprMngr.DrawStr( Rect( MoptOptions, 0, IfaceHold == IFACE_MOPT_OPTIONS ? -1 : 0 ), MsgGame->GetStr( STR_MENUOPT_OPTIONS ), FONT_FLAG_NOBREAK | FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
+    SprMngr.DrawStr( Rect( MoptOptions, 0, IfaceHold == IFACE_MOPT_OPTIONS ? -1 : 0 ), LocalSession::CanEdit() ? "Sandbox" : MsgGame->GetStr( STR_MENUOPT_OPTIONS ), FONT_FLAG_NOBREAK | FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
     SprMngr.DrawStr( Rect( MoptResume, 0, IfaceHold == IFACE_MOPT_RESUME ? -1 : 0 ), MsgGame->GetStr( STR_MENUOPT_RESUME ), FONT_FLAG_NOBREAK | FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
     SprMngr.DrawStr( Rect( MoptExit, 0, IfaceHold == IFACE_MOPT_EXIT ? -1 : 0 ), MsgGame->GetStr( STR_MENUOPT_EXIT ), FONT_FLAG_NOBREAK | FONT_FLAG_CENTERX | FONT_FLAG_CENTERY, COLOR_TEXT_SAND, FONT_TYPE_FAT );
 }
@@ -209,10 +215,21 @@ void FOClient::MoptLMouseDown()
 void FOClient::MoptLMouseUp()
 {
     if( IfaceHold == IFACE_MOPT_OPTIONS && IsCurInRect( MoptOptions, 0, 0 ) )
-        AddMess( MSGBOX_GAME, MsgGame->GetStr( STR_OPTIONS_NOT_AVIABLE ) );
+    {
+        if( LocalSession::CanEdit() )
+        {
+            LocalSession::message.clear();
+            LocalSession::liveEditor = true;
+            Keyb::Lost();
+        }
+        else
+            AddMess( MSGBOX_GAME, MsgGame->GetStr( STR_OPTIONS_NOT_AVIABLE ) );
+    }
 	else if (IfaceHold == IFACE_MOPT_EXIT && IsCurInRect(MoptExit, 0, 0)) {
 		WriteLog("DC: FOClient::MoptLMouseUp()");
 		NetDisconnect();
+        if( LocalSession::enabled )
+            LocalSession::Stop();
 	}
     else if( IfaceHold == IFACE_MOPT_RESUME && IsCurInRect( MoptResume, 0, 0 ) )
         ShowScreen( CLIENT_SCREEN_NONE );

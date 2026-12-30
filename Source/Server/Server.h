@@ -749,6 +749,7 @@ public:
         static void       Map_SetDayTime( Map* map, uint day_part, uint time );
         static void       Map_GetDayColor( Map* map, uint day_part, uint8& r, uint8& g, uint8& b );
         static void       Map_SetDayColor( Map* map, uint day_part, uint8 r, uint8 g, uint8 b );
+        static void       Map_FollowWorldMode( Map* map );
         static void       Map_SetTurnBasedAvailability( Map* map, bool value );
         static bool       Map_IsTurnBasedAvailability( Map* map );
         static void       Map_BeginTurnBased( Map* map, Critter* first_turn_crit );

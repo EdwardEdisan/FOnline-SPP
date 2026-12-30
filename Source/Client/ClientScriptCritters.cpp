@@ -1,4 +1,5 @@
 #include "Core.h"
+#include "Timer.h"
 
 #include "Client.h"
 #include "ClientScriptError.h"
@@ -294,7 +295,7 @@ bool FOClient::SScriptFunc::Crit_IsTurnBasedTurn( CritterCl* cr )
 {
     if( cr->IsNotValid )
         SCRIPT_ERROR_R0( "This nullptr." );
-    return Self->IsTurnBased && cr->GetId() == Self->TurnBasedCurCritterId;
+    return Self->IsTurnBased && Self->turnClock.Remaining( Timer::GameTick() ) && cr->GetId() == Self->TurnBasedCurCritterId;
 }
 
 void FOClient::SScriptFunc::Crit_GetNameTextInfo( CritterCl* cr, bool& nameVisible, int& x, int& y, int& w, int& h, int& lines )

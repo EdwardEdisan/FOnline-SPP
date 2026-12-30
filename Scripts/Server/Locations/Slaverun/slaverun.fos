@@ -337,8 +337,7 @@ class SlaverunLoc : ISlaverunLoc
         int loc = CreateLocation(LocPid, Random(X1, X2), Random(Y1, Y2), crits);
         if(loc == 0)
             return 0;
-        if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-            SetTurnBasedAvailability(GetLocation(loc));
+        SetTurnBasedAvailability(GetLocation(loc));
 
         return loc;
     }

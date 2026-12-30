@@ -40,8 +40,7 @@ void r_SpawnBunker(Critter& player, Critter@ npc)
     location.Update();
     Map@      map = location.GetMapByIndex(0);
     SetRootMapData(map, MAP_DATA_OWNER, player.Id);
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     SetQuestGarbager(0, player.Id, loc, LVAR_q_bos_initiate_start, 999);
     // player.SetKnownLoc(true, loc);
 }

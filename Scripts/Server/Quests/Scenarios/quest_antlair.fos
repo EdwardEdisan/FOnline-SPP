@@ -25,8 +25,7 @@ void r_SpawnLair(Critter& player, Critter@ npc)
     Location@ location = GetLocation(loc);
     location.Color = COLOR_WM_QUEST;
     location.Update();
-    if(player.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_TURN_BASED)
-        SetTurnBasedAvailability(location);
+    SetTurnBasedAvailability(location);
     Map@ map = location.GetMapByIndex(0);
     SetOwnerId(map, player.Id);
     SetQuestGarbager(12 * 60, player.Id, loc, LVAR_q_san_antlair, 3);

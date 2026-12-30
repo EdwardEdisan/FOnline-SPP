@@ -2524,7 +2524,7 @@ scripts/quest_caravan_box.fos,include,entire.fos,13
 scripts/quest_caravan_box.fos,include,npc_roles_h.fos,11
 scripts/quest_caravan_box.fos,include,reputations_h.fos,14
 scripts/quest_caravan_box.fos,include,utils_h.fos,9
-scripts/quest_cath_basement.fos,import,radiation,73
+scripts/quest_cath_basement.fos,import,radiation,72
 scripts/quest_cath_basement.fos,include,_macros.fos,10
 scripts/quest_cath_basement.fos,include,_maps.fos,8
 scripts/quest_cath_basement.fos,include,_vars.fos,9
@@ -2615,11 +2615,11 @@ scripts/quest_la_warehouse.fos,include,messages_h.fos,14
 scripts/quest_la_warehouse.fos,include,npc_common_h.fos,16
 scripts/quest_la_warehouse.fos,include,npc_planes_h.fos,13
 scripts/quest_la_warehouse.fos,include,utils_h.fos,17
-scripts/quest_mb.fos,import,combat,367
+scripts/quest_mb.fos,import,combat,366
 scripts/quest_mb.fos,import,effects,36
 scripts/quest_mb.fos,import,item_bonus,37
-scripts/quest_mb.fos,import,radiation,365
-scripts/quest_mb.fos,import,special_map_objects,366
+scripts/quest_mb.fos,import,radiation,364
+scripts/quest_mb.fos,import,special_map_objects,365
 scripts/quest_mb.fos,include,MsgStr.h,19
 scripts/quest_mb.fos,include,_colors.fos,8
 scripts/quest_mb.fos,include,_macros.fos,11
@@ -2797,7 +2797,7 @@ scripts/slaverun.fos,include,entire.fos,23
 scripts/slaverun.fos,include,follower_common_h.fos,24
 scripts/slaverun.fos,include,groups_h.fos,26
 scripts/slaverun.fos,include,slaverun_h.fos,25
-scripts/slaverun.fos,include,slaverun_init.fos,351
+scripts/slaverun.fos,include,slaverun_init.fos,350
 scripts/slaverun.fos,include,utils_h.fos,28
 scripts/slaverun_dialog.fos,import,slaverun,34
 scripts/slaverun_dialog.fos,include,_macros.fos,11
@@ -3079,7 +3079,7 @@ scripts/worldmap.fos,include,_scripts.fos,19
 scripts/worldmap.fos,include,caravans_h.fos,20
 scripts/worldmap.fos,include,formation.fos,10
 scripts/worldmap.fos,include,groups_h.fos,11
-scripts/worldmap.fos,include,lexems_h.fos,2974
+scripts/worldmap.fos,include,lexems_h.fos,2989
 scripts/worldmap.fos,include,logging_h.fos,15
 scripts/worldmap.fos,include,mapdata_h.fos,23
 scripts/worldmap.fos,include,npc_common_h.fos,24

@@ -1,4 +1,5 @@
 #include "Core.h"
+#include "WorldCombat.h"
 
 #include "CritterType.h"
 #include "FileSystem.h"
@@ -2177,7 +2178,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
         #endif
 
         // Other data
-        cl_old->Data.Params[MODE_DEFAULT_COMBAT] = cl->Data.Params[MODE_DEFAULT_COMBAT];
+        cl_old->Data.Params[MODE_DEFAULT_COMBAT] = WorldCombat::mode;
 
         Job::DeferredRelease( cl );
         cl = cl_old;
@@ -2340,7 +2341,7 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
         cl->DisableSend--;
     }
 
-    cl->Data.Params[MODE_DEFAULT_COMBAT] = default_combat_mode;
+    cl->Data.Params[MODE_DEFAULT_COMBAT] = WorldCombat::mode;
     for( int i = 0; i < 5; i++ )
         cl->UID[i] = uid[i];
 
@@ -4405,7 +4406,7 @@ void FOServer::Process_RuleGlobal( Client* cl )
 
             if( (int)param1 >= 0 ) // Yes
             {
-                MapMngr.GM_GlobalInvite( cl->GroupMove, param1 );
+                MapMngr.GM_GlobalInvite( cl->GroupMove );
                 return;
             }
             else if( cl->GroupMove->EncounterDescriptor )   // No

@@ -79,6 +79,8 @@ void FOClient::Net_OnMsgData()
             // Reload scripts
             if( !ReloadScripts() )
                 IsConnected = false;
+            else
+                WorldNeedsCache = false;
 
             // Names
             ConstantsManager::Initialize( PATH_DATA );

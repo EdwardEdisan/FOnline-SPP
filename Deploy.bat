@@ -1,6 +1,7 @@
 @echo off
 setlocal
 cd /d "%~dp0" || exit /b 1
+set "manager=Game\SessionManager.exe"
 set "launcher=Game\FOnline.exe"
 set "out=runtime\x64"
 set "client=Game\Client"
@@ -19,6 +20,8 @@ if not defined build (
     exit /b 2
 )
 set "bin=%build%\Source\Engine"
+set "manager=%bin%\SessionManager.exe"
+if not exist "%manager%" goto missing
 set "launcher=%bin%\FOnline.exe"
 if not exist "%launcher%" goto missing
 set "client=%bin%"
@@ -40,6 +43,7 @@ copy /y "Game\Client\FOConfig.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%client%\ClientGL.exe" "%out%\Client\" >nul || exit /b 1
 copy /y "%mapper%\MapperGL.exe" "%out%\Mapper\" >nul || exit /b 1
 copy /y "%compiler%\ASCompiler.exe" "%out%\Server\scripts\" >nul || exit /b 1
+if exist "%manager%" copy /y "%manager%" "%out%\" >nul || exit /b 1
 if exist "%launcher%" (
     copy /y "%launcher%" "%out%\" >nul || exit /b 1
     echo Local worlds: %out%\FOnline.exe

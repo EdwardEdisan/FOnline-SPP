@@ -216,7 +216,13 @@ void DrawChosenTabs() // Export
     if(IsTurnBased())
     {
         if(chosen.IsTurnBasedTurn())
-            DrawTab(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), int(GetTurnBasedTime() / 1000), COLOR_DGREEN);
+        {
+            uint remaining = GetTurnBasedTime();
+            if(remaining == 0xFFFFFFFF)
+                DrawTab(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), COLOR_DGREEN);
+            else
+                DrawTab(GetMsgStr(TEXTMSG_GAME, STR_YOU_TURN_TITLE), int(remaining / 1000 + (remaining % 1000 != 0 ? 1 : 0)), COLOR_DGREEN);
+        }
         else
             DrawTab(GetMsgStr(TEXTMSG_GAME, STR_TURN_BASED_TITLE), COLOR_DRED);
     }

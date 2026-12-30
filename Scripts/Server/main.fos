@@ -212,6 +212,7 @@ void init()
 // Call on start server.
 bool start()
 {
+    Log(__WorldCombatMode == COMBAT_MODE_TURN_BASED ? "World combat mode TurnBased" : "World combat mode RealTime");
     // Send info about others critters
     // Remember:
     // - all this info can be hacked in client;
@@ -1893,8 +1894,7 @@ void critter_init(Critter& cr, bool firstTime)
 
         cr.ModeBase[MODE_NO_RUN] = modeRun;
 
-		if( cr.Mode[MODE_DEFAULT_COMBAT] == COMBAT_MODE_ANY )
-			cr.ModeBase[MODE_DEFAULT_COMBAT] = COMBAT_MODE_REAL_TIME;
+		cr.ModeBase[MODE_DEFAULT_COMBAT] = __WorldCombatMode;
 
         UpdateFactionsInfo(cr);
 

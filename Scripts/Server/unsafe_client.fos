@@ -1661,17 +1661,7 @@ void unsafe_FactionInfo(Critter& player, int, int, int, string@, array<int>@)
 
 void unsafe_CombatMode(Critter& player, int mode, int, int, string@, array<int>@)
 {
-    if(mode < COMBAT_MODE_ANY || mode > COMBAT_MODE_TURN_BASED)
-    {
-        Log("Player " + player.Name + "<" + player.Id + "> sent invalid combat mode<" + mode + ">");
-        return;
-    }
-
-    if(player.Param[MODE_DEFAULT_COMBAT] == mode)
-        return;
-
-    // DLog( "Combat mode change for "+player.Name+"<"+player.Id+"> : "+player.Param[MODE_DEFAULT_COMBAT]+" -> "+mode );
-    player.ParamBase[MODE_DEFAULT_COMBAT] = mode;
+    player.Say(SAY_NETMSG, __WorldCombatMode == COMBAT_MODE_TURN_BASED ? "World combat mode is turn-based." : "World combat mode is real-time.");
 }
 
 

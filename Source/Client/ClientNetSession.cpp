@@ -153,6 +153,11 @@ void FOClient::Net_OnGameInfo()
     SetDayTime( true );
     IsTurnBased = turn_based;
     if( !IsTurnBased )
+    {
+        turnClock = {};
+        TurnBasedCurCritterId = 0;
+    }
+    if( !IsTurnBased )
         HexMngr.SetCritterContour( 0, 0 );
     NoLogOut = no_log_out;
 }

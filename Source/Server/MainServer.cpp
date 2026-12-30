@@ -1,4 +1,6 @@
 #include "Core.h"
+#include "WorldCombat.h"
+#include "SandboxSettings.h"
 
 #include <locale.h>
 #include <regex>
@@ -100,6 +102,7 @@ static bool SelectWorld( int argc, char** argv )
         else if( !std::strncmp( argv[i], "--WorldId=", 10 ) )
             return false;
     }
+    WorldCombat::solo = CommandLine->IsOption( "LocalSession" );
     if( !count )
         return true;
 
@@ -113,6 +116,14 @@ static bool SelectWorld( int argc, char** argv )
     }
 
     WorldStorage::worldRoot = "Worlds" DIR_SLASH_S + id + DIR_SLASH_S;
+    Sandbox::Rules rules;
+    if( !Sandbox::Load( WorldStorage::worldRoot, rules ) )
+    {
+        fprintf( stderr, "Invalid sandbox.cfg in selected world.\n" );
+        return false;
+    }
+    WorldCombat::playerSeconds = rules.seconds;
+    WorldCombat::mode = rules.turnBased ? COMBAT_MODE_TURN_BASED : COMBAT_MODE_REAL_TIME;
     const string root = WorldStorage::worldRoot + "save" DIR_SLASH_S;
     return FileManager::SetPathType( PATH_SERVER_SAVE, root.c_str() ) &&
            FileManager::SetPathType( PATH_SERVER_CLIENTS, (root + "clients").c_str() ) &&

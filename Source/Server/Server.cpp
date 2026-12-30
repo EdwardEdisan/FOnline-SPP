@@ -443,7 +443,7 @@ void FOServer::DeleteClientFile( const char* client_name )
     if( !FileRename( old_client_fname, new_client_fname ) )
     {
         WriteLogF( _FUNC_, " - Fail to rename from<%s> to<%s>.\n", old_client_fname, new_client_fname );
-        FileClose( FileOpen( "cache_fail", true ) );
+        FileClose( FileOpen( WorldStorage::ClientCacheMarker().c_str(), true ) );
     }
 }
 
@@ -3569,7 +3569,7 @@ bool FOServer::InitReal()
     {}                                                // Mapper scripts
     if( !ReloadExternalScripts( APP_TYPE_CLIENT ) )
         return false;                                 // Client scripts, after language packs initialization
-    if( FileExist( "save/publishing" ) )
+    if( FileExist( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ) ) )
     {
         WriteLog( "Interrupted world publication. Restore from save-backups before starting.\n" );
         return false;
@@ -4228,9 +4228,9 @@ bool FOServer::LoadClientsData()
     char        cache_fname[MAX_FOPATH];
     Str::Format( cache_fname, "%sclients_list.txt", clients_path );
 
-    if( FileExist( "cache_fail" ) )
+    if( FileExist( WorldStorage::ClientCacheMarker().c_str() ) )
     {
-        FileDelete( "cache_fail" );
+        FileDelete( WorldStorage::ClientCacheMarker().c_str() );
         FileDelete( cache_fname );
     }
 
@@ -4620,7 +4620,7 @@ void FOServer::SaveWorld()
 {
     DirectWorldSave output;
     char auto_fname[MAX_FOPATH] = {};
-    if( !WorldSaveManager && FileExist( "save/publishing" ) )
+    if( !WorldSaveManager && FileExist( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ) ) )
     {
         WorldStorage::Error( "previous interrupted publication" );
         return;
@@ -4697,7 +4697,7 @@ void FOServer::SaveWorld()
     FileHandle marker;
     if( !WorldSaveManager )
     {
-        marker.reset( FileOpen( "save/publishing", true, true ) );
+        marker.reset( FileOpen( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ), true, true ) );
         if( !marker )
         {
             WorldStorage::Error( "cannot mark save in progress" );
@@ -4740,7 +4740,7 @@ void FOServer::SaveWorld()
             return;
         }
         marker.reset();
-        if( !FileDelete( "save/publishing" ) )
+        if( !FileDelete( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ) ) )
         {
             WorldStorage::Error( "cannot finalize publication" );
             return;
@@ -4781,7 +4781,8 @@ bool FOServer::LoadWorld( const char* fname )
 
         if( !file )
         {
-            if( FileExist( "save-backups/current" ) || FileExist( "save-backups/previous" ) )
+            const string backups = WorldStorage::worldRoot + "save-backups/";
+            if( FileExist( (backups + "current").c_str() ) || FileExist( (backups + "previous").c_str() ) )
             {
                 WriteLog( "Missing world with existing backups. Restore before starting.\n" );
                 return false;
@@ -5068,7 +5069,7 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
 
         Str::Format( fname, "%sworld%04d.fo", save_path, SaveWorldIndex + 1 );
         WorldStorage::PendingFile world( fname );
-        bool ok = world.Get() != nullptr && !FileExist( "save/publishing" );
+        bool ok = world.Get() != nullptr && !FileExist( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ) );
         for( size_t i = 0; ok && i < WorldSaveDataBufCount; ++i )
         {
             size_t bytes = WORLD_SAVE_DATA_BUFFER_SIZE;
@@ -5083,7 +5084,7 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
         FileHandle marker;
         if( ok && ClientsSaveDataCount )
         {
-            marker.reset( FileOpen( "save/publishing", true, true ) );
+            marker.reset( FileOpen( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ), true, true ) );
             ok = marker != nullptr;
         }
         for( uint i = 0; ok && i < ClientsSaveDataCount; ++i )
@@ -5099,7 +5100,7 @@ void FOServer::Dump_Work( void* data [[maybe_unused]] )
         if( ok && marker )
         {
             marker.reset();
-            ok = FileDelete( "save/publishing" );
+            ok = FileDelete( FileManager::GetFullPath( "publishing", PATH_SERVER_SAVE ) );
         }
         if( ok )
         {

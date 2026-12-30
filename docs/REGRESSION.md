@@ -24,6 +24,8 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 | Stability | CheckServerStability.cmake and CheckServerASan.cmake | Both passed 120 seconds of game-loop observation. This excludes startup time |
 | Bytecode restart | Release check-script-restart | Fresh process restored the mob cache and completed shutdown |
 | Script memory | check-script-memory | Release and ASan returned zero outstanding AngelScript blocks after shutdown |
+| Local menu | [TestSessions.ps1](../tests/TestSessions.ps1) after Build.bat Release | Passed with two world names, including Unicode. Tested metadata, list rows, A ? B ? A, cancellation, duplicate launch rejection, occupied port, simulated client failure and final commits. A separate owner-exit test saved OwnerTest and stopped the writer. |
+| Named worlds | [TestWorldIds.ps1](../tests/TestWorldIds.ps1) after Build.bat Release | Passed on the working tree based on 80ab139. A used the save manager, B used direct writes. Verified independent generation numbering, invalid ID rejection, interrupted publication, targeted recovery, missing world detection and original layout isolation. See [populated world checks](SESSION-AUDIT.md#named-world-follow-up). |
 | World memory | check-world-memory | Release and ASan reported zero outstanding NPCs, items, item contents, maps and locations |
 | Asset and inventory checks | Git LFS fsck for objects and pointers, archive digest comparison, GetNativeInventory.ps1 | Passed. All 461 native rows matched the recorded path and target sets |
 

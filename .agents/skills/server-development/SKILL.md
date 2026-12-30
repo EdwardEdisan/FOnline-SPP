@@ -11,6 +11,8 @@ Trace startup in Source/Server/MainServer.cpp and find the handler in Source/Ser
 
 ## Work in the right tree
 
+For session changes, trace who starts and stops each process. Enforce access and world rules on the server. Verify that leaving a remote game keeps the dedicated server running and that local shutdown finishes pending writes. See [session management](../session-management/SKILL.md).
+
 Use a separate server directory and port. Exercise acceptance, rejection, disconnect and teardown paths. For world mutations record the initial value and ownership before transfer.
 
 ## Verify and report

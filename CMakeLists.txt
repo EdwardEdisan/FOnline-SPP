@@ -46,6 +46,17 @@ if(SPP_ASAN)
     include(cmake/AddressSanitizer.cmake)
 endif()
 
-add_custom_target(x64-tools ALL DEPENDS ClientGL MapperGL Server ASCompiler ScriptExtensions AngelScriptX64)
+set(session_dir "${CMAKE_CURRENT_SOURCE_DIR}/Tools/SessionManager")
+set(session_exe "${CMAKE_CURRENT_BINARY_DIR}/Source/Engine/FOnline.exe")
+add_custom_command(OUTPUT "${session_exe}"
+    COMMAND "${CMAKE_COMMAND}" -E make_directory "${CMAKE_CURRENT_BINARY_DIR}/Source/Engine"
+    COMMAND "$ENV{WINDIR}/Microsoft.NET/Framework64/v4.0.30319/csc.exe"
+        /nologo /target:winexe /platform:x64 /optimize+ /reference:System.Web.Extensions.dll
+        "/out:$<SHELL_PATH:${session_exe}>" Session.cs Menu.cs
+    WORKING_DIRECTORY "${session_dir}"
+    DEPENDS "${session_dir}/Session.cs" "${session_dir}/Menu.cs"
+    VERBATIM)
+add_custom_target(SessionManager DEPENDS "${session_exe}")
+add_custom_target(x64-tools ALL DEPENDS SessionManager ClientGL MapperGL Server ASCompiler ScriptExtensions AngelScriptX64)
 include(cmake/StageTargets.cmake)
 include(cmake/CheckTargets.cmake)

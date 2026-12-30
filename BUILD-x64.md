@@ -123,6 +123,24 @@ For compiler warnings capture a fresh build log and run `cmake -DLOG=build/warni
 
 ## World saves and recovery
 
+### Play from the local world menu
+
+Run `Build.bat Release`, then `Deploy.bat Release`. The full build uses the Windows .NET Framework 4.x x64 C# compiler for the launcher. Start `runtime\x64\FOnline.exe` without starting Server.exe first. Enter a display name, click **Create world**, then **Play**. The client opens after the server has loaded the world. Register or log in as usual. Close the client to finish saving and return to the list. Select a different row and click **Play** to switch.
+
+Keep the whole world directory including world.json when moving a campaign. The menu also lists existing named directories and the original installation save when present. If startup fails, check Server/FOnlineServer.log, confirm the configured port is free and close any other server in the same installation. Use a matching server and launcher from the same build. The tracked prebuilt package may predate the menu.
+
+### Select a world
+
+Use a newly built Release server and the matching staged recovery script. In the server directory run `./Server.exe --Start --FileLog --WorldId A`. Shut down normally and wait for the final commit and process exit. Run the same command with B, then A to return. A new name starts a new world. Check spelling before starting. Omitting the option keeps the original save layout.
+
+Use one identifier of 1–48 ASCII letters, digits, underscores or hyphens starting with a letter or digit. Avoid Windows device names and names differing only by case. Use a space between option and value. Named worlds support local server processes. The service option is excluded. Only one process may own the installation at a time.
+
+Each named world owns `Worlds/<WorldId>/save` and `Worlds/<WorldId>/save-backups`. Back up the whole selected world while stopped. Never combine files from different worlds. Existing saves stay where they are. No automatic migration occurs.
+
+To recover A, stop the server and run `./Restore-World.ps1 -WorldId A -Generation current` beside Server.exe. The script preserves the old tree under A. Restart with the same ID and verify the loaded generation and character state. Omit -WorldId only for the original layout.
+
+### Original layout
+
 WorldSaveTime controls the periodic interval in minutes. The source default is 60. Normal server shutdown requests a final save. Keep `save/worldNNNN.fo`, `save/clients`, bans and backups together. Always verify completion in the server log.
 
 1. Stop the server and back up the entire save and save-backups directories outside the installation.

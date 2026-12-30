@@ -12,6 +12,7 @@ foreach ($file in "$root\Content\fallout.dat","$root\Content\assets\base.zip") {
 }
 & "$PSScriptRoot\StageGame.ps1" -Profile Runtime -Dest $game -LibDir $extensions -Port 2241
 Move-Item "$game\server-data.sha256.csv" $work
+Copy-Item "$bin\FOnline.exe" "$game"
 Copy-Item "$bin\ClientGL.exe" "$game\Client"
 Copy-Item "$bin\Server.exe" "$game\Server"
 Copy-Item "$bin\MapperGL.exe" "$game\Mapper"

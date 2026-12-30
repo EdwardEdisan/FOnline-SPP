@@ -12,6 +12,7 @@
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
 #include "Server.h"
+#include "WorldStorage.h"
 #include "Text.h"
 
 using namespace std;
@@ -1717,7 +1718,7 @@ void FOServer::Process_UserRegister( Client* cl )
     }
     else
     {
-        FileClose( FileOpen( "cache_fail", true ) );
+        FileClose( FileOpen( WorldStorage::ClientCacheMarker().c_str(), true ) );
     }
 
     // Notify

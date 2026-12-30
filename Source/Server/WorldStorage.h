@@ -13,6 +13,13 @@ namespace WorldStorage
     namespace fs = std::filesystem;
     inline std::atomic<bool> failed { false };
     inline std::recursive_mutex publication;
+    // Empty for the original installation layout. Set once before worker threads start.
+    inline std::string worldRoot;
+
+    inline std::string ClientCacheMarker()
+    {
+        return worldRoot + "cache_fail";
+    }
 
     inline fs::path Path( const std::string& name )
     {

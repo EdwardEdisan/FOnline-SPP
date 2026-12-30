@@ -1,0 +1,4 @@
+interface:
+  display_name: "SPP Session management"
+  short_description: "Manage local and multiplayer sessions and world time"
+  default_prompt: "Use $session-management to trace and verify session changes in FOnline SPP. Preserve world continuity and report untested transitions."

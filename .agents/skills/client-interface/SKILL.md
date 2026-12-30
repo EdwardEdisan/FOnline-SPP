@@ -11,6 +11,8 @@ Trace the screen through Source/Client/ClientInterface files and Scripts/Client.
 
 ## Work in the right tree
 
+For session menus, distinguish choosing a world from switching the controlled character. Derive pause, save and hosting actions from server permissions. Check failed startup and cancellation return to a usable menu without leaving a local server behind. See [session management](../session-management/SKILL.md).
+
 Keep hit testing and drawing in the same coordinate space. Check automatic scaling and a manual scale with different aspect ratios. Account for modal overlays, focus and cancellation.
 
 ## Verify and report

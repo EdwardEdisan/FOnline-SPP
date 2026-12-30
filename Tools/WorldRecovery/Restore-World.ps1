@@ -1,12 +1,23 @@
 [CmdletBinding(SupportsShouldProcess)]
-param([ValidateSet('current', 'previous')][string]$Generation = 'current')
+param(
+    [ValidateSet('current', 'previous')][string]$Generation = 'current',
+    [string]$WorldId
+)
 
 $ErrorActionPreference = 'Stop'
-$source = Join-Path $PSScriptRoot "save-backups/$Generation"
-$live = Join-Path $PSScriptRoot 'save'
+$root = $PSScriptRoot
+if ($PSBoundParameters.ContainsKey('WorldId')) {
+    if ($WorldId -cnotmatch '\A[A-Za-z0-9][A-Za-z0-9_-]{0,47}\z' -or
+        $WorldId -match '\A(CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])\z') {
+        throw 'Invalid WorldId'
+    }
+    $root = Join-Path $PSScriptRoot "Worlds/$WorldId"
+}
+$source = Join-Path $root "save-backups/$Generation"
+$live = Join-Path $root 'save'
 $id = [guid]::NewGuid().ToString('N')
-$old = Join-Path $PSScriptRoot "save-recovery-$id"
-$stage = Join-Path $PSScriptRoot "save-recovery-$id.new"
+$old = Join-Path $root "save-recovery-$id"
+$stage = Join-Path $root "save-recovery-$id.new"
 if (!$PSCmdlet.ShouldProcess($live, "Restore $Generation and preserve existing files in $old")) { return }
 
 # The server takes the same exclusive lock before opening logs or loading saves.

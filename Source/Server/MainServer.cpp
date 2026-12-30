@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include <locale.h>
+#include <regex>
 
 #include "Access.h"
 #include "BufferManager.h"
@@ -88,6 +89,77 @@ int              GUISizeMod = 0;
 void ServiceMain( bool as_service );
 # endif
 
+// A world is selected once per process, before the client index is read.
+static bool SelectWorld( int argc, char** argv )
+{
+    int count = 0;
+    for( int i = 1; i < argc; ++i )
+    {
+        if( !std::strcmp( argv[i], "--WorldId" ) )
+            ++count;
+        else if( !std::strncmp( argv[i], "--WorldId=", 10 ) )
+            return false;
+    }
+    if( !count )
+        return true;
+
+    const string id = CommandLine->GetStr( "WorldId" );
+    static const regex valid( "[A-Za-z0-9][A-Za-z0-9_-]{0,47}" );
+    static const regex device( "CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9]", regex::icase );
+    if( count != 1 || CommandLine->IsOption( "Service" ) || !regex_match( id, valid ) || regex_match( id, device ) )
+    {
+        fprintf( stderr, "Expected one --WorldId NAME outside service mode (1-48 ASCII letters, digits, _ or -).\n" );
+        return false;
+    }
+
+    WorldStorage::worldRoot = "Worlds" DIR_SLASH_S + id + DIR_SLASH_S;
+    const string root = WorldStorage::worldRoot + "save" DIR_SLASH_S;
+    return FileManager::SetPathType( PATH_SERVER_SAVE, root.c_str() ) &&
+           FileManager::SetPathType( PATH_SERVER_CLIENTS, (root + "clients").c_str() ) &&
+           FileManager::SetPathType( PATH_SERVER_BANS, (root + "bans").c_str() );
+}
+
+#ifdef FO_WINDOWS
+// The launcher owns these events. A new pair is created for every server process.
+static int RunLocalSession()
+{
+    const string key = CommandLine->GetStr( "LocalSession" );
+    const int ownerId = CommandLine->GetInt( "SessionOwner", 0 );
+    const int port = ConfigFile->GetInt( SECTION_SERVER, "Port", 4000 );
+    if( !regex_match( key, regex( "[0-9a-f]{32}" ) ) || ownerId <= 0 ||
+        port <= 0 || port > UINT16_MAX || port != CommandLine->GetInt( "SessionPort", 0 ) )
+        return 2;
+
+    const string prefix = "Local\\SPP-" + key;
+    FileHandle ready( OpenEventA( EVENT_MODIFY_STATE, FALSE, (prefix + "-ready").c_str() ) );
+    FileHandle stop( OpenEventA( SYNCHRONIZE, FALSE, (prefix + "-stop").c_str() ) );
+    FileHandle owner( OpenProcess( SYNCHRONIZE, FALSE, static_cast<DWORD>( ownerId ) ) );
+    if( !ready || !stop || !owner )
+        return 2;
+
+    LogToFile( "FOnlineServer.log" );
+    Script::SetLogDebugInfo( true );
+    StartGameLoop();
+    SyncManager::GetForCurThread()->UnlockAll();
+    HANDLE ends[] = { stop.get(), owner.get() };
+    while( !LoopFinished )
+    {
+        if( WaitForMultipleObjects( 2, ends, FALSE, 100 ) != WAIT_TIMEOUT )
+        {
+            FOQuit = true;
+            break;
+        }
+        if( LoopInitialized.exchange( false ) && !SetEvent( ready.get() ) )
+        {
+            FOQuit = true;
+            break;
+        }
+    }
+    LoopThread.Wait();
+    return LoopSucceeded ? 0 : 1;
+}
+#endif
+
 // Main
 int main( int argc, char** argv )
 {
@@ -117,6 +189,8 @@ int main( int argc, char** argv )
         RestoreMainDirectory();
 
     #ifdef FO_WINDOWS
+    if( CommandLine->IsOption( "LocalSession" ) && CommandLine->IsOption( "Service" ) )
+        return 2;
     // Own this installation before opening logs or touching the save directory.
     FileHandle instance;
     if( !CommandLine->IsOption( "Service" ) )
@@ -128,7 +202,7 @@ int main( int argc, char** argv )
             const char* reason = GetLastError() == ERROR_SHARING_VIOLATION ?
                 "Server already running in this directory." : "Cannot lock the server directory.";
             fprintf( stderr, "%s\n", reason );
-            if( !CommandLine->IsOption( "SmokeTest" ) )
+            if( !CommandLine->IsOption( "SmokeTest" ) && !CommandLine->IsOption( "LocalSession" ) )
                 MessageBoxA( nullptr, reason, "Server", MB_OK | MB_ICONERROR );
             return 2;
         }
@@ -140,6 +214,8 @@ int main( int argc, char** argv )
     LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_SERVER_ROOT ) );
     GAME_OPTION_EXT( ConfigFile ) = ConfigFile;
     GetServerOptions();
+    if( !SelectWorld( argc, argv ) )
+        return 2;
 
     // Timer
     Timer::Init();
@@ -157,6 +233,17 @@ int main( int argc, char** argv )
 
     // Init event
     GameInitEvent.Disallow();
+
+    #ifdef FO_WINDOWS
+    if( CommandLine->IsOption( "LocalSession" ) )
+    {
+        const int result = RunLocalSession();
+        Timer::Finish();
+        delete CommandLine;
+        UnloadConfigFile();
+        return result;
+    }
+    #endif
 
     // Service
     if( CommandLine->IsOption( "Service" ) )
@@ -971,6 +1058,8 @@ int main( int argc, char** argv )
     // Options
     LoadConfigFile( FileManager::GetFullPath( GetConfigFileName(), PATH_ROOT ) );
     GetServerOptions();
+    if( !SelectWorld( argc, argv ) )
+        return 2;
 
     // Threading
     Thread::SetCurrentName( "Daemon" );

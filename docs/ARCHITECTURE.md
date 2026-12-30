@@ -36,6 +36,42 @@ Build client, mapper, server, ASCompiler and the eight extension DLLs from compa
 
 Only the server owns the world and character files. A normal shutdown completes pending writes. Keep `Server/save`, `Server/save-backups` and recovery snapshots outside distribution inputs. Keep each component's logs, caches and settings with that component. See [recovery procedures](../BUILD-x64.md#world-saves-and-recovery).
 
+### Local session lifecycle
+
+[FOnline.exe](../Tools/SessionManager/Menu.cs) is a Windows Forms launcher beside Client and Server. [Session.cs](../Tools/SessionManager/Session.cs) creates a GUID directory via a temporary sibling, saves the display name, ID, UTC creation time and schema in world.json, and discovers older named worlds without metadata. Last save comes from the numbered files. The original layout is selectable when present. The launcher never writes simulation data.
+
+Each Play request creates a fresh pair of Windows events. [MainServer.cpp](../Source/Server/MainServer.cpp) opens them and the launcher's process handle. The local path follows the same installation lock, Init, MainLoop and Finish as a manual server. It skips the administration panel and server window. Successful initialization signals readiness. The client receives loopback connection options for this process only. It retains the existing login and registration screens.
+
+Cancellation, client exit and launcher termination request normal server shutdown. The menu waits for its own server to exit before allowing another selection. A failed save is reported through the server exit status. A five-minute startup timeout requests shutdown and leaves the writer time to finish.
+
+### Planned session behavior
+
+The [session plan](SINGLE-PLAYER.md) defines the target for single player and multiplayer. Cooperative play uses multiplayer rules. The server owns the world timeline and saves all associated characters together. Switching characters or losing the last playable character must preserve the world. Simulation controls must leave connection maintenance responsive.
+
+### Independent worlds — storage boundary
+
+Keep one active world per server process. The optional startup argument `--WorldId A` selects a campaign. A generation identifies a snapshot within that campaign. A future slot will name a retained generation. Session IDs, ports, account names and character IDs never select a save directory. Scope character and item references to the world, since separate campaigns may allocate the same numeric IDs.
+
+~~~text
+Worlds/<WorldId>/
+  world.json             optional launcher metadata, separate from save generations
+  save/                  active world files, clients/, bans/ and publication marker
+  save-backups/          current and previous recovery generations
+  cache_fail             temporary client index rebuild marker
+~~~
+
+[MainServer.cpp](../Source/Server/MainServer.cpp) overrides [FileManager.cpp](../Source/Engine/Shared/FileManager.cpp) entries 38–40 before loading client data. Omitting the option preserves the original paths. [WorldStorage.h](../Source/Server/WorldStorage.h) derives backups from the world path. The server and [Restore-World.ps1](../Tools/WorldRecovery/Restore-World.ps1) share one installation lock because logs and caches still share an installation. Switch worlds by stopping and restarting the server. See [commands](../BUILD-x64.md#select-a-world).
+
+#### Remaining design targets
+
+1. Resolve and lock the chosen world before loading the client index. Keep scripts, maps and engine configuration in their existing component roots. Bind a new session to the selected world and its connection policy. Opening it to guests keeps the same identity.
+2. Save a synchronized generation of simulation state, clock, persistent events, quest variables and the complete matching client tree, including inactive characters and ID counters. Wait for the writer to finish. Stage a slot with world ID, generation, format version and file checksums. Publish only after verification. Keep retained slots outside automatic rotation.
+3. To restore, stop admission, finish writes and disconnect clients. Check world identity, schema and contents before replacing the active tree under lock. Preserve the previous tree for recovery. Restart with the selected generation alone so a higher file number cannot override the choice. Roll back the entire tree on failure.
+4. For legacy import, copy a stopped installation's complete save and backup trees into a fresh world. Validate loading and references before making it selectable. Keep the original untouched. Existing client files contain login data. Keep them private and defer public slot export and account conversion until ownership is defined.
+5. Test A → B → A with overlapping local IDs, distinct quest values, pending events and items. Verify isolation after restoring an older A slot and after an interrupted write. Include a world with no playable characters. Changing control or losing the last character must never implicitly load a slot.
+
+See the [session audit](SESSION-AUDIT.md) for evidence and remaining coverage.
+
 ## 6. Verify a change
 
 1. Trace the source, generator, deployed copy, reader and writer. Check both grouped Game paths and local runtime paths.

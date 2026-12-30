@@ -11,6 +11,8 @@ Classify the key by reader. Engine.cfg belongs to native code, Client.cfg to scr
 
 ## Work in the right tree
 
+For session profiles, trace connection settings separately from server-owned world rules. Check defaults, overrides and effective values on a fresh stage and an upgrade. Opening a world to guests must be explicit. Verify private access after closing it. See [session management](../session-management/SKILL.md).
+
 Trace first-run copies and update conditions in cmake/StageGame.ps1. Check FOConfig and Tools/Shared/GamePaths.cs. Preserve unknown keys, comments, encoding and independent edits.
 
 ## Verify and report

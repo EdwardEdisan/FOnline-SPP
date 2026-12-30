@@ -20,6 +20,7 @@ Use the relevant project skill for the task. If the catalog omits it, read its l
 | [Regression testing](.agents/skills/testing/SKILL.md) | Run reproducible tests on isolated installations |
 | [Documentation](.agents/skills/documentation/SKILL.md) | Maintain English guides, indexes and agent instructions |
 | [Server development](.agents/skills/server-development/SKILL.md) | Implement server simulation and lifecycle changes |
+| [Session management](.agents/skills/session-management/SKILL.md) | Coordinate single player, multiplayer, hosting, world continuity and time |
 | [World persistence](.agents/skills/world-recovery/SKILL.md) | Test save generations, corruption and recovery |
 | [Extension ABI](.agents/skills/native-extensions/SKILL.md) | Keep SDK headers and script DLLs compatible |
 | [Graphics and media](.agents/skills/graphics-media/SKILL.md) | Check OpenGL, resource decoding and audio playback |
@@ -30,6 +31,8 @@ Use the relevant project skill for the task. If the catalog omits it, read its l
 | [Repository maintenance](.agents/skills/repository-maintenance/SKILL.md) | Review Git moves, LFS files and repository hygiene |
 
 ## Protect the workspace
+
+For session changes, follow the [session plan](docs/SINGLE-PLAYER.md). Keep cooperative play within multiplayer and preserve the same world when control changes. Verify proposed behavior against the implementation.
 
 1. Run `git status --short` and inspect existing changes. Preserve others' edits. Distinguish source from the tracked package in `Game`, generated outputs in `build` and mutable installations in `runtime`.
 2. Follow local formatting and naming conventions. Separate mechanical moves from behavior changes. Put game rules in the module that owns the mechanic.

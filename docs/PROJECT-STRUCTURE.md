@@ -33,8 +33,8 @@ Start with the [architecture](ARCHITECTURE.md) for runtime behavior or the [depl
 Local skills and UI metadata. Start at [AGENTS.md](../AGENTS.md).
 
 ~~~text
-.agents/ (40)
-  skills/ (40)
+.agents/ (42)
+  skills/ (42)
     angelscript-development/ (2)
       agents/ (1)
     build-deploy/ (2)
@@ -68,6 +68,8 @@ Local skills and UI metadata. Start at [AGENTS.md](../AGENTS.md).
     script-indexes/ (2)
       agents/ (1)
     server-development/ (2)
+      agents/ (1)
+    session-management/ (2)
       agents/ (1)
     testing/ (2)
       agents/ (1)
@@ -313,7 +315,7 @@ Source/ (491)
 Desktop applications, editor libraries, development utilities, recovery script and vendor binaries.
 
 ~~~text
-Tools/ (398)
+Tools/ (400)
   CritableEditor/ (15)
     Properties/ (5)
   CritterProtoEditor/ (3)
@@ -356,6 +358,7 @@ Tools/ (398)
       scripts/ (6)
   ScriptHost/ (13)
     Properties/ (1)
+  SessionManager/ (2)  Local world menu and child process lifecycle
   Shared/ (5)  Editor modes, documents, common controls and game paths
   SourceTools/ (8)  Developer-only source metrics and formatting utilities
   ThirdParty/ (11)  External libraries, standalone tools and Java archives
@@ -396,7 +399,7 @@ cmake/ (25)
 English project guides, generated inventories and historical references.
 
 ~~~text
-docs/ (32)
+docs/ (35)
   reference/ (18)
     engine/ (8)
       changelog/ (1)
@@ -411,7 +414,7 @@ docs/ (32)
 Native probes, script fixtures, test stages, PowerShell integration checks and log analysis.
 
 ~~~text
-tests/ (50)
+tests/ (53)
 ~~~
 
 ### third_party

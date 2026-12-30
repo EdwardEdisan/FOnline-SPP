@@ -67,6 +67,7 @@ FOnline-BraveNewWorld.cbp
 /build/
 /runtime/
 
+/Game/Server/Worlds/
 /Game/Server/save/
 /Game/Server/save-backups/
 /Game/Server/dumps/

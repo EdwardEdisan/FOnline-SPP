@@ -11,6 +11,8 @@ Locate the target in Source/Engine/cmake and its source list in CMake. Distingui
 
 ## Work in the right tree
 
+For pause and time scaling, trace each timer from its clock source through scheduling and persistence. Keep network maintenance running while simulation pauses. Check a pending event across pause, resume, accelerated travel and reload for missed or duplicate execution. See [session management](../session-management/SKILL.md).
+
 Follow ownership across initialization, shutdown, script reload and error paths. For file lookups inspect Source/Engine/Shared/FileManager.cpp and the working directory. For ABI changes include the extension workflow.
 
 ## Verify and report

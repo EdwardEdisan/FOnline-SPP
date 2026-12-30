@@ -11,6 +11,8 @@ Identify the revision, toolchain, configuration, test input and expected observa
 
 ## Work in the right tree
 
+For session changes, cover private play, hosting and dedicated servers as applicable. Use separate client directories and a disposable world. Record server ownership, guest access and a shared world change before and after switching characters, restarting and returning to private play. See [session management](../session-management/SKILL.md).
+
 Use the regression matrix to select native, script, content, desktop, graphics and persistence checks. Avoid simultaneous builds in one Ninja directory or shared test ports. Keep initial failure logs when retrying.
 
 ## Verify and report

@@ -26,6 +26,8 @@ Start with [architecture](ARCHITECTURE.md), [build and recovery](../BUILD-x64.md
 
 ## Implementation order
 
+The [one-window and single-executable plan](SINGLE-EXECUTABLE.md) tracks the native menu, client and server separation, and eventual in-process hosting. Preserve these boundaries while implementing session features.
+
 Complete each phase in an isolated installation. Record the revision, changed paths, test evidence and remaining decisions in the [handoff](REFACTORING.md) as work progresses.
 
 ### 1. Establish the baseline

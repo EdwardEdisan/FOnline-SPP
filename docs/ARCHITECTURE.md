@@ -46,6 +46,8 @@ Cancellation, client exit and launcher termination request normal server shutdow
 
 ### Planned session behavior
 
+The [single-executable plan](SINGLE-EXECUTABLE.md) targets one persistent game window first, then one process for local play. The current launcher and server remain separate processes.
+
 The [session plan](SINGLE-PLAYER.md) defines the target for single player and multiplayer. Cooperative play uses multiplayer rules. The server owns the world timeline and saves all associated characters together. Switching characters or losing the last playable character must preserve the world. Simulation controls must leave connection maintenance responsive.
 
 ### Independent worlds — storage boundary

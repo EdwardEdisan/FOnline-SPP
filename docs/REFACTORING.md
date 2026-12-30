@@ -29,6 +29,8 @@ Edit the source that owns a file. For changes made through an installed editor, 
 
 ## Handoff
 
+Long-term target from `5d7e398` — [one game window and one executable](SINGLE-EXECUTABLE.md). Start the native menu work by checking which resources are available before login with an empty cache. Keep the hidden server until the client and server lifetimes are isolated.
+
 The [local session launcher](ARCHITECTURE.md#local-session-lifecycle) now coordinates startup, readiness, world selection and shutdown. Build and deploy Release, then use FOnline.exe at the installation root. Run [TestSessions.ps1](../tests/TestSessions.ps1) in Windows PowerShell after the full build. Multiplayer hosting, account selection and named save slots remain separate work.
 
 Session work based on `80ab139` — [two Release clients](SESSION-AUDIT.md) entered the same world. Inventory, nested items and quest values survived restart, reconnect and populated recovery. A persistent event fired once after restart. The server now selects [independent worlds](ARCHITECTURE.md#independent-worlds--storage-boundary) at startup. Run [TestWorldIds.ps1](../tests/TestWorldIds.ps1) after a Release build. Next, review server rules and multiplayer entry. Leave character design separate.

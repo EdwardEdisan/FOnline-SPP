@@ -6,6 +6,9 @@ Start with [architecture](ARCHITECTURE.md), [build and recovery](../BUILD-x64.md
 
 ## Design decisions
 
+- **Turn-based combat is the default for single player and multiplayer, including cooperative play.** Use it as the baseline for encounter design, AI, action points, balance and combat UI. Real-time combat requires an explicit choice or rule. This decision applies to combat only.
+- **Player turns have no time limit in single player.** In multiplayer, including cooperative play, the host or server administrator can set a turn duration or disable the limit. The server enforces the rule. Show a countdown only when a limit applies. Keep AI turns and other gameplay timers independent.
+
 - Offer **Single Player** and **Multiplayer** in one client. Cooperative play uses multiplayer rules. Keep one engine, server, script set and content tree.
 - Separate how players connect from how the world works. A local game starts a private server automatically. Multiplayer supports hosting and joining a dedicated or player-hosted server.
 - Keep account, roster and character lifecycle design in the separate [character notes](CHARACTERS.md). Session work only needs the world continuity guarantees below.
@@ -47,6 +50,10 @@ Complete each phase in an isolated installation. Record the revision, changed pa
 **Exit when** the same world can be identified across disconnect, restart and changes of control, including periods without an active character.
 
 ### 3. Add session management and rules
+
+- [ ] Align the [client template](../Config/Client/Engine.cfg), saved client preference and [server fallback](../Scripts/Server/main.fos) with the turn-based default. Preserve explicit choices. Check [encounter selection](../Scripts/Server/worldmap.fos) and map-specific overrides.
+- [ ] With fresh settings, verify that solo and two-player encounters start in turns. Check initiative, action points, end of turn, AI turns and return to exploration. Verify reconnect and an explicit real-time choice separately.
+- [ ] Trace [__TurnBasedTick](../Scripts/Shared/config.fos) and its consumers. Wait beyond 30 seconds in a solo turn with action points remaining and verify control stays with the player. Test manual turn completion, timed and unlimited multiplayer turns, and reconnect without resetting a running deadline.
 
 - [x] Add local world creation and selection, automatic startup, readiness checks and graceful shutdown. Only stop a server started by this session.
 - [ ] Add the multiplayer menu path and local profile selection. Coordinate with character design.

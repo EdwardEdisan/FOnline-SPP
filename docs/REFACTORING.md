@@ -29,6 +29,8 @@ Edit the source that owns a file. For changes made through an installed editor, 
 
 ## Handoff
 
+Combat design decision — [turn-based by default](SINGLE-PLAYER.md#design-decisions) in both modes. Solo player turns are unlimited. Multiplayer hosts and administrators can set or disable the turn limit. At 66786e8 the client template still selects real time (1) and server character initialization maps ANY to REAL_TIME. Implementation and gameplay verification remain open.
+
 Long-term target from `5d7e398` — [one game window and one executable](SINGLE-EXECUTABLE.md). Start the native menu work by checking which resources are available before login with an empty cache. Keep the hidden server until the client and server lifetimes are isolated.
 
 The [local session launcher](ARCHITECTURE.md#local-session-lifecycle) now coordinates startup, readiness, world selection and shutdown. Build and deploy Release, then use FOnline.exe at the installation root. Run [TestSessions.ps1](../tests/TestSessions.ps1) in Windows PowerShell after the full build. Multiplayer hosting, account selection and named save slots remain separate work.

@@ -296,6 +296,101 @@ static void CheckWorldMenuFrame( FOClient& client )
                 ++step;
                 frames = 0;
             }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckAuto" ) )
+            {
+                static ULONGLONG started = GetTickCount64();
+                static int saves = 0;
+                if( Applying() || message == "Creating world slot..." ) return;
+                if( saves < 4 )
+                {
+                    RequestWorldSave( saves++ != 0 );
+                    return;
+                }
+                if( GetTickCount64() - started < 15000 ) return;
+                frames = 120;
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckQuick" ) )
+            {
+                static int phase = -2;
+                static bool expanded = client.IntAddMess;
+                auto key = []( int code ) {
+                    for( int event : { FL_KEYDOWN, FL_KEYUP } )
+                    {
+                        MainWindow->KeyboardEvents.push_back( event );
+                        MainWindow->KeyboardEvents.push_back( code );
+                        MainWindow->KeyboardEventsText.push_back( "" );
+                    }
+                };
+                if( Applying() || message == "Creating world slot..." ) return;
+                WriteLog( "Quick check %d: %s.\n", phase, message.c_str() );
+                switch( phase++ )
+                {
+                case -2:
+                case -1:
+                    if( phase == 0 && client.IntAddMess == expanded ) { GameOpt.Quit = true; return; }
+                    MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+                    MainWindow->KeyboardEvents.push_back( FL_Shift_L );
+                    MainWindow->KeyboardEventsText.push_back( "" );
+                    key( FL_F + 5 );
+                    key( FL_F + 9 );
+                    MainWindow->KeyboardEvents.push_back( FL_KEYUP );
+                    MainWindow->KeyboardEvents.push_back( FL_Shift_L );
+                    MainWindow->KeyboardEventsText.push_back( "" );
+                    return;
+                case 0:
+                    if( client.IntAddMess != expanded || !Slots().empty() ) { GameOpt.Quit = true; return; }
+                    key( FL_F + 9 );
+                    return;
+                case 1: key( FL_F + 5 ); return;
+                case 2: key( FL_F + 5 ); return;
+                case 3: key( FL_F + 9 ); return;
+                case 4: key( 'y' ); step = 4; frames = 0; return;
+                }
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckManualSave" ) )
+            {
+                static bool requested = false;
+                if( !requested )
+                {
+                    RequestWorldSave();
+                    requested = true;
+                    return;
+                }
+                if( Applying() || message == "Creating world slot..." ) return;
+                static int reloadPhase = 0;
+                if( !reloadPhase && (message.find( "World saved: Manual-" ) != 0 || !client.IsConnected) )
+                {
+                    WriteLog( "Manual save failed: %s.\n", message.c_str() );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( !reloadPhase ) WriteLog( "Manual save passed: %s.\n", message.c_str() );
+                if( CommandLine->IsOption( "CheckReload" ) )
+                {
+                    auto press = []( int key ) {
+                        MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+                        MainWindow->KeyboardEvents.push_back( key );
+                        MainWindow->KeyboardEventsText.push_back( "" );
+                    };
+                    switch( reloadPhase++ )
+                    {
+                    case 0: client.TryExit(); return;
+                    case 1:
+                        GameOpt.MouseX = client.MoptOptions[0] + 2;
+                        GameOpt.MouseY = client.MoptOptions[1] + 2;
+                        client.MoptLMouseDown();
+                        client.MoptLMouseUp();
+                        return;
+                    case 2: press( 'l' ); return;
+                    case 3: press( FL_Enter ); return;
+                    case 4: press( FL_Escape ); return;
+                    case 5: press( FL_Enter ); return;
+                    case 6: press( 'y' ); step = 4; frames = 0; return;
+                    }
+                }
+                message.clear();
+                frames = 120;
+            }
             if( step == 2 && CommandLine->IsOption( "CheckSoloTurn" ) )
             {
                 static ULONGLONG start = 0;
@@ -364,6 +459,13 @@ static void CheckWorldMenuFrame( FOClient& client )
                 }
                 WriteLog( "Solo turn passed.\n" );
                 frames = 120;
+            }
+            if( step == 4 && client.IsConnected && client.Chosen && ++frames > 60 )
+            {
+                WriteLog( "Reload reconnect passed.\n" );
+                client.NetDisconnect();
+                Stop();
+                step = 3;
             }
             if( step == 2 && client.Chosen && ++frames > 120 )
             {

@@ -1,4 +1,5 @@
-param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules)
+param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules, [switch]$CheckReload, [switch]$CheckQuick, [switch]$CheckAuto)
+if ($CheckQuick) { $CheckReload = $true }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $dest = "$root\build\local-session-$([guid]::NewGuid())"
@@ -11,12 +12,33 @@ foreach ($role in 'Client','Server') {
 }
 $bin = "$root\build\x64\Source\Engine"
 Copy-Item "$bin\Server.exe" "$dest\Server"
-Copy-Item "$bin\FOnline.exe" $dest
+Copy-Item "$bin\ClientGL.exe" "$dest\FOnline.exe"
+if ($CheckReload -and (!$FixtureSave -or $CheckLiveRules -or $CheckSoloTurn)) { throw 'Use a separate login fixture for reload' }
 $arguments = '--CheckWorldMenu'
 if ($FixtureSave) {
     if (!$TestName -or !$TestPassword) { throw 'Use disposable test credentials.' }
     $fixture = New-Item "$dest\Server\Worlds\Fixture" -ItemType Directory
     Copy-Item -LiteralPath $FixtureSave -Destination "$($fixture.FullName)\save" -Recurse
+    if ($CheckAuto) {
+        if ($CheckReload -or $CheckSoloTurn -or $CheckLiveRules) { throw 'Run autosave separately' }
+        $arguments += ' --CheckAuto'
+        Set-Content "$fixture\autosave.ini" -Encoding ASCII -Value '[Slots]','IntervalSeconds=2','AutoKeep=2','QuickKeep=2'
+        $main = "$dest\Server\scripts\main.fos"
+        $encoding = [Text.Encoding]::GetEncoding(28591)
+        $source = [IO.File]::ReadAllText($main,$encoding)
+        $loop = [regex]'(?m)^uint loop\(\)\s*\{'
+        if ($loop.Matches($source).Count -ne 1) { throw 'Missing main loop' }
+        $inject = @"
+uint autoLoops = 0;
+$&
+    Critter@ autoPlayer = GetCritter(1);
+    if(valid(autoPlayer) && !_IsOffline(autoPlayer) && valid(autoPlayer.GetMap()) && ++autoLoops == 3)
+        autoPlayer.TransitToGlobal(true);
+"@
+        [IO.File]::WriteAllText($main,$loop.Replace($source,$inject),$encoding)
+    }
+    if ($CheckQuick) { $arguments += ' --CheckQuick' }
+    elseif ($CheckReload) { $arguments += ' --CheckManualSave --CheckReload' }
     if ($CheckLiveRules) {
         $CheckSoloTurn = $true
         $arguments += ' --CheckLiveRules'
@@ -55,6 +77,35 @@ if ($FixtureSave) {
         if ($log -notmatch 'Live sandbox passed' -or $rules -notcontains 'CombatMode=RealTime' -or
             $rules -notcontains 'MultiplayerTurnSeconds=35') { throw 'Live settings failed' }
         Write-Output 'Live rules passed.'
+    }
+    if ($CheckReload) {
+        if ($log -notmatch 'Reload reconnect passed' -or
+            [regex]::Matches($log,'Local world ready <Fixture>').Count -ne 2 -or
+            [regex]::Matches($log,'Local map loaded').Count -lt 2 -or
+            !(Test-Path "$fixture\save-recovery-slot-1\previous")) { throw 'Reload or reconnect failed' }
+        if ($CheckQuick) {
+            $quick = @(Get-ChildItem "$fixture\slots\Quick-*" -Directory | Sort-Object Name)
+            if ($quick.Count -ne 2) { throw 'Expected two quicksaves' }
+            $snapshot = Get-ChildItem "$($quick[-1].FullName)\data\world*.fo"
+        } else {
+            $snapshot = Get-ChildItem "$fixture\slots\Manual-*\data\world*.fo"
+        }
+        if (@($snapshot).Count -ne 1 -or !(Select-String -Path "$dest\Server\FOnlineServer.log" -SimpleMatch "Load world<Worlds\Fixture\save\$($snapshot.Name)>... complete" -Quiet)) { throw 'Wrong generation' }
+        Write-Output 'Reload passed.'
+    }
+    if ($CheckAuto) {
+        $serverLog = Get-Content "$dest\Server\FOnlineServer.log" -Raw
+        if ($serverLog -notmatch 'Auto world slot saved .*Location changed') { throw 'Missing transition save' }
+        foreach ($kind in 'Manual','Quick','Auto') {
+            $written = [regex]::Matches($serverLog,"$kind world slot saved <([^>]+)>")
+            $expected = if ($kind -eq 'Manual') { 1 } else { 2 }
+            $kept = @(Get-ChildItem "$fixture\slots\$kind-*" -Directory | Sort-Object Name)
+            if ($kept.Count -ne $expected -or ($kind -ne 'Manual' -and $written.Count -lt 3)) { throw "$kind rotation failed" }
+            for ($i=1; $i -le $expected; $i++) {
+                if ($kept[-$i].Name -ne $written[$written.Count-$i].Groups[1].Value) { throw "Wrong $kind generation" }
+            }
+        }
+        Write-Output 'Autosave and rotation passed.'
     }
     Write-Output 'Local login passed.'
     return

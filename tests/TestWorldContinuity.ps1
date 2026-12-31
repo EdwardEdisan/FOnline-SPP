@@ -1,4 +1,5 @@
-param([ValidateRange(1024,65535)][int]$Port = 36645, [string]$FixtureSave, [string]$FirstName, [string]$SecondName, [string]$TestPassword, [switch]$CheckSlots)
+param([ValidateRange(1024,65535)][int]$Port = 36645, [string]$FixtureSave, [string]$FirstName, [string]$SecondName, [string]$TestPassword, [switch]$CheckSlots, [switch]$CheckManualSave)
+if ($CheckManualSave) { $CheckSlots = $true }
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $server = Join-Path $root "build\continuity-$([guid]::NewGuid())\Server"
@@ -11,7 +12,7 @@ Copy-Item "$root\build\x64\Source\Engine\Server.exe" $server
 if (!$FixtureSave -or !$FirstName -or !$SecondName -or !$TestPassword) { throw 'Provide disposable ID 1 and 2 accounts' }
 $base = Split-Path $server -Parent
 & "$root\cmake\StageGame.ps1" -Profile Client -Dest "$base\Client" -Port $Port
-Copy-Item "$root\build\x64\Source\Engine\FOnline.exe" $base
+Copy-Item "$root\build\x64\Source\Engine\ClientGL.exe" "$base\FOnline.exe"
 $world = New-Item "$server\Worlds\Fixture" -ItemType Directory
 Copy-Item -LiteralPath $FixtureSave -Destination "$world\save" -Recurse
 & "$PSScriptRoot\StageWorldContinuity.ps1" -Server $server
@@ -31,6 +32,7 @@ $names = $FirstName,$SecondName,$FirstName,$SecondName
 if ($CheckSlots) { $names += $SecondName,$FirstName,$SecondName }
 foreach ($name in $names) {
     $argsMenu = "--CheckWorldMenu --CheckLocalLogin --UserName $name --UserPass $TestPassword"
+    if ($CheckManualSave -and !$phase) { $argsMenu += " --CheckManualSave" }
     $p = Start-Process "$base\FOnline.exe" -ArgumentList $argsMenu -WorkingDirectory $base -WindowStyle Hidden -PassThru
     if (!$p.WaitForExit(240000)) { $p.Kill(); throw "Timeout in phase $phase" }
     $client = Get-ChildItem "$base\Client\clientlogs\*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
@@ -48,31 +50,42 @@ foreach ($name in $names) {
     if ($fires -ne [int]($phase -eq 2)) { throw "Unexpected callback count $fires in phase $phase" }
     Write-Output "Phase $phase $previous $identity callbacks=$fires"
     if ($CheckSlots -and !$phase) {
+        $before = 'Before'
         $firstWorld = $previous
-        Invoke-Slot '--SaveSlot Before'
-        Invoke-Slot '--VerifySlot Before'
-        Invoke-Slot '--SaveSlot Before' -Reject
+        if ($CheckManualSave) {
+            if ($log -notmatch 'Manual world slot saved <(Manual-[0-9-]+)>' -or
+                !(Select-String -Path $client.FullName -SimpleMatch 'Manual save passed' -Quiet)) { throw 'Missing live slot' }
+            $before = $Matches[1]
+            $commits = [regex]::Matches($log,'World committed <Worlds\\Fixture\\save\\(world\d{4}\.fo)>')
+            if ($commits.Count -lt 2) { throw 'Missing separate exit commit' }
+            $previous = $commits[$commits.Count - 1].Groups[1].Value
+            if ($previous -eq $firstWorld -or !(Test-Path "$world\slots\$before\data\$firstWorld")) { throw 'Wrong manual snapshot' }
+        } else {
+            Invoke-Slot '--SaveSlot Before'
+        }
+        Invoke-Slot "--VerifySlot $before"
+        Invoke-Slot "--SaveSlot $before" -Reject
         Invoke-Slot '--SaveSlot ../bad' -Reject
-        $firstHash = Get-GenerationHash "$world\slots\Before\data"
+        $firstHash = Get-GenerationHash "$world\slots\$before\data"
     }
     if ($CheckSlots -and $phase -eq 3 -and !$round) {
         Invoke-Slot '--SaveSlot After'
         Invoke-Slot '--ListSlots'
-        if (((Get-Content "$base\slots.out" | Sort-Object) -join ',') -ne 'After,Before') { throw 'Unexpected slot list' }
+        if (((Get-Content "$base\slots.out" | Sort-Object) -join ',') -ne "After,$before") { throw 'Unexpected slot list' }
         $active = Get-GenerationHash "$world\save"
-        $checksum = "$world\slots\Before\sha256"
+        $checksum = "$world\slots\$before\sha256"
         $original = [IO.File]::ReadAllBytes($checksum)
         [IO.File]::WriteAllBytes($checksum, [byte[]]@(0))
-        Invoke-Slot '--LoadSlot Before' -Reject
+        Invoke-Slot "--LoadSlot $before" -Reject
         [IO.File]::WriteAllBytes($checksum, $original)
         $lock = [IO.File]::Open("$server\server.lock",'OpenOrCreate','ReadWrite','None')
-        try { Invoke-Slot '--LoadSlot Before' -Reject } finally { $lock.Dispose() }
+        try { Invoke-Slot "--LoadSlot $before" -Reject } finally { $lock.Dispose() }
         $pending = New-Item "$world\.slot-restore" -ItemType Directory
         Move-Item "$world\save" "$pending\previous"
         Move-Item "$world\save-backups" "$pending\previous-backups"
-        Invoke-Slot '--VerifySlot Before'
+        Invoke-Slot "--VerifySlot $before"
         if ((Get-GenerationHash "$world\save") -ne $active) { throw 'Interrupted restore changed live data' }
-        Invoke-Slot '--LoadSlot Before'
+        Invoke-Slot "--LoadSlot $before"
         if ((Get-GenerationHash "$world\save-recovery-slot-2\previous") -ne $active) { throw 'Missing pre-restore data' }
         Invoke-Slot '--SaveSlot Replay'
         if ((Get-GenerationHash "$world\slots\Replay\data") -ne $firstHash) { throw 'Wrong restored generation' }

@@ -2498,17 +2498,18 @@
 ####################################################################################################################################
 
 # F7 - on/off NPC name illuminating.
-# F9 - on/off bullet tracing.
+# Shift+F9 - toggle bullet tracing in debug mode.
 
 {2000000000}{}{
 Hot keys:
 
 (Ctrl +) F1 - (Old Mouse behaviour) Help on/off.
 F2, F3 - Save messages in a file, save a screenshot
-F4, F5 - Text input panels toggle, expand
+F4 - Toggle interface. Shift+F5 - Expand message panel.
+F5, F9 - Quicksave, quickload (private worlds only).
 F6, F7 - Player names display toggle, NPC names display toggle
 F8 - Mouse scrolling toggle (helps in window mode).
-F9 - Toggle player HP display.
+Shift+F9 - Toggle player HP display.
 F10 - Toggle TC area display.
 F11 - Toggle TC Messages / Full screen toggle
 F12 - Minimize client window.

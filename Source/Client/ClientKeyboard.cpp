@@ -7,6 +7,8 @@
 #include "Client.h"
 #include "GameOptions.h"
 #include "Keyboard.h"
+#include "LocalSession.h"
+#include <regex>
 #include "MsgStr.h"
 #include "Script.h"
 #include "ScriptReservedFunctions.h"
@@ -90,6 +92,36 @@ void FOClient::ParseKeyboard()
             continue;
         }
 
+        // Only the private session owner can request quick saves or restores.
+        if( (dikdw == DIK_F5 || dikdw == DIK_F9 || dikup == DIK_F5 || dikup == DIK_F9) &&
+            !Keyb::ShiftDwn && !Keyb::AltDwn && !Keyb::CtrlDwn && !GameOpt.DisableKeyboardEvents &&
+            IsConnected && Chosen && !ConsoleActive && GetActiveScreen() == CLIENT_SCREEN_NONE && LocalSession::CanEdit() )
+        {
+            if( !dikdw || LocalSession::Applying() ) continue;
+            if( dikdw == DIK_F5 )
+                LocalSession::RequestWorldSave( true );
+            else
+            {
+                static const regex quick( "Quick-[0-9]{8}-[0-9]{6}-[0-9]{3}" );
+                const auto names = LocalSession::Slots();
+                const auto latest = std::find_if( names.begin(), names.end(), []( const string& name ) {
+                    return regex_match( name, quick );
+                } );
+                if( latest == names.end() )
+                {
+                    AddMess( MSGBOX_GAME, names.empty() ? LocalSession::message.c_str() : "No quicksave available." );
+                    continue;
+                }
+                TryExit();
+                if( GetActiveScreen() == CLIENT_SCREEN_MENU )
+                {
+                    LocalSession::quickLoad = *latest;
+                    LocalSession::liveEditor = true;
+                }
+            }
+            continue;
+        }
+
         // Key script event
         bool script_result = false;
         if( dikdw && Script::PrepareContext( ClientFunctions.KeyDown, _FUNC_, "Game" ) )
@@ -159,10 +191,6 @@ void FOClient::ParseKeyboard()
                     IntVisible = !IntVisible;
                     MessBoxGenerate();
                     break;
-                case DIK_F5:
-                    IntAddMess = !IntAddMess;
-                    MessBoxGenerate();
-                    break;
                 case DIK_F6:
                     GameOpt.ShowPlayerNames = !GameOpt.ShowPlayerNames;
                     break;
@@ -180,10 +208,6 @@ void FOClient::ParseKeyboard()
                     GameOpt.ScrollMouseUp = false;
                     break;
 
-                case DIK_F9:
-                    if( GameOpt.DebugInfo )
-                        HexMngr.SwitchShowTrack();
-                    break;
                 case DIK_F10:
                     if( GameOpt.DebugInfo )
                         HexMngr.SwitchShowHex();
@@ -300,6 +324,17 @@ void FOClient::ParseKeyboard()
 					if (Keyb::CtrlDwn)
 						LegacyMouseCursor = !LegacyMouseCursor;
 					break;
+                case DIK_F5:
+                    if( Keyb::ShiftDwn && !Keyb::CtrlDwn && !Keyb::AltDwn )
+                    {
+                        IntAddMess = !IntAddMess;
+                        MessBoxGenerate();
+                    }
+                    break;
+                case DIK_F9:
+                    if( GameOpt.DebugInfo && Keyb::ShiftDwn && !Keyb::CtrlDwn && !Keyb::AltDwn )
+                        HexMngr.SwitchShowTrack();
+                    break;
                 case DIK_F6:
                     if( GameOpt.DebugInfo && Keyb::CtrlDwn )
                         GameOpt.ShowCritId = !GameOpt.ShowCritId;

@@ -32,6 +32,9 @@
 #include "Text.h"
 #include "Vars.h"
 #include "WorldStorage.h"
+#ifdef FO_WINDOWS
+# include "WorldSlots.h"
+#endif
 
 using namespace std;
 
@@ -536,11 +539,16 @@ void FOServer::MainLoop()
     #ifdef FO_WINDOWS
     ULONGLONG shutdownAt = 0;
     Sandbox::Channel sandbox;
+    WorldSlots::Policy policy;
+    ULONGLONG nextSlot = 0, retryTransition = 0;
+    WorldStorage::locationChanged = false;
     if( WorldCombat::solo && !WorldStorage::worldRoot.empty() )
     {
         const auto key = CommandLine->GetStr( "LocalSession" );
         if( sandbox.Open( L"Local\\SPP-" + std::wstring( key.begin(), key.end() ), false ) )
         {
+            policy.Load();
+            nextSlot = GetTickCount64() + policy.interval * 1000ULL;
             sandbox.data->mode = WorldCombat::mode == COMBAT_MODE_TURN_BASED;
             sandbox.data->seconds = WorldCombat::playerSeconds;
             sandbox.data->Publish( Sandbox::Ready );
@@ -573,6 +581,59 @@ void FOServer::MainLoop()
                 FOQuit = true;
                 break;
             }
+        }
+        const auto request = sandbox.data ? sandbox.data->State() : Sandbox::Waiting;
+        const bool quick = request == Sandbox::QuickRequested;
+        const bool manual = quick || request == Sandbox::SaveWorldRequested;
+        const bool automatic = request == Sandbox::Ready && !SessionAccess::closing &&
+            ((policy.interval && GetTickCount64() >= nextSlot) || (policy.transitions && GetTickCount64() >= retryTransition && WorldStorage::locationChanged.load()));
+        if( manual || automatic )
+        {
+            auto& exchange = *sandbox.data;
+            bool saved = false;
+            SynchronizeLogicThreads();
+            if( WorldSaveManager ) DumpEndEvent.Wait();
+            bool playing = manual;
+            bool transition = false;
+            if( automatic )
+            {
+                ClVec players;
+                CrMngr.GetCopyPlayers( players, false );
+                for( Client* player : players )
+                    if( !player->IsNotValid && player->IsOnline() && player->GameState == STATE_PLAYING )
+                        playing = true;
+                if( playing && policy.transitions ) transition = WorldStorage::locationChanged.exchange( false );
+                retryTransition = GetTickCount64() + 1000;
+                nextSlot = GetTickCount64() + (playing ? policy.interval * 1000ULL : 1000ULL);
+            }
+            const auto previous = SaveWorldIndex;
+            if( playing && !WorldStorage::failed ) SaveWorld();
+            ResynchronizeLogicThreads();
+            if( WorldSaveManager ) DumpEndEvent.Wait();
+            if( !WorldStorage::failed && SaveWorldIndex != previous )
+            {
+                try
+                {
+                    std::lock_guard<std::recursive_mutex> guard( WorldStorage::publication );
+                    SYSTEMTIME now;
+                    GetSystemTime( &now );
+                    char slot[sizeof(exchange.slot)] {};
+                    const char* kind = automatic ? "Auto" : quick ? "Quick" : "Manual";
+                    sprintf_s( slot, "%s-%04u%02u%02u-%02u%02u%02u-%03u",
+                               kind, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, now.wMilliseconds );
+                    const auto id = CommandLine->GetStr( "WorldId" );
+                    WorldSlots::Run( id, "SaveSlot", slot, automatic || quick );
+                    if( manual ) memcpy( exchange.slot, slot, sizeof(slot) );
+                    WriteLog( "%s world slot saved <%s>.%s\n", kind, slot, transition ? " Location changed." : "" );
+                    saved = true;
+                    if( automatic || quick ) WorldSlots::Rotate( id, slot, quick ? policy.quickKeep : policy.autoKeep );
+                }
+                catch( const std::exception& e )
+                {
+                    WriteLog( "World slot failed: %s\n", e.what() );
+                }
+            }
+            if( manual ) exchange.Publish( saved ? Sandbox::WorldSaved : Sandbox::WorldRejected );
         }
         if( sandbox.data && sandbox.data->State() == Sandbox::Requested )
         {

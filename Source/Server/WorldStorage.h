@@ -11,6 +11,7 @@
 namespace WorldStorage
 {
     namespace fs = std::filesystem;
+    inline std::atomic<bool> locationChanged { false };
     inline std::atomic<bool> failed { false };
     inline std::recursive_mutex publication;
     // Empty for the original installation layout. Set once before worker threads start.

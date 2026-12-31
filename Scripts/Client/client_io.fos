@@ -142,6 +142,9 @@ bool key_down(uint8 key,string& keyText)
     if(key == DIK_Z)
         __MapZooming = true;
 
+    if(NoCtrl && NoAlt && AnyShift && key == DIK_F9)
+        ChangeOnHeadAwarenessPlayer();
+
     if (NoCtrl && NoAlt && NoShift)
     {
         switch(key)
@@ -152,7 +155,6 @@ bool key_down(uint8 key,string& keyText)
         case DIK_F4:
             ToggleInterfaceShown();
             break;
-        // case DIK_F5: ToggleInterfaceExpanded(); break;
 
         case DIK_F6:
             if(SetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "DisplayNames", !__ShowPlayerNames) &&
@@ -174,10 +176,6 @@ bool key_down(uint8 key,string& keyText)
                 SaveConfig(CONFIG_FILE);
                 Message("Mouse scroll: " + GetConfigValue(CONFIG_FILE, CONFIG_GENERAL, "MouseScroll"));
             }
-            break;
-
-        case DIK_F9:
-            ChangeOnHeadAwarenessPlayer();
             break;
 
 

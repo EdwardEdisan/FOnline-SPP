@@ -37,6 +37,42 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 | World memory | check-world-memory | Release and ASan reported zero outstanding NPCs, items, item contents, maps and locations |
 | Asset and inventory checks | Git LFS fsck for objects and pointers, archive digest comparison, GetNativeInventory.ps1 | Passed. All 461 native rows matched the recorded path and target sets |
 
+## Manual world saves
+
+Build both Release targets with Build.bat (server and client). In a named private session, choose Esc > Sandbox > Save. Wait for the Manual-YYYYMMDD-HHMMSS-mmm slot name in UTC. This saves the simulation and roster. Apply pending Sandbox edits separately. A world previously marked hosted still rejects rollback.
+
+Add `-CheckManualSave` to TestWorldContinuity.ps1 below. The test requests a slot while connected, checks the client acknowledgement and a separate shutdown commit, then uses that slot for the offline recovery and replay checks. The harness stages ClientGL.exe as FOnline.exe to use the latest client build. Check the menu button visually in a separate interactive run.
+
+## Automatic slots and retention
+
+A named private session reads optional `Server/Worlds/<id>/autosave.ini` at startup. Create it as plain ASCII to override these defaults. Restart the session after editing.
+
+```ini
+[Slots]
+IntervalSeconds=600
+OnLocationChange=1
+AutoKeep=3
+QuickKeep=3
+```
+
+The real-time interval accepts 0 through 86400 seconds. Zero disables timed slots. Set OnLocationChange to 0 to disable transition slots. Successful player transfers between locations or to and from the global map queue a snapshot. Transfers within a location do not. Nearby requests can coalesce. A transition resets the interval. The ordinary server save schedule continues independently.
+
+Keep counts accept 0 through 100 per type. Zero retains all slots of that type. Only slots created with the managed marker participate. A new verified slot triggers rotation of older timestamps of its type. Manual slots, preexisting unmarked quicksaves and recovery archives remain untouched. Damaged slots may require separate cleanup. Worlds marked hosted still reject rollback.
+
+Run TestNativeWorldMenu.ps1 -CheckAuto with disposable ID 1 credentials and a local-map fixture. This runs a two-second interval, a transfer to the global map, one manual save and three quicksaves with both limits set to two.
+
+## Quick saves and loads
+
+In a named private game with menus and console closed, press F5 to create a Quick-YYYYMMDD-HHMMSS-mmm slot (UTC). F9 opens confirmation for the highest timestamp in this world. Y restores the entire world. Esc cancels confirmation. Use Load to select an older retained slot. Shift+F5 expands the message panel and Shift+F9 toggles player awareness in both modes. Unmodified F5 and F9 have no default multiplayer action.
+
+Use TestNativeWorldMenu.ps1 with -CheckQuick and the same disposable login arguments as -CheckReload. The test sends Shift+F5 and Shift+F9 twice and checks the panel returns to its initial state without creating slots. It then sends F9 before any save, then F5 twice, F9 and Y. It checks that two slots exist and the restarted server loads the newer generation.
+
+## Load from a running private game
+
+Choose Esc > Sandbox > Load (L). Use Previous and Next or the arrow keys, then Load or Enter. Esc cancels the confirmation. Choose Restore or press Y to save the current world and restore the selected slot for all characters. The client waits for a clean shutdown and successful offline restore before restarting and attempting one login. If restore fails, inspect the slot offline. Closing the client during restoration allows the offline process to finish without restarting play.
+
+Run TestNativeWorldMenu.ps1 with -CheckReload, -FixtureSave, -TestName and -TestPassword using disposable accounts. The test checks for two map loads in one client, the archived previous save and the exact generation in the new server log.
+
 ## Offline world slots
 
 Build with `Build.bat Release server`. From the staged Server directory with the server stopped, use a disposable named world with a clean commit and matching current backup.

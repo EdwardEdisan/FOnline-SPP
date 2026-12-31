@@ -194,7 +194,59 @@ namespace WorldSlots
         fs::rename( transaction, ArchiveName( root ) );
     }
 
-    inline void Run( const std::string& id, const std::string& operation, const std::string& name )
+    struct Policy
+    {
+        unsigned interval = 600, autoKeep = 3, quickKeep = 3;
+        bool transitions = true;
+
+        void Load()
+        {
+            const auto path = fs::absolute( fs::path( WorldStorage::worldRoot ) / "autosave.ini" );
+            auto read = [&]( const wchar_t* key, unsigned fallback, unsigned maximum ) {
+                wchar_t value[32] {};
+                const auto size = GetPrivateProfileStringW( L"Slots", key, L"", value, 32, path.c_str() );
+                if( !size || size > 6 || wcsspn( value, L"0123456789" ) != size ) return fallback;
+                const unsigned n = wcstoul( value, nullptr, 10 );
+                return n <= maximum ? n : fallback;
+            };
+            interval = read( L"IntervalSeconds", interval, 86400 );
+            transitions = read( L"OnLocationChange", 1, 1 ) != 0;
+            autoKeep = read( L"AutoKeep", autoKeep, 100 );
+            quickKeep = read( L"QuickKeep", quickKeep, 100 );
+        }
+    };
+
+    // Only generations explicitly marked at creation participate in rotation.
+    inline void Rotate( const std::string& id, const std::string& newest, unsigned keep )
+    {
+        if( !keep ) return;
+        const auto slots = fs::path( "Worlds" ) / id / "slots";
+        const std::regex pattern( newest.substr( 0, newest.find( '-' ) ) + "-[0-9]{8}-[0-9]{6}-[0-9]{3}" );
+        std::vector<std::string> older;
+        for( const auto& entry : fs::directory_iterator( slots ) )
+        {
+            const auto name = entry.path().filename().string();
+            if( name < newest && std::regex_match( name, pattern ) && fs::is_regular_file( entry.path() / "managed" ) )
+                older.push_back( name );
+        }
+        std::sort( older.rbegin(), older.rend() );
+        unsigned valid = 1;
+        for( const auto& name : older )
+        {
+            const auto path = slots / name;
+            try
+            {
+                VerifySlot( path, id, name );
+                if( ++valid <= keep ) continue;
+                const auto retired = slots / (".retired-" + name);
+                fs::rename( path, retired );
+                fs::remove_all( retired );
+            }
+            catch( const std::exception& e ) { WriteLog( "Slot rotation skipped <%s>: %s\n", name.c_str(), e.what() ); }
+        }
+    }
+
+    inline void Run( const std::string& id, const std::string& operation, const std::string& name, bool managed = false )
     {
         const auto root = fs::path( "Worlds" ) / id;
         const auto live = root / "save";
@@ -243,6 +295,11 @@ namespace WorldSlots
                 const auto digest = Fingerprint( stage / "data", id, name );
                 WorldStorage::PendingFile out( (stage / "sha256").string().c_str() );
                 Require( out.Get() && FileWrite( out.Get(), digest.data(), sizeof(digest) ) && out.Commit(), "Cannot write slot checksum" );
+                if( managed )
+                {
+                    std::ofstream marker( stage / "managed" );
+                    Require( marker.good(), "Cannot mark rotating slot" );
+                }
                 VerifySlot( stage, id, name );
                 fs::rename( stage, slot );
             }

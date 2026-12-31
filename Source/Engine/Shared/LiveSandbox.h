@@ -7,10 +7,11 @@
 // payload before the peer reads it. No shared pointers or gameplay traffic.
 namespace Sandbox
 {
-    enum Status : LONG { Waiting, Ready, Requested, Saved, Rejected };
+    enum Status : LONG { Waiting, Ready, Requested, Saved, Rejected, SaveWorldRequested, WorldSaved, WorldRejected, QuickRequested };
     struct Exchange
     {
         volatile LONG status;
+        char slot[48];
         unsigned mode, seconds;
         unsigned requestedMode, requestedSeconds;
 

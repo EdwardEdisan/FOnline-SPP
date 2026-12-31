@@ -8,6 +8,7 @@
 #include "Ini.h"
 #include "LineTracer.h"
 #include "Log.h"
+#include "WorldStorage.h"
 #include "ItemManager.h"
 #include "Jobs.h"
 #include "MapManager.h"
@@ -2759,6 +2760,9 @@ bool MapManager::Transit( Critter* cr, Map* map, uint16 hx, uint16 hy, uint8 dir
         cr->DisableSend--;
 
         cr->LockMapTransfers--;
+        if( WorldCombat::solo && cr->IsPlayer() && static_cast<Client*>( cr )->IsOnline() &&
+            (old_map ? old_map->GetLocation( false ) : nullptr) != loc )
+            WorldStorage::locationChanged = true;
     }
     return true;
 }

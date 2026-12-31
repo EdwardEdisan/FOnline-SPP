@@ -30,6 +30,9 @@ bool FOClient::WorldMenuFrame( bool live )
 {
     using namespace LocalSession;
     static bool sandbox = false;
+    static std::vector<std::string> slots;
+    static int slotIndex = 0;
+    static bool confirmLoad = false;
     static Sandbox::Rules draft, pending;
     static std::string seconds;
     bool openRules = false;
@@ -49,24 +52,40 @@ bool FOClient::WorldMenuFrame( bool live )
     if( wasLive && !liveEditor )
     {
         sandbox = false;
+        slots.clear();
         wasLive = false;
         Keyb::Lost();
     }
     if( live && !confirmEnd && !wasLive )
     {
         wasLive = sandbox = true;
+        if( !quickLoad.empty() )
+        {
+            slots = { quickLoad };
+            quickLoad.clear();
+            slotIndex = 0;
+            confirmLoad = true;
+        }
         pending = CurrentRules();
         seconds = std::to_string( pending.seconds );
     }
     if( !live && state == State::Playing )
     {
+        if( !quickNotice.empty() )
+        {
+            AddMess( MSGBOX_GAME, quickNotice.c_str() );
+            quickNotice.clear();
+        }
         if( before == State::Starting )
         {
             Keyb::Lost();
             SetCurMode( CURSOR_DEFAULT );
             ShowMainScreen( CLIENT_MAIN_SCREEN_LOGIN );
+            const bool reload = TakeReconnect();
             if( WorldNeedsCache )
                 InitNetReason = INIT_NET_REASON_CACHE;
+            else if( reload )
+                LogTryConnect();
             WriteLog( "Local world ready <%s>.\n", active.c_str() );
         }
         return false;
@@ -78,6 +97,7 @@ bool FOClient::WorldMenuFrame( bool live )
         InitNetReason = INIT_NET_REASON_NONE;
     }
     const bool waiting = live && Applying();
+    bool loadSlots = false;
     const auto selectId = [&]( const std::string& id ) {
         selected = 0;
         for( size_t i = 0; i < worlds.size(); ++i )
@@ -114,6 +134,14 @@ bool FOClient::WorldMenuFrame( bool live )
         if( MainWindow->KeyboardEvents[i] != FL_KEYDOWN ) continue;
         const uint8 key = Keyb::MapKey( MainWindow->KeyboardEvents[i + 1] );
         if( key == DIK_ESCAPE ) back = true;
+        else if( !slots.empty() )
+        {
+            if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
+            if( confirmLoad && key == DIK_Y ) accept = true;
+            if( !confirmLoad && key == DIK_UP && slotIndex > 0 ) --slotIndex;
+            if( !confirmLoad && key == DIK_DOWN && slotIndex + 1 < (int)slots.size() ) ++slotIndex;
+        }
+        else if( live && sandbox && key == DIK_L ) loadSlots = true;
         else if( confirmEnd ) accept |= key == DIK_Y;
         else if( hosting )
         {
@@ -184,7 +212,7 @@ bool FOClient::WorldMenuFrame( bool live )
     if( !SprMngr.BeginScene( 0xFF101815 ) ) return true;
     const uint green = 0xFFA8E0AC, gold = 0xFFE5BF75, faint = 0xFF8BA89A;
     Fill( left, top, width, 2, gold );
-    Label( left, top + 14, width, confirmEnd ? "END HOSTED SESSION?" : hosting ? "MULTIPLAYER   /   HOST WORLD" : joining ? "MULTIPLAYER   /   JOIN SERVER" : sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
+    Label( left, top + 14, width, !slots.empty() ? "LOAD WORLD" : confirmEnd ? "END HOSTED SESSION?" : hosting ? "MULTIPLAYER   /   HOST WORLD" : joining ? "MULTIPLAYER   /   JOIN SERVER" : sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
     auto button = [&]( int x, int w, const char* title ) {
         bool hover = over( x, bottom, w, 38 );
         Fill( x, bottom, w, 38, hover ? 0xFF47664E : 0xFF293F34 );
@@ -205,6 +233,31 @@ bool FOClient::WorldMenuFrame( bool live )
         {
             Keyb::Lost();
             Stop();
+        }
+    }
+    else if( live && !slots.empty() )
+    {
+        Label( left, list, width, slots[slotIndex], gold );
+        Label( left, list + 42, width, confirmLoad ? "Restore this slot for every character in this world?" :
+               std::to_string( slotIndex + 1 ) + " / " + std::to_string( slots.size() ) + "    Up / Down to select", green );
+        Label( left, list + 84, width, "Your current world will be archived before rollback.", faint );
+        if( button( left, 116, "Back" ) || back )
+        {
+            if( confirmLoad ) confirmLoad = false;
+            else slots.clear();
+        }
+        else if( !confirmLoad && button( left + 124, 125, "Previous" ) )
+            slotIndex = std::max( 0, slotIndex - 1 );
+        else if( !confirmLoad && button( left + 257, 100, "Next" ) )
+            slotIndex = std::min( (int)slots.size() - 1, slotIndex + 1 );
+        else if( button( right, 134, confirmLoad ? "Restore (Y)" : "Load" ) || (confirmLoad ? accept : enter) )
+        {
+            if( !confirmLoad ) confirmLoad = true;
+            else
+            {
+                if( RequestLoad( slots[slotIndex] ) ) sandbox = false;
+                slots.clear();
+            }
         }
     }
     else if( sandbox )
@@ -237,6 +290,14 @@ bool FOClient::WorldMenuFrame( bool live )
             pending = {};
             seconds = "0";
             message.clear();
+        }
+        else if( live && button( left + 284, 80, "Save" ) )
+            RequestWorldSave();
+        else if( live && (button( left + 372, 90, "Load" ) || loadSlots) )
+        {
+            slotIndex = 0;
+            confirmLoad = false;
+            slots = Slots();
         }
         else if( button( right, 134, "Apply" ) || enter )
         {
@@ -487,7 +548,8 @@ bool FOClient::WorldMenuFrame( bool live )
     }
     std::string hint = message;
     if( confirmEnd ) hint = "Esc   Stay      Y   End session";
-    if( live && hint.empty() ) hint = "Mode changes after combat. Current turn stays unchanged.";
+    if( !slots.empty() && hint.empty() ) hint = confirmLoad ? "Y   Restore      Esc   Back" : "Enter   Review      Esc   Back";
+    if( live && hint.empty() ) hint = "In game: F5 quicksave, F9 quickload. L opens slots.";
     if( sandbox && hint.empty() ) hint = "Turn limits apply to multiplayer only.";
     if( hosting && hint.empty() ) hint = review ? "Allow this guest IP until exit. Leaving ends play for everyone." : "Up / Down   World      Type guest IP      Enter   Review";
     if( joining && hint.empty() ) hint = "Tab   Switch field      Enter   Join      F2   Host      Esc   Back";

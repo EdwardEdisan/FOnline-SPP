@@ -28,7 +28,8 @@ namespace LocalSession
     }
     State state = State::Menu;
     vector<World> worlds;
-    string message;
+    string message, quickLoad, quickNotice;
+    static bool savingQuick = false;
     int port;
     static fs::path server;
     static winrt::handle process, ready, stop;
@@ -201,7 +202,17 @@ namespace LocalSession
 
     bool Applying()
     {
-        return CanEdit() && channel.data->State() == Sandbox::Requested;
+        if( !CanEdit() ) return false;
+        const auto status = channel.data->State();
+        return status == Sandbox::Requested || status == Sandbox::SaveWorldRequested || status == Sandbox::QuickRequested;
+    }
+
+    void RequestWorldSave( bool quick )
+    {
+        if( !CanEdit() || channel.data->State() != Sandbox::Ready ) return;
+        message = "Creating world slot...";
+        savingQuick = quick;
+        channel.data->Publish( quick ? Sandbox::QuickRequested : Sandbox::SaveWorldRequested );
     }
 
     Sandbox::Rules CurrentRules()
@@ -307,6 +318,72 @@ namespace LocalSession
         catch( ... ) { message = "Could not move world. Check directory permissions."; }
     }
 
+    static World currentWorld;
+    static string pendingSlot;
+    static bool reconnect = false;
+
+    bool TakeReconnect()
+    {
+        const bool result = reconnect;
+        reconnect = false;
+        return result;
+    }
+
+    vector<string> Slots()
+    {
+        vector<string> names;
+        if( !CanEdit() || hosted || currentWorld.id.empty() || Applying() ) return names;
+        const auto root = server / "Worlds" / currentWorld.id;
+        try
+        {
+            if( fs::exists( root / "hosted" ) )
+            {
+                message = "Rollback is disabled for hosted worlds.";
+                return names;
+            }
+            static const wregex valid( L"[A-Za-z0-9][A-Za-z0-9_-]{0,47}" );
+            if( fs::exists( root / "slots" ) )
+                for( const auto& entry : fs::directory_iterator( root / "slots" ) )
+                    if( entry.is_directory() && regex_match( entry.path().filename().wstring(), valid ) &&
+                        fs::is_regular_file( entry.path() / "sha256" ) )
+                        names.push_back( entry.path().filename().string() );
+            sort( names.rbegin(), names.rend() );
+            message = names.empty() ? "No world slots available." : "";
+        }
+        catch( const std::exception& )
+        {
+            message = "Cannot read world slots.";
+            names.clear();
+        }
+        return names;
+    }
+
+    bool RequestLoad( const string& slot )
+    {
+        const auto names = Slots();
+        if( find( names.begin(), names.end(), slot ) == names.end() ) return false;
+        pendingSlot = slot;
+        liveEditor = false;
+        Stop();
+        message = "Saving current world before restore...";
+        return true;
+    }
+
+    static bool Restore()
+    {
+        wstring args = L"Server.exe --WorldId " + wstring( currentWorld.id.begin(), currentWorld.id.end() ) +
+                       L" --LoadSlot " + wstring( pendingSlot.begin(), pendingSlot.end() );
+        STARTUPINFOW si { sizeof(si) };
+        PROCESS_INFORMATION pi {};
+        if( !CreateProcessW( (server / "Server.exe").c_str(), args.data(), nullptr, nullptr, FALSE,
+                             CREATE_NO_WINDOW, nullptr, server.c_str(), &si, &pi ) ) return false;
+        CloseHandle( pi.hThread );
+        process.attach( pi.hProcess );
+        state = State::Restoring;
+        message = "Restoring " + pendingSlot + "...";
+        return true;
+    }
+
     void Start( const World& world, const std::string& lanGuest )
     {
         if( state != State::Menu || !world.problem.empty() )
@@ -345,6 +422,7 @@ namespace LocalSession
         CloseHandle( pi.hThread );
         process.attach( pi.hProcess );
         started = GetTickCount64();
+        currentWorld = world;
         hosted = hosting;
         state = State::Starting;
         message = "Starting world...";
@@ -352,7 +430,7 @@ namespace LocalSession
 
     void Stop()
     {
-        if( process && state != State::Saving )
+        if( process && state != State::Saving && state != State::Restoring )
         {
             confirmEnd = false;
             SetEvent( stop.get() );
@@ -368,22 +446,47 @@ namespace LocalSession
         {
             DWORD code = 1;
             GetExitCodeProcess( process.get(), &code );
+            const auto finished = state;
             if( code == 2 ) message = "Check Server.cfg or close the other local server.";
             else if( code || state != State::Saving ) message = "Server stopped. Check Server/FOnlineServer.log.";
             else if( hosted || message == "Saving world..." ) message.clear();
             hosted = confirmEnd = false;
             liveEditor = false;
+            quickLoad.clear();
+            quickNotice.clear();
+            savingQuick = false;
             channel.Close();
             process.close();
             ready.close();
             stop.close();
             state = State::Menu;
+            if( !pendingSlot.empty() )
+            {
+                if( !code && finished == State::Saving && Restore() ) return;
+                pendingSlot.clear();
+                if( !code && finished == State::Restoring )
+                {
+                    Start( currentWorld );
+                    reconnect = state == State::Starting;
+                    if( reconnect ) return;
+                }
+                else message = "Restore failed. Check the slot and server log.";
+            }
+            reconnect = false;
             Refresh();
         }
         else if( CanEdit() )
         {
             const auto result = channel.data->State();
-            if( result == Sandbox::Saved || result == Sandbox::Rejected )
+            if( result == Sandbox::WorldSaved || result == Sandbox::WorldRejected )
+            {
+                message = result == Sandbox::WorldSaved ? std::string( "World saved: " ) + channel.data->slot :
+                    "World slot failed. Check the server log.";
+                if( savingQuick ) quickNotice = message;
+                savingQuick = false;
+                channel.data->Publish( Sandbox::Ready );
+            }
+            else if( result == Sandbox::Saved || result == Sandbox::Rejected )
             {
                 message = result == Sandbox::Saved ? "Saved. Mode applies from the next fight on eligible maps." : "Save failed. Check sandbox.cfg and permissions.";
                 channel.data->Publish( Sandbox::Ready );
@@ -406,6 +509,8 @@ namespace LocalSession
 
     void Finish()
     {
+        pendingSlot.clear();
+        reconnect = false;
         if( process )
         {
             Stop();

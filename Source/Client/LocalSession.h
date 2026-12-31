@@ -12,7 +12,7 @@ namespace LocalSession
         long long lastSave = 0;
     };
 
-    enum class State { Menu, Starting, Playing, Saving };
+    enum class State { Menu, Starting, Playing, Saving, Restoring };
     extern bool enabled;
     extern State state;
     extern std::vector<World> worlds;
@@ -22,6 +22,11 @@ namespace LocalSession
     extern bool liveEditor, confirmEnd;
     bool RequestHostExit();
     bool CanEdit();
+    void RequestWorldSave( bool quick = false );
+    extern std::string quickLoad, quickNotice;
+    std::vector<std::string> Slots();
+    bool RequestLoad( const std::string& slot );
+    bool TakeReconnect();
     bool Applying();
     Sandbox::Rules CurrentRules();
     void RequestRules( const Sandbox::Rules& rules );

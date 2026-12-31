@@ -486,7 +486,8 @@ static void CheckFieldFrame( FOClient& client )
         firstTurn = GetTickCount64();
         WriteLog( "Field player turn.\n" );
     }
-    if( !acted && GetTickCount64() - firstTurn > 1200 )
+    const unsigned delay = CommandLine->IsOption( "CheckRestoredTurn" ) ? 5000 : 1200;
+    if( !acted && GetTickCount64() - firstTurn > delay )
     {
         client.Net_SendCombat( COMBAT_TB_END_TURN, 1 );
         acted = true;

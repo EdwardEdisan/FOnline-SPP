@@ -34,7 +34,25 @@ try {
     [IO.File]::WriteAllBytes($path, $data)
     $invalid = & $Exe ShowWorld world0001.fo
     if (!$LASTEXITCODE -or !($invalid -match 'version mismatch')) { throw 'Expected version mismatch' }
-    Write-Host 'FOCmd V1 offsets and version checks passed'
+    # V2 appends a combat count, ten words per active map and the ordered actor IDs.
+    $data[4] = 2
+    $v2 = [byte[]]$data[0..($end-1)]
+    foreach ($word in 1,204,2,1,3,2,7,100,0,0,81002,5000001,42) {
+        $v2 += [BitConverter]::GetBytes([uint32]$word)
+    }
+    $v2 += [byte[]](2,0)
+    [IO.File]::WriteAllBytes($path,$v2)
+    $dump = & $Exe ShowWorld world0001.fo
+    if ($LASTEXITCODE) { throw 'V2 dump failed' }
+    Assert-WorldField $end 'CombatCount = 1'
+    Assert-WorldField ($end+40) 'Combat[0]::RemainingMs = 81002'
+    Assert-WorldField ($end+48) 'Combat[0]::Actor[1] = 42'
+    Assert-WorldField ($end+52) 'Version = 2'
+    $v2[$end+12] = 2
+    [IO.File]::WriteAllBytes($path,$v2)
+    $null = & $Exe ShowWorld world0001.fo
+    if (!$LASTEXITCODE) { throw 'Accepted an out-of-range turn cursor' }
+    Write-Host 'FOCmd V1 and V2 offsets and version checks passed'
 } finally {
     Pop-Location
     if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path }

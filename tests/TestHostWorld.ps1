@@ -1,4 +1,4 @@
-param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword)
+param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword, [switch]$CheckGuestProgress)
 $ErrorActionPreference = 'Stop'
 if (!$FixtureSave -or !$TestName -or !$ObserverName -or !$TestPassword) { throw 'Use disposable fixture accounts' }
 $address = [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | ForEach-Object IPAddressToString |
@@ -25,6 +25,7 @@ $cfg = "$dest\Observer\Engine.cfg"
 $encoding = [Text.Encoding]::GetEncoding(28591)
 $text = [IO.File]::ReadAllText($cfg,$encoding) -replace '(?m)^RemoteHost\s*=.*$',"RemoteHost = $address"
 [IO.File]::WriteAllText($cfg,$text,$encoding)
+if ($CheckGuestProgress) { & "$PSScriptRoot\StageWorldContinuity.ps1" -Server "$dest\Server" }
 function Wait-ClientMarker($actor,$folder,$marker) {
     for ($i = 0; $i -lt 300; $i++) {
         if (Get-ChildItem "$dest\$folder\clientlogs\*.log" -ErrorAction Ignore | Select-String -Quiet -SimpleMatch $marker) { return }
@@ -34,33 +35,69 @@ function Wait-ClientMarker($actor,$folder,$marker) {
     if (!$owner.HasExited) { $owner.Kill() }
     throw "Missing $marker"
 }
-$owner = Start-Process "$dest\FOnline.exe" -WorkingDirectory $dest -ArgumentList "--CheckHostWorld $address --UserName $TestName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
-try {
-    Wait-ClientMarker $owner Client 'Hosted login passed'
-    if (!(Select-String -Quiet -Path "$dest\Server\FOnlineServer.log" -SimpleMatch -Pattern 'Player turn limit 17 seconds')) { throw 'Wrong combat policy' }
-    $actor = Start-Process "$dest\Observer\ClientGL.exe" -WorkingDirectory "$dest\Observer" -ArgumentList "--CheckObserver --SkipIntro --UserName $ObserverName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
-    Wait-ClientMarker $actor Observer 'Observer authenticated'
-    if (!(Get-ChildItem "$dest\Observer\clientlogs\*.log" | Select-String -SimpleMatch "Connecting to server<$address`:$Port>")) { throw 'Guest did not use LAN address' }
-    Write-Output 'Hosted login and LAN guest passed.'
-} finally {
-    $shutdown = [Diagnostics.Stopwatch]::StartNew()
-    New-Item "$dest\Client\end-host.test" -ItemType File | Out-Null
-}
-if (!$actor.WaitForExit(30000)) { throw 'Guest still connected' }
-$shutdown.Stop()
-Wait-ClientMarker $owner Client 'Host cancelled exit and stayed connected'
-Wait-ClientMarker $actor Observer 'Host shutdown notice displayed'
-if ($shutdown.ElapsedMilliseconds -lt 5000) { throw 'Guest disconnected too early' }
-Write-Output "Guest notified before disconnect. Shutdown took $($shutdown.ElapsedMilliseconds) ms."
-try {
+function Invoke-HostedRound([switch]$Reopen) {
+    $owner = Start-Process "$dest\FOnline.exe" -WorkingDirectory $dest -ArgumentList "--CheckHostWorld $address --UserName $TestName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
+    try {
+        Wait-ClientMarker $owner Client 'Hosted login passed'
+        if (!(Select-String -Quiet -Path "$dest\Server\FOnlineServer.log" -SimpleMatch -Pattern 'Player turn limit 17 seconds')) { throw 'Wrong combat policy' }
+        $actor = Start-Process "$dest\Observer\ClientGL.exe" -WorkingDirectory "$dest\Observer" -ArgumentList "--CheckObserver --SkipIntro --UserName $ObserverName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
+        Wait-ClientMarker $actor Observer 'Observer authenticated'
+        if ($CheckGuestProgress) {
+            $phase = if ($Reopen) { 3 } else { 1 }
+            for ($i = 0; $i -lt 30; $i++) {
+                if (Select-String -Path "$dest\Server\FOnlineServer.log" -SimpleMatch "CONTINUITY passed phase=$phase " -Quiet) { break }
+                Start-Sleep -Milliseconds 500
+            }
+            if ($i -eq 30) { throw "Guest progress failed at phase $phase" }
+            Copy-Item "$dest\Server\FOnlineServer.log" "$dest\guest-$phase.log"
+        }
+        if (!(Get-ChildItem "$dest\Observer\clientlogs\*.log" | Select-String -SimpleMatch "Connecting to server<$address`:$Port>")) { throw 'Guest did not use LAN address' }
+        Write-Output 'Hosted login and LAN guest passed.'
+    } catch {
+        New-Item "$dest\Client\end-private.test" -ItemType File -Force | Out-Null
+        throw
+    } finally {
+        $shutdown = [Diagnostics.Stopwatch]::StartNew()
+        New-Item "$dest\Client\end-host.test" -ItemType File | Out-Null
+    }
+    if (!$actor.WaitForExit(30000)) { throw 'Guest still connected' }
+    $shutdown.Stop()
+    Wait-ClientMarker $owner Client 'Host cancelled exit and stayed connected'
+    Wait-ClientMarker $actor Observer 'Host shutdown notice displayed'
+    if ($shutdown.ElapsedMilliseconds -lt 5000) { throw 'Guest disconnected too early' }
+    Write-Output "Guest notified before disconnect. Shutdown took $($shutdown.ElapsedMilliseconds) ms."
+    try {
+        Wait-ClientMarker $owner Client 'Private restart passed'
+        $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
+            Where-Object Port -eq $Port
+        if (@($listeners).Count -ne 1 -or $listeners.Address.ToString() -ne '127.0.0.1') { throw 'Private bind failed' }
+    } finally {
+        New-Item "$dest\Client\end-private.test" -ItemType File | Out-Null
+    }
+    if (!$owner.WaitForExit(120000) -or $owner.ExitCode) { throw 'Private restart failed' }
     Wait-ClientMarker $owner Client 'Private restart passed'
-    $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
-        Where-Object Port -eq $Port
-    if (@($listeners).Count -ne 1 -or $listeners.Address.ToString() -ne '127.0.0.1') { throw 'Private bind failed' }
-} finally {
-    New-Item "$dest\Client\end-private.test" -ItemType File | Out-Null
+    Wait-ClientMarker $owner Client 'Host test complete'
 }
-if (!$owner.WaitForExit(120000) -or $owner.ExitCode) { throw 'Private restart failed' }
-Wait-ClientMarker $owner Client 'Private restart passed'
-Wait-ClientMarker $owner Client 'Host test complete'
+Invoke-HostedRound
+if ($CheckGuestProgress) {
+    $privateLog = Get-Content "$dest\Server\FOnlineServer.log" -Raw
+    if ($privateLog -notmatch 'CONTINUITY passed phase=2 (bag=\d+ item=\d+ event=\d+ due=\d+)' -or
+        [regex]::Matches($privateLog,'CONTINUITY fired').Count -ne 1) { throw 'Missing private progress or event' }
+    $identity = $Matches[1]
+    Copy-Item "$dest\Server\FOnlineServer.log" "$dest\private.log"
+    foreach ($role in 'Client','Observer') {
+        Move-Item "$dest\$role\clientlogs" "$dest\$role-first-logs"
+    }
+    foreach ($marker in 'end-host.test','end-private.test') {
+        Move-Item "$dest\Client\$marker" "$dest\$marker"
+    }
+    Invoke-HostedRound -Reopen
+    foreach ($phase in 1,3) {
+        $session = Get-Content "$dest\guest-$phase.log" -Raw
+        if (!$session.Contains("CONTINUITY passed phase=$phase $identity") -or $session.Contains('CONTINUITY fired')) {
+            throw "Guest progress changed for phase $phase"
+        }
+    }
+    Write-Output "Guest progress passed. $identity"
+}
 Write-Output 'Host World passed.'

@@ -1,5 +1,5 @@
 param([Parameter(Mandatory)][string]$FixtureSave,[Parameter(Mandatory)][string]$TestName,
-    [Parameter(Mandatory)][string]$TestPassword,[int]$Port = 36608,[switch]$Travel)
+    [Parameter(Mandatory)][string]$TestPassword,[int]$Port = 36608,[switch]$Travel,[ValidateRange(0,3600)][int]$TurnSeconds = 0)
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
 $work = "$root\build\combat-field-$([guid]::NewGuid())"
@@ -16,6 +16,7 @@ Copy-Item "$bin\ClientGL.exe" $client
 Copy-Item "$PSScriptRoot\FieldCombat.fos" "$server\scripts"
 $world = New-Item "$server\Worlds\Field" -ItemType Directory
 Copy-Item -LiteralPath $FixtureSave -Destination "$($world.FullName)\save" -Recurse
+Set-Content "$world\sandbox.cfg" -Encoding ASCII -Value 'Schema=1','CombatMode=TurnBased',"MultiplayerTurnSeconds=$TurnSeconds"
 $main = "$server\scripts\main.fos"
 $encoding = [Text.Encoding]::GetEncoding(28591)
 $source = [IO.File]::ReadAllText($main,$encoding)
@@ -41,7 +42,8 @@ function Invoke-FieldRun([string]$stage,[int]$seconds,[string]$defines) {
         Start-Sleep -Seconds 1
     }
     if ($i -eq 180) { throw 'Server timeout' }
-    $actor = Start-Process "$client\ClientGL.exe" -WorkingDirectory $client -ArgumentList "--CheckFieldCombat --SkipIntro --UserName $TestName --UserPass $TestPassword --ScreenWidth 1024 --ScreenHeight 768" -WindowStyle Hidden -PassThru
+    $check = if ($stage -eq 'reload') { '--CheckFieldCombat --CheckRestoredTurn' } else { '--CheckFieldCombat' }
+    $actor = Start-Process "$client\ClientGL.exe" -WorkingDirectory $client -ArgumentList "$check --SkipIntro --UserName $TestName --UserPass $TestPassword --ScreenWidth 1024 --ScreenHeight 768" -WindowStyle Hidden -PassThru
     try {
         if (!$process.WaitForExit(($seconds+60)*1000) -or $process.ExitCode) { throw 'Server shutdown failed' }
         if (!$actor.WaitForExit(15000) -or $actor.ExitCode) { throw 'Client shutdown failed' }
@@ -61,9 +63,18 @@ if ($Travel) {
     $map = $Matches[1]
     if ($before -notmatch 'FIELD save .* hp=(\d+)') { throw 'Missing saved HP' }
     $hp = $Matches[1]
-    $after = Invoke-FieldRun 'reload' 14 "#define FIELD_RELOAD`n#define FIELD_ID $id`n"
+    $after = Invoke-FieldRun 'reload' 20 "#define FIELD_RELOAD`n#define FIELD_ID $id`n"
     if ($after -notmatch "FIELD init hp=$hp\b") { throw 'Unexpected HP at critter initialization' }
     if ($after -notmatch "FIELD reload map=$map follower=$id linked=1") { throw 'Missing follower on reload' }
+    if ($before -notmatch 'FIELD save .* ap=4 order=([-0-9]+)') { throw 'Missing partial AP or turn order' }
+    $order = $Matches[1]
+    if ($after -notmatch "FIELD reload .*combat=1 .*ap=4 order=$order\s") { throw 'Changed combat, AP or turn order' }
+    if ($before -notmatch 'Combat saved (map=\d+ actor=1 .*?timeout=0 remaining=(\d+))\.') { throw 'No player turn saved' }
+    $snapshot = $Matches[1]
+    $remaining = [long]$Matches[2]
+    if (!$after.Contains("Combat loaded $snapshot.") -or !$after.Contains("Combat resumed map=$map actor=1 remaining=$remaining.")) { throw 'Changed turn state' }
+    if ((!$TurnSeconds -and $remaining -ne 4294967295) -or ($TurnSeconds -and ($remaining -le 0 -or $remaining -ge 1000*$TurnSeconds))) { throw 'Wrong duration' }
+    if ($after -notmatch '(?s)FIELD reload .*FIELD ally started.*FIELD ally ended') { throw 'Restored turn did not advance to companion' }
     if ($before -notmatch '(?s)FIELD ally started.*FIELD ally ended') { throw 'Missing companion turn' }
 }
 Write-Output 'Field test passed.'

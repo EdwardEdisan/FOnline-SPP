@@ -81,6 +81,7 @@ bool Map::Init( ProtoMap* proto, Location* location )
     IsTurnBasedOn = false;
     TurnBasedEndTick = 0;
     turnClock = {};
+    waitingForPlayer = false;
     TurnSequenceCur = 0;
     TurnSequence.clear();
     IsTurnBasedTimeout = false;
@@ -2071,6 +2072,7 @@ void Map::EndTurnBased()
     }
 
     IsTurnBasedOn = false;
+    waitingForPlayer = false;
     TurnBasedRound = 0;
     TurnBasedTurn = 0;
     TurnBasedWholeTurn = 0;
@@ -2093,8 +2095,19 @@ void Map::EndTurnBased()
     }
 }
 
+// Save files contain an interval, never a tick from another process.
+void Map::ResumeSavedTurn()
+{
+    if( !waitingForPlayer ) return;
+    waitingForPlayer = false;
+    turnClock.started = Timer::GameTick();
+    TurnBasedEndTick = turnClock.duration == TurnClock::Unlimited ? 0 : turnClock.started + turnClock.duration;
+    WriteLog( "Combat resumed map=%u actor=%u remaining=%u.\n", GetId(), GetCritterTurnId(), turnClock.duration );
+}
+
 void Map::ProcessTurnBased()
 {
+    if( waitingForPlayer ) return;
     const uint now = Timer::GameTick();
     if( !IsTurnBasedTimeout )
     {
@@ -2125,7 +2138,7 @@ void Map::ProcessTurnBased()
 
 bool Map::IsCritterTurn( Critter* cr )
 {
-    if( IsTurnBasedTimeout || !turnClock.Remaining( Timer::GameTick() ) ||
+    if( waitingForPlayer || IsTurnBasedTimeout || !turnClock.Remaining( Timer::GameTick() ) ||
         TurnSequenceCur < 0 || TurnSequenceCur >= (int)TurnSequence.size() )
         return false;
     return TurnSequence[TurnSequenceCur] == cr->GetId();
@@ -2140,7 +2153,7 @@ uint Map::GetCritterTurnId()
 
 uint Map::GetCritterTurnTime()
 {
-    return IsTurnBasedTimeout ? 0 : turnClock.Remaining( Timer::GameTick() );
+    return waitingForPlayer || IsTurnBasedTimeout ? 0 : turnClock.Remaining( Timer::GameTick() );
 }
 
 void Map::EndCritterTurn()

@@ -4767,6 +4767,7 @@ void FOServer::SaveWorld()
 
     // SaveScriptFunctionsFile
     SaveScriptFunctionsFile();
+    MapMngr.SaveCombat( AddWorldSaveData );
 
     uint16 version = BINARY_SIGNATURE_VERSION( WorldSaveSignature );
     AddWorldSaveData( &version, sizeof(version) );
@@ -4962,6 +4963,11 @@ bool FOServer::LoadWorld( const char* fname )
         return false;
     if( !LoadScriptFunctionsFile( f ) )
         return false;
+    if( version == WORLD_SAVE_V2 && !MapMngr.LoadCombat( f ) )
+    {
+        WriteLog( "Invalid world combat data.\n" );
+        return false;
+    }
 
     // File end
     uint16 version_ = 0;

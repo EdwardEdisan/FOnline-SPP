@@ -30,7 +30,8 @@
 
 // World dump versions
 #define WORLD_SAVE_V1                         (1)  // legacy
-#define WORLD_SAVE_LAST                       (WORLD_SAVE_V1)
+#define WORLD_SAVE_V2                         (2)  // Active combat after script functions
+#define WORLD_SAVE_LAST                       (WORLD_SAVE_V2)
 // Client save
 #define CLIENT_SAVE_V1                        (1)  // legacy
 #define CLIENT_SAVE_LAST                      (CLIENT_SAVE_V1)

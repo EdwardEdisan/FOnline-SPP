@@ -1,0 +1,128 @@
+// Loaded only by TestWorldContinuity.ps1 in a disposable server.
+bool continuityFirst = false;
+bool continuitySecond = false;
+
+uint ContinuityFire(array<uint>@ values)
+{
+    array<uint> receipt;
+    if(!GetAnyData("test.world.receipt", receipt))
+    {
+        receipt.resize(2);
+        receipt[0] = values[0];
+        receipt[1] = 0;
+    }
+    receipt[1]++;
+    SetAnyData("test.world.receipt", receipt);
+    Log("CONTINUITY fired item=" + values[0]);
+    return 0;
+}
+
+void CheckContinuity(Map& map, Critter& player)
+{
+    if(!player.IsPlayer() || (player.Id == 1 ? continuityFirst : continuitySecond)) return;
+    // Phase, map, container, item, event, due time, original counts A and B.
+    array<uint> state;
+    if(!GetAnyData("test.world.continuity", state))
+    {
+        state.resize(8);
+        for(uint i = 0; i < state.length(); i++) state[i] = 0;
+    }
+    if(state.length() != 8) { Log("CONTINUITY failed: Invalid fixture state"); return; }
+    uint phase = state[0];
+    if(phase == 1 && player.Id == 2 && map.Id != state[1]) return;
+    if(phase == 3 && player.Id == 1) return; // Host reopening for the guest.
+    if(phase == 4) return;
+    if(player.Id == 1) continuityFirst = true;
+    else continuitySecond = true;
+    Log("CONTINUITY enter phase=" + phase + " player=" + player.Id + " map=" + map.Id);
+    if(phase > 3 || player.Id != 1 + phase % 2) { Log("CONTINUITY unexpected player"); return; }
+    GameVar@ quest = GetLocalVar(LVAR_q_ncr_westin_quest1, player.Id);
+    if(!valid(quest)) { Log("CONTINUITY failed: Missing personal quest variable"); return; }
+    Item@[] contents;
+    if(phase == 0)
+    {
+        state[1] = map.Id;
+        state[6] = player.CountItem(PID_CROWBAR);
+        Item@ bag = map.AddItem(player.HexX, player.HexY, PID_BAG, 1);
+        Item@ tool = player.AddItem(PID_CROWBAR, 1);
+        if(!valid(bag) || !valid(tool)) { Log("CONTINUITY spawn failed"); return; }
+        state[2] = bag.Id;
+        state[3] = tool.Id;
+        MoveItem(tool, 0, bag, 0);
+        if(bag.GetItems(0, contents) != 1 || contents[0].Id != tool.Id) { Log("CONTINUITY failed: Item did not reach bag"); return; }
+        quest = 2;
+        state[5] = AFTER(REAL_SECOND(300));
+        state[4] = CreateTimeEvent(state[5], "ContinuityFire", tool.Id, true);
+        if(state[4] == 0) { Log("CONTINUITY failed: Event scheduling failed"); return; }
+    }
+    else
+    {
+        if(map.Id != state[1]) { Log("CONTINUITY failed: Unexpected map"); return; }
+        Item@ bag = map.GetItem(state[2]);
+        if(!valid(bag)) { Log("CONTINUITY failed: Missing shared bag"); return; }
+        uint count = bag.GetItems(0, contents);
+        uint duration = 0;
+        array<uint> values;
+        bool pending = GetTimeEvent(state[4], duration, values);
+        if(phase <= 2)
+        {
+            if(!pending || values.length() != 1 || values[0] != state[3] || __FullSecond + duration != state[5]) { Log("CONTINUITY failed: Changed event or deadline"); return; }
+            Log("CONTINUITY pending event=" + state[4] + " deadline=" + state[5]);
+        }
+        else
+        {
+            // After reload an unrelated event can reuse a completed event's number.
+            if(pending && values.length() == 1 && values[0] == state[3])
+            {
+                Log("CONTINUITY failed: Completed event still pending");
+                return;
+            }
+            if(pending) Log("CONTINUITY reused event number, different payload");
+            array<uint> receipt;
+            if(!GetAnyData("test.world.receipt", receipt) || receipt.length() != 2 ||
+               receipt[0] != state[3] || receipt[1] != 1)
+            {
+                Log("CONTINUITY failed: Expected exactly one saved callback");
+                return;
+            }
+        }
+        if(phase == 1)
+        {
+            if(count != 1 || contents[0].Id != state[3]) { Log("CONTINUITY failed: Missing stored item"); return; }
+            state[7] = player.CountItem(PID_CROWBAR);
+            MoveItem(contents[0], 0, player);
+            quest = 1;
+            contents.resize(0);
+            if(bag.GetItems(0, contents) != 0) { Log("CONTINUITY failed: Bag not emptied"); return; }
+        }
+        else if(count != 0) { Log("CONTINUITY failed: Duplicate item in bag"); return; }
+        // Verify the saved deadline first, then shorten only the test event.
+        if(phase == 2 && !SetTimeEvent(state[4], 1, values)) { Log("CONTINUITY failed: Cannot advance test event"); return; }
+    }
+    bool second = player.Id == 2;
+    Log("CONTINUITY inventory=" + player.CountItem(PID_CROWBAR) + " baseline=" + state[6] + "," + state[7] + " quest=" + quest.GetValue());
+    if(quest.GetValue() != (second ? 1 : 2)) { Log("CONTINUITY failed: Changed personal quest"); return; }
+    if(player.CountItem(PID_CROWBAR) != (second ? state[7] + 1 : state[6])) { Log("CONTINUITY failed: Wrong inventory count"); return; }
+    if(second)
+    {
+        Item@ held = GetItem(state[3]);
+        if(!valid(held) || held.CritId != player.Id) { Log("CONTINUITY failed: Wrong owner"); return; }
+    }
+    state[0]++;
+    if(!SetAnyData("test.world.continuity", state)) { Log("CONTINUITY failed: Failed to save test state"); return; }
+    Log("CONTINUITY passed phase=" + phase + " bag=" + state[2] + " item=" + state[3] +
+        " event=" + state[4] + " due=" + state[5] + " quest=" + quest.GetValue());
+}
+
+// The two fixture characters can start on separate maps.
+void VisitSharedContainer()
+{
+    if(continuitySecond) return;
+    Critter@ player = GetCritter(2);
+    if(!valid(player) || _IsOffline(player)) return;
+    array<uint> state;
+    if(!GetAnyData("test.world.continuity", state) || state.length() != 8 || state[0] != 1) return;
+    Item@ bag = GetItem(state[2]);
+    if(valid(bag) && player.GetMapId() != state[1])
+        player.TransitToMap(state[1], bag.HexX, bag.HexY, player.Dir);
+}

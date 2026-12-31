@@ -86,6 +86,7 @@ WorldSave* WorldSaveDump::NewWorld( const WorldSave::Object::Signature& signatur
     switch( GetRealWorldVersion( signature ) )
     {
         case 1:
+        case 2: // Same base records, followed by active combat.
             return NewWorldSetup<WorldSaveV1>( signature, file, filename );
     }
 

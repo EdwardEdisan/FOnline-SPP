@@ -24,7 +24,7 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 | Stability | CheckServerStability.cmake and CheckServerASan.cmake | Both passed 120 seconds of game-loop observation. This excludes startup time |
 | Bytecode restart | Release check-script-restart | Fresh process restored the mob cache and completed shutdown |
 | Script memory | check-script-memory | Release and ASan returned zero outstanding AngelScript blocks after shutdown |
-| Travel and companion combat | [TestFieldCombat.ps1](../tests/TestFieldCombat.ps1) with a disposable ID 1 fixture | Run with and without -Travel. Check the [field observations](COMBAT-AUDIT.md#stage-45-field-verification) for the outstanding turn restoration gap. |
+| Travel and companion combat | [TestFieldCombat.ps1](../tests/TestFieldCombat.ps1) with a disposable ID 1 fixture | Run with and without -Travel. Repeat without travel with -TurnSeconds 90. Verify [V2 combat restoration](COMBAT-AUDIT.md#v2-combat-snapshots), partial AP and a subsequent companion turn. |
 | Two-client combat | [TestDuoTurn.ps1](../tests/TestDuoTurn.ps1) with a [disposable fixture](COMBAT-AUDIT.md#stage-45-two-client-regression) | Test reconnect, unlimited disconnect and NPC attack independently. Inspect staged HUD captures. |
 | Live sandbox | Add -CheckLiveRules to the player turn fixture | Change mode and seconds from the menu during a turn. Verify server confirmation, manual completion, eligibility after battle and the saved file. |
 | Player turn limit | [TestNativeWorldMenu.ps1](../tests/TestNativeWorldMenu.ps1) with -CheckSoloTurn, -FixtureSave, -TestName and -TestPassword | Use a disposable local-map fixture with actor ID 1. The staged script forces a turn. Verify input after 32 seconds and manual completion despite a three-second multiplayer setting. Check-x64 covers wraparound and reconnect arithmetic. |
@@ -36,6 +36,40 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 | Named worlds | [TestWorldIds.ps1](../tests/TestWorldIds.ps1) after Build.bat Release | Passed on the working tree based on 80ab139. A used the save manager, B used direct writes. Verified independent generation numbering, invalid ID rejection, interrupted publication, targeted recovery, missing world detection and original layout isolation. See [populated world checks](SESSION-AUDIT.md#named-world-follow-up). |
 | World memory | check-world-memory | Release and ASan reported zero outstanding NPCs, items, item contents, maps and locations |
 | Asset and inventory checks | Git LFS fsck for objects and pointers, archive digest comparison, GetNativeInventory.ps1 | Passed. All 461 native rows matched the recorded path and target sets |
+
+## Offline world slots
+
+Build with `Build.bat Release server`. From the staged Server directory with the server stopped, use a disposable named world with a clean commit and matching current backup.
+
+```powershell
+.\Server.exe --WorldId Fixture --SaveSlot Before
+.\Server.exe --WorldId Fixture --ListSlots
+.\Server.exe --WorldId Fixture --VerifySlot Before
+.\Server.exe --WorldId Fixture --LoadSlot Before
+```
+
+Names start with an ASCII letter or digit and allow letters, digits, underscores and hyphens up to 48 characters. Avoid Windows device names. Use the original spelling for verification and loading. Creation never overwrites a slot. Exit code 2 indicates rejection or storage failure. Listing reports names only. Verify checks the generation and SHA-256 checksum with the world ID and slot name.
+
+Each slot under `Worlds/<id>/slots` includes a single committed world and the client files with password fields cleared. Restore requires matching roster and character IDs, preserves current credentials and retains the old save and backups in `save-recovery-slot-N`. Keep these archives private. No automatic pruning runs. A pending `.slot-restore` is resolved on next named server startup. Worlds marked `hosted` reject restore. Older hosting history cannot be inferred from this marker.
+
+Add `-CheckSlots` to TestWorldContinuity.ps1 below. The test saves after the first login, advances three phases, checks duplicate and invalid names, corruption, locking and interrupted restore, then restores, saves again and replays the remaining three phases. It also checks rejection after marking the disposable world as hosted.
+
+## World continuity
+
+Run from the repository root after a Release build. Supply a disposable save with two existing local-map characters (IDs 1 and 2) and their common test password. Use the same build for the client, server and extensions. Run the hosted check on a trusted LAN with a private IPv4 interface. Both clients run on one PC.
+
+```powershell
+$fixture = @{
+    FixtureSave = 'build/duo/Server/save'
+    TestPassword = $env:SPP_TEST_PASSWORD
+}
+.\tests\TestWorldContinuity.ps1 @fixture -FirstName AsterVale -SecondName BirchHill -Port 36645
+.\tests\TestHostWorld.ps1 @fixture -CheckGuestProgress -TestName AsterVale -ObserverName BirchHill -Port 36646
+```
+
+[StageWorldContinuity.ps1](../tests/StageWorldContinuity.ps1) injects [WorldContinuity.fos](../tests/WorldContinuity.fos) into the staged server. The private check launches the native client four times (A, B, A, B) and verifies each previous generation loads. On map entry A puts a crowbar into a bag on the map. B visits the bag and takes it. The test compares item ID, inventory count against each character's baseline, empty bag and distinct personal quest values. The hosted variant repeats the exchange with B as guest, loads privately as A, then reopens the same world for B.
+
+The event check uses a persistent event with the crowbar ID as payload. It compares the absolute deadline before shortening the delay to one game second on A's return. The final B login checks a saved callback count of one. A completed event's number can be reused after restart, so compare the payload as well. Transfers and quest changes are scripted for this fixture. These checks do not exercise manual inventory controls or a character selection UI.
 
 ## Host World on two machines
 

@@ -1153,6 +1153,29 @@ bool WorldSave::V1::LoadWorld()
     if( !LoadScriptFunctions( ScriptFunctions ) )
         return false;
 
+    const auto signature = GetSignature();
+    if( !signature.Legacy && signature.Version == 2 )
+    {
+        uint count = 0;
+        if( !ReadCounter( count, "CombatCount" ) ) return false;
+        for( uint i = 0; i < count; ++i )
+        {
+            const string prefix = "Combat[" + to_string( i ) + "]::";
+            uint mapId, size, cursor, value;
+            if( !ReadCounter( mapId, prefix + "MapId" ) || !mapId ||
+                !ReadCounter( size, prefix + "Count" ) || !size || size > 1000000 ||
+                !ReadCounter( cursor, prefix + "Cursor" ) || cursor >= size ) return false;
+            for( const char* field : { "Round", "Turn", "Total", "BeginSecond" } )
+                if( !ReadCounter( value, prefix + field ) ) return false;
+            if( !ReadCounter( value, prefix + "Timeout" ) || value > 1 ||
+                !ReadCounter( value, prefix + "Ending" ) || value > 1 ||
+                !ReadCounter( value, prefix + "RemainingMs" ) ) return false;
+            for( uint j = 0; j < size; ++j )
+                if( !ReadCounter( value, prefix + "Actor[" + to_string( j ) + "]" ) || !value ) return false;
+        }
+        if( FileGetPointer( World ) != signature.OffsetEnd ) return false;
+    }
+
     LogLoad( "OK" );
 
     return true;

@@ -21,9 +21,13 @@ void FieldState(string phase)
     Map@ map = player.GetMap();
     Critter@ ally = GetCritter(fieldFollower);
     bool linked = valid(ally) && GetFollowersOwner(ally) is player && ally.GetMapId() == map.Id;
+    array<uint> ids;
+    if(map.IsTurnBased()) map.GetTurnBasedSequence(ids);
+    string sequence = "";
+    for(uint i = 0; i < ids.length(); i++) sequence += "-" + ids[i];
     Log("FIELD " + phase + " map=" + map.Id + " follower=" + fieldFollower + " linked=" + (linked ? 1 : 0) +
         " combat=" + (map.IsTurnBased() ? 1 : 0) + " eligible=" + (map.IsTurnBasedAvailability() ? 1 : 0) +
-        " hp=" + player.Stat[ST_CURRENT_HP] + " ap=" + player.Stat[ST_CURRENT_AP]);
+        " hp=" + player.Stat[ST_CURRENT_HP] + " ap=" + player.Stat[ST_CURRENT_AP] + " order=" + sequence);
 }
 
 void FieldLoop()
@@ -36,6 +40,10 @@ void FieldLoop()
     FieldState("reload");
     fieldReported = true;
     return;
+    #endif
+    #ifndef FIELD_TRAVEL
+    if(fieldTicks > 12 && player.Stat[ST_CURRENT_AP] > 4)
+        player.StatBase[ST_CURRENT_AP] = 400;
     #endif
     if(fieldTicks == 6)
     {

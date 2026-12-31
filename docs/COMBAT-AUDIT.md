@@ -60,7 +60,17 @@ $field = @{
 - **Travel.** The probe transfers the actor to the world map. The client sends a movement command, accepts an encounter if prompted and ends its first turn. Normal encounter selection and spawning are left intact. The observed route left map 204, entered a generated turn-enabled map 208 and reached a player turn. The route is stochastic. A non-hostile encounter can require a repeat.
 - **Companion.** The fixture creates an ally using MakeFollower with FOLLOWER_TYPE_COMPANION and schedules a dog attack. The ally received and completed an AI turn. This verifies participation and owner linkage. Recruitment dialogue and long-term loyalty are outside the probe.
 - **Save and restart.** The final server save recorded active combat, map 204, follower 5004145, 187 HP and 10 AP. A restart retained the map, eligibility, follower and owner link. Replaying a copy of the previous generation recorded 187 HP during player initialization and a later +4 heal in critter_idle. Comparing only post-login samples would have mistaken regeneration for a load discrepancy.
-- **Open issue.** Active combat was absent on reload. [MapManager.cpp](../Source/Server/MapManager.cpp) writes MapData. [Map.h](../Source/Server/Map.h) holds the turn sequence, cursor, round, transition phase and clock outside this record. Login after server restart therefore differs from reconnecting to a running server. Exact turn continuation needs a versioned snapshot and tests for participant validity, remaining AP and time, and pending events.
+- **V1 baseline.** MapData did not include the runtime turn queue. An old world can still be loaded but cannot recover a turn that was never recorded.
+
+### V2 combat snapshots
+
+[MapManager.cpp](../Source/Server/MapManager.cpp) writes the active map count after the script functions and before the trailing version. Each record contains ten 32-bit words (map ID, participant count, cursor, round, turn, total turns, start second, transition flag, pending end flag and remaining milliseconds), followed by ordered critter IDs. The cursor selects the actor. AP and movement points stay in the existing player and NPC records. Use the matching server and scripts. Older servers cannot load V2 files.
+
+The first client to enter play on a restored map with player IDs restarts its turn clock. Until then the map preserves the interval even if saved again. NPC-only queues resume during loading. No new round or turn-start callbacks run on restoration. The ordinary offline and turn-expiry rules apply after resumption. This does not pause other world timers.
+
+Run TestFieldCombat.ps1 twice with the fixture above, first with the default unlimited timer and then with -TurnSeconds 90. Both runs on the ea7e2f8 working tree restored the player, the three ordered actor IDs, 4 AP, follower ownership, counters and remaining time. The client ended the restored turn and the companion started and ended its turn. The initial regression caught real-time AP regeneration on entry because the map script shortened the turn-based battle timeout. The script now preserves the sentinel and keeps returning participants' AP on encounter maps.
+
+Still to exercise directly are NPC actions in progress, the between-turn timeout, deleted participants and multiple players joining a restored fight in different orders.
 
 ## Decisions for implementation
 

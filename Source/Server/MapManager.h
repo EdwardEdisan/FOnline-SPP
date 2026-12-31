@@ -139,6 +139,8 @@ public:
     bool        LoadLocationProto( IniParser& city_txt, ProtoLocation& ploc, uint16 pid );
     void        SaveAllLocationsAndMapsFile( void (*save_func)( void*, size_t ) );
     bool        LoadAllLocationsAndMapsFile( void* f );
+    void        SaveCombat( void (*save)( void*, size_t ) );
+    bool        LoadCombat( void* f );
     std::string GetLocationsMapsStatistics();
     void        RunInitScriptMaps();
     bool        GenerateWorld( const char* fname, int path_type );

@@ -2307,7 +2307,10 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
         if( cl_saved )
             EraseSaveClient( id );
 
-        // Map event
+        // Entry scripts can move inventory items. EraseItemHolder resolves their
+        // owner by ID, so publish the player before callbacks, but schedule later.
+        cl->AddRef();
+        CrMngr.AddCritter( cl );
         if( map )
             map->AddCritterEvents( cl );
 
@@ -2320,8 +2323,6 @@ void FOServer::Process_UserLogin( ClientPtr& cl )
         }
 
         cl->SetTimeout( TO_TRANSFER, 0 );
-        cl->AddRef();
-        CrMngr.AddCritter( cl );
         Job::PushBack( JOB_CRITTER, cl );
 
         cl->DisableSend++;
@@ -2509,6 +2510,7 @@ void FOServer::Process_ParseToGame( Client* cl )
     // Turn based
     if( map->IsTurnBasedOn )
     {
+        map->ResumeSavedTurn();
         if( map->IsCritterTurn( cl ) )
             cl->Send_ParamOther( OTHER_YOU_TURN, map->GetCritterTurnTime() );
         else

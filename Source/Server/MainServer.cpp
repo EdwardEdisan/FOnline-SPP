@@ -16,6 +16,9 @@
 #include "ItemManager.h"
 #include "Log.h"
 #include "WorldStorage.h"
+#ifdef FO_WINDOWS
+# include "WorldSlots.h"
+#endif
 #include "MapManager.h"
 #include "Network.h"
 #include "Script.h"
@@ -160,6 +163,12 @@ static int RunLocalSession()
     if( !ready || !stop || !owner )
         return 2;
 
+    if( SessionAccess::guestAddress && !WorldStorage::worldRoot.empty() )
+    {
+        std::ofstream marker( std::filesystem::path( WorldStorage::worldRoot.c_str() ) / "hosted", std::ios::app );
+        if( !marker ) return 2;
+    }
+
     LogToFile( "FOnlineServer.log" );
     Script::SetLogDebugInfo( true );
     StartGameLoop();
@@ -223,6 +232,16 @@ int main( int argc, char** argv )
     #ifdef FO_WINDOWS
     if( CommandLine->IsOption( "LocalSession" ) && CommandLine->IsOption( "Service" ) )
         return 2;
+    std::string slotAction;
+    for( const char* action : { "SaveSlot", "VerifySlot", "LoadSlot", "ListSlots" } )
+        if( CommandLine->IsOption( action ) )
+        {
+            if( !slotAction.empty() ) return 2;
+            slotAction = action;
+        }
+    if( !slotAction.empty() && (argc != (slotAction == "ListSlots" ? 4 : 5) ||
+        !CommandLine->IsOption( "WorldId" ) || CommandLine->IsOption( "Service" ) ||
+        CommandLine->IsOption( "LocalSession" ) || CommandLine->IsOption( "LanGuest" )) ) return 2;
     // Own this installation before opening logs or touching the save directory.
     FileHandle instance;
     if( !CommandLine->IsOption( "Service" ) )
@@ -234,7 +253,7 @@ int main( int argc, char** argv )
             const char* reason = GetLastError() == ERROR_SHARING_VIOLATION ?
                 "Server already running in this directory." : "Cannot lock the server directory.";
             fprintf( stderr, "%s\n", reason );
-            if( !CommandLine->IsOption( "SmokeTest" ) && !CommandLine->IsOption( "LocalSession" ) )
+            if( slotAction.empty() && !CommandLine->IsOption( "SmokeTest" ) && !CommandLine->IsOption( "LocalSession" ) )
                 MessageBoxA( nullptr, reason, "Server", MB_OK | MB_ICONERROR );
             return 2;
         }
@@ -248,6 +267,34 @@ int main( int argc, char** argv )
     GetServerOptions();
     if( !SelectWorld( argc, argv ) )
         return 2;
+
+    #ifdef FO_WINDOWS
+    if( !WorldStorage::worldRoot.empty() )
+    {
+        try
+        {
+            const auto id = CommandLine->GetStr( "WorldId" );
+            const auto root = std::filesystem::path( "Worlds" ) / id;
+            if( std::filesystem::exists( root ) )
+            {
+                WorldSlots::CheckPath( "Worlds" );
+                WorldSlots::CheckPath( root );
+                WorldSlots::Recover( root );
+            }
+            if( !slotAction.empty() )
+            {
+                WorldSlots::Run( id, slotAction, CommandLine->GetStr( slotAction ) );
+                return 0;
+            }
+        }
+        catch( const std::exception& e )
+        {
+            fprintf( stderr, "World storage: %s\n", e.what() );
+            return 2;
+        }
+    }
+    else if( !slotAction.empty() ) return 2;
+    #endif
 
     // Timer
     Timer::Init();

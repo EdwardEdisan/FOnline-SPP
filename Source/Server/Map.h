@@ -220,6 +220,7 @@ public:
     void EndTurnBased();
     bool TryEndTurnBased(); // ?!?
     void ProcessTurnBased();
+    void ResumeSavedTurn();
     bool IsCritterTurn( Critter* cr );
     uint GetCritterTurnId();
     uint GetCritterTurnTime();
@@ -243,7 +244,9 @@ public:
 
 private:
     // Append after all SDK-visible fields to preserve their offsets.
+    friend class MapManager;
     TurnClock turnClock;
+    bool waitingForPlayer = false;
 };
 typedef std::map<uint, Map*> MapMap;
 typedef std::vector<Map*>    MapVec;

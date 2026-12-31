@@ -64,7 +64,7 @@ target_sources( Server
 )
 target_compile_definitions( Server PRIVATE FOCLASSIC_SERVER SCRIPT_MULTITHREADING )
 target_include_directories( Server PRIVATE ${FOCLASSIC_INCLUDES} "${NETWORK_SOURCE_DIR}" "${WORLD_SOURCE_DIR}" "${SERVER_SOURCE_DIR}" )
-target_link_libraries( Server ${SERVER_LIBS} )
+target_link_libraries( Server ${SERVER_LIBS} sha2 )
 if( MSVC )
 	# see https://docs.microsoft.com/en-us/cpp/build/reference/largeaddressaware-handle-large-addresses
 	set_property( TARGET Server APPEND_STRING PROPERTY LINK_FLAGS "/LARGEADDRESSAWARE " )

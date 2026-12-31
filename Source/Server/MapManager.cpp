@@ -417,6 +417,78 @@ void MapManager::SaveAllLocationsAndMapsFile( void (*save_func)( void*, size_t )
     }
 }
 
+// V2 stores active maps only. AP and movement points belong to critter data.
+namespace
+{
+    struct SavedCombat
+    {
+        uint mapId, count, cursor, round, turn, total, beginSecond, timeout, ending, remaining;
+    };
+    static_assert( sizeof(SavedCombat) == 40 );
+}
+
+void MapManager::SaveCombat( void (*save)( void*, size_t ) )
+{
+    uint count = 0;
+    for( const auto& entry : allMaps )
+        if( entry.second->IsTurnBasedOn ) ++count;
+    save( &count, sizeof(count) );
+    const uint now = Timer::GameTick();
+    for( const auto& entry : allMaps )
+    {
+        Map* map = entry.second;
+        if( !map->IsTurnBasedOn ) continue;
+        SavedCombat state { map->GetId(), (uint)map->TurnSequence.size(), (uint)map->TurnSequenceCur,
+            map->TurnBasedRound, map->TurnBasedTurn, map->TurnBasedWholeTurn, map->TurnBasedBeginSecond,
+            map->IsTurnBasedTimeout, map->NeedEndTurnBased,
+            map->waitingForPlayer ? map->turnClock.duration : map->turnClock.Remaining( now ) };
+        save( &state, sizeof(state) );
+        save( map->TurnSequence.data(), state.count * sizeof(uint) );
+        WriteLog( "Combat saved map=%u actor=%u cursor=%u count=%u round=%u turn=%u total=%u timeout=%u remaining=%u.\n",
+            state.mapId, map->GetCritterTurnId(), state.cursor, state.count, state.round, state.turn, state.total, state.timeout, state.remaining );
+    }
+}
+
+bool MapManager::LoadCombat( void* f )
+{
+    uint count = 0;
+    if( !FileRead( f, &count, sizeof(count) ) || count > allMaps.size() ) return false;
+    for( uint i = 0; i < count; ++i )
+    {
+        SavedCombat state {};
+        if( !FileRead( f, &state, sizeof(state) ) || !state.count || state.count > 1000000 ||
+            state.cursor >= state.count || state.timeout > 1 || state.ending > 1 ) return false;
+        Map* map = GetMap( state.mapId, false );
+        if( !map || map->IsTurnBasedOn ) return false;
+        UIntVec order( state.count );
+        if( !FileRead( f, order.data(), state.count * sizeof(uint) ) ) return false;
+        bool hasPlayer = false;
+        for( uint id : order )
+        {
+            if( !id ) return false;
+            if( CRITTER_ID_IS_PLAYER( id ) ) hasPlayer = true;
+        }
+        if( state.remaining == TurnClock::Unlimited &&
+            (state.timeout || !CRITTER_ID_IS_PLAYER( order[state.cursor] )) ) return false;
+
+        map->TurnSequence.swap( order );
+        map->TurnSequenceCur = state.cursor;
+        map->TurnBasedRound = state.round;
+        map->TurnBasedTurn = state.turn;
+        map->TurnBasedWholeTurn = state.total;
+        map->TurnBasedBeginSecond = state.beginSecond;
+        map->IsTurnBasedTimeout = state.timeout != 0;
+        map->NeedEndTurnBased = state.ending != 0;
+        map->IsTurnBasedOn = true;
+        map->waitingForPlayer = true;
+        map->turnClock = { 0, state.remaining };
+        WriteLog( "Combat loaded map=%u actor=%u cursor=%u count=%u round=%u turn=%u total=%u timeout=%u remaining=%u.\n",
+            state.mapId, map->GetCritterTurnId(), state.cursor, state.count, state.round, state.turn, state.total, state.timeout, state.remaining );
+        if( !hasPlayer ) map->ResumeSavedTurn();
+    }
+    return true;
+}
+
 bool MapManager::LoadAllLocationsAndMapsFile( void* f )
 {
     WriteLog( "Load locations...\n" );

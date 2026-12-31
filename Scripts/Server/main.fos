@@ -3109,7 +3109,15 @@ void map_critter_in(Map& map, Critter& cr)
             //    TryStartEncounterMobWave(map);
 
             if(map.IsTurnBasedAvailability() && map.IsTurnBased() && cr.IsPlayer())
-                cr.StatBase[ST_CURRENT_AP] = 0;
+            {
+                // Returning participants already spent part of this turn's AP.
+                array<uint> participants;
+                map.GetTurnBasedSequence(participants);
+                bool returning = false;
+                for(uint i = 0; i < participants.length(); i++)
+                    if(participants[i] == cr.Id) { returning = true; break; }
+                if(!returning) cr.StatBase[ST_CURRENT_AP] = 0;
+            }
         }
         else if(IsTent(map) || IsBase(map))
         {
@@ -3235,7 +3243,8 @@ void map_critter_in(Map& map, Critter& cr)
                 cr.ParamBase[i] = AFTER(REAL_SECOND(30));
             }
         }
-        if (cr.ParamBase[TO_BATTLE] > int(AFTER(REAL_SECOND(7)))) {
+        // A turn-based battle uses a sentinel to disable real-time AP regeneration.
+        if (!map.IsTurnBased() && cr.ParamBase[TO_BATTLE] > int(AFTER(REAL_SECOND(7)))) {
             cr.ParamBase[TO_BATTLE] = int(AFTER(REAL_SECOND(7)));
         } /*else {
             if (cr.IsPlayer()) {

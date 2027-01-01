@@ -92,6 +92,14 @@ void FOClient::ParseKeyboard()
             continue;
         }
 
+        if( dikdw == DIK_SPACE && !Keyb::ShiftDwn && !Keyb::CtrlDwn && !Keyb::AltDwn &&
+            !ConsoleActive && IsConnected && Chosen && GetActiveScreen() == CLIENT_SCREEN_NONE &&
+            LocalSession::CanEdit() && (LocalSession::manualPause || (!IsTurnBased && !GameOpt.DisableKeyboardEvents)) )
+        {
+            LocalSession::manualPause = !LocalSession::manualPause;
+            continue;
+        }
+
         // Only the private session owner can request quick saves or restores.
         if( (dikdw == DIK_F5 || dikdw == DIK_F9 || dikup == DIK_F5 || dikup == DIK_F9) &&
             !Keyb::ShiftDwn && !Keyb::AltDwn && !Keyb::CtrlDwn && !GameOpt.DisableKeyboardEvents &&
@@ -121,6 +129,9 @@ void FOClient::ParseKeyboard()
             }
             continue;
         }
+
+        if( LocalSession::manualPause && GetActiveScreen() == CLIENT_SCREEN_NONE && dikdw && dikdw != DIK_ESCAPE )
+            continue;
 
         // Key script event
         bool script_result = false;

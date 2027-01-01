@@ -17,6 +17,10 @@
 #include "Keyboard.h"
 #include "Log.h"
 #include "LocalSession.h"
+#include "FL/Fl.H"
+#include "FL/x.H"
+#include "App.h"
+#include "Window.h"
 #include "MsgStr.h"
 #include "ResourceManager.h"
 #include "Script.h"
@@ -562,6 +566,11 @@ void FOClient::Finish()
 
 int FOClient::MainLoop()
 {
+    if( LocalSession::enabled && LocalSession::state != LocalSession::State::Playing )
+    {
+        LocalSession::manualPause = false;
+        Timer::SetGamePause( false );
+    }
     if( LocalSession::enabled && WorldMenuFrame() )
         return 1;
 
@@ -631,10 +640,21 @@ int FOClient::MainLoop()
     if( !LocalSession::liveEditor && !LocalSession::confirmEnd )
     {
         ParseKeyboard();
-        ParseMouse();
+        if( LocalSession::manualPause && GetActiveScreen() == CLIENT_SCREEN_NONE )
+            MainWindow->MouseEvents.clear();
+        else ParseMouse();
     }
 
     //CHECK_MULTIPLY_WINDOWS1;
+
+    if( LocalSession::enabled )
+    {
+        const bool playing = IsConnected && Chosen &&
+            (IsMainScreen( CLIENT_MAIN_SCREEN_GAME ) || IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ));
+        Timer::SetGamePause( LocalSession::UpdatePause( playing, IsScreenPresent( CLIENT_SCREEN_MENU ),
+            IsScreenPresent( CLIENT_SCREEN_DIALOG ) || IsScreenPresent( CLIENT_SCREEN_BARTER ) ||
+            IsScreenPresent( CLIENT_SCREEN_DIALOGBOX ), IsScreenPresent( CLIENT_SCREEN_INVENTORY ), MainWindow->Focused ) );
+    }
 
     // Process
     SoundProcess();

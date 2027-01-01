@@ -23,7 +23,14 @@ void FOServer::ProcessCritter( Critter* cr )
     if( cr->IsNotValid )
         return;
     if( Timer::IsGamePaused() )
+    {
+        if( cr->IsPlayer() )
+        {
+            Client* player = static_cast<Client*>( cr );
+            if( player->IsOnline() && player->IsToPing() ) player->PingClient();
+        }
         return;
+    }
 
     uint tick = Timer::GameTick();
 
@@ -3884,6 +3891,7 @@ void FOServer::Process_Ping( Client* cl )
 
     if( ping == PING_CLIENT )
     {
+        if( Timer::IsGamePaused() ) WriteLog( "Private pause ping acknowledged.\n" );
         cl->PingOk( PING_CLIENT_LIFE_TIME );
         return;
     }

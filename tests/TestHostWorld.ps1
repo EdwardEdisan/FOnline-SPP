@@ -15,7 +15,7 @@ foreach ($role in 'Client','Server') {
 }
 $bin = "$root\build\x64\Source\Engine"
 Copy-Item "$bin\Server.exe" "$dest\Server"
-Copy-Item "$bin\FOnline.exe" $dest
+Copy-Item "$bin\ClientGL.exe" "$dest\FOnline.exe"
 $world = New-Item "$dest\Server\Worlds\Fixture" -ItemType Directory
 Copy-Item -LiteralPath $FixtureSave -Destination "$world\save" -Recurse
 Set-Content "$world\sandbox.cfg" -Encoding ASCII -Value 'Schema=1','CombatMode=TurnBased','MultiplayerTurnSeconds=17'

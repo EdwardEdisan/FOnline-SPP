@@ -9,6 +9,7 @@
 #include "LocalSession.h"
 #include "LiveSandbox.h"
 #include "SessionAccess.h"
+#include "WorldSaveHeader.h"
 
 namespace LocalSession
 {
@@ -116,6 +117,21 @@ namespace LocalSession
         return false;
     }
 
+    bool manualPause = false, pauseInventory = false, pauseFocus = true;
+    static fs::path pauseConfig;
+
+    void TogglePauseOption( bool inventory )
+    {
+        bool& value = inventory ? pauseInventory : pauseFocus;
+        if( WritePrivateProfileStringW( L"Pause", inventory ? L"Inventory" : L"FocusLoss",
+                                        value ? L"0" : L"1", pauseConfig.c_str() ) )
+        {
+            value = !value;
+            message.clear();
+        }
+        else message = "Cannot write Client/Pause.ini.";
+    }
+
     bool Prepare()
     {
         try { winrt::init_apartment( winrt::apartment_type::single_threaded ); }
@@ -124,6 +140,9 @@ namespace LocalSession
         if( !SetCurrentDirectoryW( L"Client" ) )
             return false;
         port = GetPrivateProfileIntW( L"Server", L"Port", 4000, (server / L"Server.cfg").c_str() );
+        pauseConfig = fs::absolute( L"Pause.ini" );
+        pauseInventory = GetPrivateProfileIntW( L"Pause", L"Inventory", 0, pauseConfig.c_str() ) != 0;
+        pauseFocus = GetPrivateProfileIntW( L"Pause", L"FocusLoss", 1, pauseConfig.c_str() ) != 0;
         enabled = true;
         Refresh();
         return true;
@@ -149,14 +168,30 @@ namespace LocalSession
             catch( const winrt::hresult_error& ) { world.problem = "Cannot read world.json."; }
         }
         auto save = root / "save";
-        auto last = fs::file_time_type::min();
-        static const regex filename( "world[0-9]{4}[.]fo", regex::icase );
+        // Match LoadWorld: the highest numbered generation wins, regardless of mtime.
+        static const wregex filename( L"world([0-9]{4})[.]fo", regex::icase );
+        fs::path generation;
+        int highest = 0;
         if( fs::is_directory( save ) )
-            for( auto& entry : fs::directory_iterator( save ) )
-                if( entry.is_regular_file() && regex_match( entry.path().filename().string(), filename ) )
-                    last = max( last, entry.last_write_time() );
-        if( last != fs::file_time_type::min() )
+            for( const auto& entry : fs::directory_iterator( save ) )
+            {
+                const auto name = entry.path().filename().wstring();
+                wsmatch match;
+                if( !regex_match( name, match, filename ) ) continue;
+                const int index = stoi( match[1].str() );
+                if( index <= highest ) continue;
+                generation = entry.path();
+                highest = index;
+            }
+        if( highest )
         {
+            if( !HasWorldSaveHeader( generation ) ) world.problem = "Invalid world save. Check recovery backups.";
+            if( !id.empty() )
+            {
+                Sandbox::Rules rules;
+                if( !Sandbox::Load( root, rules ) ) world.problem = "Invalid sandbox.cfg.";
+            }
+            const auto last = fs::last_write_time( generation );
             auto ticks = last.time_since_epoch().count();
             world.lastSave = ticks;
             FILETIME ft { DWORD( ticks ), DWORD( ticks >> 32 ) }, local {};
@@ -172,19 +207,28 @@ namespace LocalSession
         return world;
     }
 
+    static World Inspect( const fs::path& root, const string& id )
+    {
+        try { return Read( root, id ); }
+        catch( const fs::filesystem_error& )
+        {
+            return { id, id.empty() ? "Original world" : id, "Unavailable", "Cannot read this world." };
+        }
+    }
+
     void Refresh()
     {
         worlds.clear();
         try
         {
             if( fs::exists( server / "save" ) || fs::exists( server / "save-backups" ) )
-                worlds.push_back( Read( server, "" ) );
+                worlds.push_back( Inspect( server, "" ) );
             static const wregex valid( L"[A-Za-z0-9][A-Za-z0-9_-]{0,47}" );
             if( fs::is_directory( server / "Worlds" ) )
                 for( auto& entry : fs::directory_iterator( server / "Worlds" ) )
                     if( entry.is_directory() && !(GetFileAttributesW( entry.path().c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT) &&
                         regex_match( entry.path().filename().wstring(), valid ) )
-                        worlds.push_back( Read( entry.path(), entry.path().filename().string() ) );
+                        worlds.push_back( Inspect( entry.path(), entry.path().filename().string() ) );
             sort( worlds.begin(), worlds.end(), []( const World& a, const World& b ) {
                 return a.lastSave == b.lastSave ? a.id < b.id : a.lastSave > b.lastSave;
             } );
@@ -200,19 +244,53 @@ namespace LocalSession
         return state == State::Playing && channel.data && channel.data->State() != Sandbox::Waiting;
     }
 
+    bool UpdatePause( bool playing, bool menu, bool dialogue, bool inventory, bool focused )
+    {
+        if( !playing || !CanEdit() ) manualPause = false;
+        if( !CanEdit() ) return false;
+        const bool paused = playing && (manualPause || menu || dialogue ||
+                            (pauseInventory && inventory) || (pauseFocus && !focused));
+        InterlockedExchange( &channel.data->pauseRequested, paused ? 1 : 0 );
+        return playing && InterlockedCompareExchange( &channel.data->pauseApplied, 0, 0 ) != 0;
+    }
+
     bool Applying()
     {
         if( !CanEdit() ) return false;
         const auto status = channel.data->State();
-        return status == Sandbox::Requested || status == Sandbox::SaveWorldRequested || status == Sandbox::QuickRequested;
+        return status == Sandbox::DeleteRequested || status == Sandbox::AutoRequested || status == Sandbox::Requested || status == Sandbox::SaveWorldRequested || status == Sandbox::QuickRequested;
     }
 
-    void RequestWorldSave( bool quick )
+    void RequestDelete( const string& target )
+    {
+        if( !CanEdit() || channel.data->State() != Sandbox::Ready || target.size() > 48 ) return;
+        strcpy_s( channel.data->target, target.c_str() );
+        message = "Removing slot...";
+        channel.data->Publish( Sandbox::DeleteRequested );
+    }
+
+    void RequestWorldSave( bool quick, const string& title, const string& target )
     {
         if( !CanEdit() || channel.data->State() != Sandbox::Ready ) return;
+        if( title.size() > 128 || target.size() > 48 ) { message = "Slot name too long."; return; }
+        strcpy_s( channel.data->title, title.c_str() );
+        strcpy_s( channel.data->target, target.c_str() );
         message = "Creating world slot...";
         savingQuick = quick;
         channel.data->Publish( quick ? Sandbox::QuickRequested : Sandbox::SaveWorldRequested );
+    }
+
+    Sandbox::Autosave CurrentAutosave()
+    {
+        return channel.data->policy;
+    }
+
+    void RequestAutosave( const Sandbox::Autosave& value )
+    {
+        if( !CanEdit() || channel.data->State() != Sandbox::Ready ) return;
+        channel.data->requestedPolicy = value;
+        message = "Saving autosave settings...";
+        channel.data->Publish( Sandbox::AutoRequested );
     }
 
     Sandbox::Rules CurrentRules()
@@ -229,17 +307,18 @@ namespace LocalSession
         channel.data->Publish( Sandbox::Requested );
     }
 
-    bool ReadRules( const World& world, Sandbox::Rules& rules )
+    bool ReadRules( const World& world, Sandbox::Rules& rules, Sandbox::Autosave* policy )
     {
         if( world.id.empty() || !Sandbox::Load( server / "Worlds" / world.id, rules ) )
         {
             message = "Cannot read sandbox.cfg. Check the file and schema.";
             return false;
         }
+        if( policy ) *policy = Sandbox::ReadAutosave( server / "Worlds" / world.id );
         return true;
     }
 
-    bool SaveRules( const World& world, const Sandbox::Rules& rules )
+    bool SaveRules( const World& world, const Sandbox::Rules& rules, const Sandbox::Autosave* policy )
     {
         if( world.id.empty() || state != State::Menu ) return false;
         const auto root = server / "Worlds" / world.id;
@@ -253,15 +332,15 @@ namespace LocalSession
         winrt::handle lock( handle );
         Sandbox::Rules previous;
         if( (GetFileAttributesW( root.c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT) ||
-            !ReadRules( world, previous ) || !Sandbox::Save( root, rules ) )
+            !ReadRules( world, previous ) || !(policy ? Sandbox::SaveAutosave( root, *policy ) : Sandbox::Save( root, rules )) )
         {
-            message = "Cannot save sandbox.cfg. Check the world directory.";
+            message = "Cannot save settings. Check the world directory.";
             return false;
         }
         return true;
     }
 
-    string Create( const string& name, const Sandbox::Rules& rules )
+    string Create( const string& name, const Sandbox::Rules& rules, const Sandbox::Autosave& policy )
     {
         try
         {
@@ -284,6 +363,7 @@ namespace LocalSession
             out << winrt::to_string( info.Stringify() );
             out.close();
             if( !Sandbox::Save( temp, rules ) ) { message = "Cannot save sandbox.cfg."; return {}; }
+            if( !(policy == Sandbox::Autosave {}) && !Sandbox::SaveAutosave( temp, policy ) ) { message = "Cannot save autosave.ini."; return {}; }
             fs::rename( temp, server / "Worlds" / id );
             return id;
         }
@@ -320,7 +400,7 @@ namespace LocalSession
 
     static World currentWorld;
     static string pendingSlot;
-    static bool reconnect = false;
+    static bool reconnect = false, menuRestore = false;
 
     bool TakeReconnect()
     {
@@ -329,11 +409,11 @@ namespace LocalSession
         return result;
     }
 
-    vector<string> Slots()
+    vector<Slot> Browse( const World* world )
     {
-        vector<string> names;
-        if( !CanEdit() || hosted || currentWorld.id.empty() || Applying() ) return names;
-        const auto root = server / "Worlds" / currentWorld.id;
+        vector<Slot> names;
+        if( world ? state != State::Menu || world->id.empty() : !CanEdit() || hosted || currentWorld.id.empty() || Applying() ) return names;
+        const auto root = server / "Worlds" / (world ? world->id : currentWorld.id);
         try
         {
             if( fs::exists( root / "hosted" ) )
@@ -346,8 +426,36 @@ namespace LocalSession
                 for( const auto& entry : fs::directory_iterator( root / "slots" ) )
                     if( entry.is_directory() && regex_match( entry.path().filename().wstring(), valid ) &&
                         fs::is_regular_file( entry.path() / "sha256" ) )
-                        names.push_back( entry.path().filename().string() );
-            sort( names.rbegin(), names.rend() );
+                    {
+                        const auto path = entry.path();
+                        if( GetFileAttributesW( path.c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT ) continue;
+                        const auto id = path.filename().string();
+                        static const regex generated( "(Quick|Auto)-[0-9]{8}-[0-9]{6}-[0-9]{3}", regex::icase );
+                        const string type = !regex_match( id, generated ) ? "Manual" :
+                                            (id.front() == 'Q' || id.front() == 'q') ? "Quick" : "Auto";
+                        const auto stamp = fs::last_write_time( path / "sha256" ).time_since_epoch().count();
+                        FILETIME ft { DWORD( stamp ), DWORD( stamp >> 32 ) }, local {};
+                        SYSTEMTIME t {};
+                        FileTimeToLocalFileTime( &ft, &local );
+                        FileTimeToSystemTime( &local, &t );
+                        char date[32];
+                        sprintf_s( date, "%04u-%02u-%02u %02u:%02u:%02u", t.wYear, t.wMonth, t.wDay, t.wHour, t.wMinute, t.wSecond );
+                        string title = id;
+                        const auto label = path / "title.txt";
+                        if( !(GetFileAttributesW( label.c_str() ) & FILE_ATTRIBUTE_REPARSE_POINT) )
+                        {
+                            ifstream input( label, ios::binary );
+                            char text[129] {};
+                            input.read( text, sizeof(text) );
+                            if( input.gcount() > 0 && input.gcount() < sizeof(text) &&
+                                MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS, text, -1, nullptr, 0 ) )
+                                title = text;
+                        }
+                        names.push_back( { id, title, type, date, stamp } );
+                    }
+            sort( names.begin(), names.end(), []( const Slot& a, const Slot& b ) {
+                return a.stamp == b.stamp ? a.id > b.id : a.stamp > b.stamp;
+            } );
             message = names.empty() ? "No world slots available." : "";
         }
         catch( const std::exception& )
@@ -356,6 +464,14 @@ namespace LocalSession
             names.clear();
         }
         return names;
+    }
+
+    vector<string> Slots()
+    {
+        vector<string> ids;
+        for( const auto& slot : Browse() ) ids.push_back( slot.id );
+        sort( ids.rbegin(), ids.rend() );
+        return ids;
     }
 
     bool RequestLoad( const string& slot )
@@ -382,6 +498,19 @@ namespace LocalSession
         state = State::Restoring;
         message = "Restoring " + pendingSlot + "...";
         return true;
+    }
+
+    bool LoadFromMenu( const World& world, const string& slot )
+    {
+        if( state != State::Menu || !world.problem.empty() || world.id.empty() ) return false;
+        const auto slots = Browse( &world );
+        if( none_of( slots.begin(), slots.end(), [&]( const Slot& s ) { return s.id == slot; } ) ) return false;
+        currentWorld = world;
+        pendingSlot = slot;
+        if( Restore() ) { menuRestore = true; return true; }
+        pendingSlot.clear();
+        message = "Cannot start restore.";
+        return false;
     }
 
     void Start( const World& world, const std::string& lanGuest )
@@ -464,11 +593,13 @@ namespace LocalSession
             {
                 if( !code && finished == State::Saving && Restore() ) return;
                 pendingSlot.clear();
+                const bool login = !menuRestore;
+                menuRestore = false;
                 if( !code && finished == State::Restoring )
                 {
                     Start( currentWorld );
-                    reconnect = state == State::Starting;
-                    if( reconnect ) return;
+                    reconnect = login && state == State::Starting;
+                    if( state == State::Starting ) return;
                 }
                 else message = "Restore failed. Check the slot and server log.";
             }
@@ -478,7 +609,17 @@ namespace LocalSession
         else if( CanEdit() )
         {
             const auto result = channel.data->State();
-            if( result == Sandbox::WorldSaved || result == Sandbox::WorldRejected )
+            if( result == Sandbox::Deleted || result == Sandbox::DeleteRejected )
+            {
+                message = result == Sandbox::Deleted ? "Slot moved to archive." : "Cannot remove slot. Check server log.";
+                channel.data->Publish( Sandbox::Ready );
+            }
+            else if( result == Sandbox::AutoSaved || result == Sandbox::AutoRejected )
+            {
+                message = result == Sandbox::AutoSaved ? "Autosave settings applied." : "Save failed. Check autosave.ini or restart the session.";
+                channel.data->Publish( Sandbox::Ready );
+            }
+            else if( result == Sandbox::WorldSaved || result == Sandbox::WorldRejected )
             {
                 message = result == Sandbox::WorldSaved ? std::string( "World saved: " ) + channel.data->slot :
                     "World slot failed. Check the server log.";

@@ -4,6 +4,7 @@
 #include <regex>
 #include <sha2.h>
 #include "WorldStorage.h"
+#include "WorldSaveHeader.h"
 
 // Offline operations run while MainServer owns server.lock. Slots are immutable.
 namespace WorldSlots
@@ -53,16 +54,7 @@ namespace WorldSlots
             Require( !single || result.empty(), "Multiple world files" );
             if( result.empty() || path > result ) result = path;
         }
-        Require( !result.empty() && fs::file_size( result ) >= 16, "Missing world data" );
-        std::ifstream in( result, std::ios::binary );
-        unsigned char header[6] {};
-        uint16 end = 0;
-        in.read( reinterpret_cast<char*>( header ), sizeof(header) );
-        in.seekg( -2, std::ios::end );
-        in.read( reinterpret_cast<char*>( &end ), sizeof(end) );
-        BINARY_SIGNATURE( signature, BINARY_TYPE_WORLDSAVE, WORLD_SAVE_LAST );
-        Require( in && BINARY_SIGNATURE_VALID( signature, header ) && end == BINARY_SIGNATURE_VERSION( header ) &&
-                 end >= WORLD_SAVE_V1 && end <= WORLD_SAVE_LAST, "Invalid world header or trailer" );
+        Require( !result.empty() && HasWorldSaveHeader( result ), "Missing or invalid world data" );
         return result;
     }
 
@@ -194,28 +186,6 @@ namespace WorldSlots
         fs::rename( transaction, ArchiveName( root ) );
     }
 
-    struct Policy
-    {
-        unsigned interval = 600, autoKeep = 3, quickKeep = 3;
-        bool transitions = true;
-
-        void Load()
-        {
-            const auto path = fs::absolute( fs::path( WorldStorage::worldRoot ) / "autosave.ini" );
-            auto read = [&]( const wchar_t* key, unsigned fallback, unsigned maximum ) {
-                wchar_t value[32] {};
-                const auto size = GetPrivateProfileStringW( L"Slots", key, L"", value, 32, path.c_str() );
-                if( !size || size > 6 || wcsspn( value, L"0123456789" ) != size ) return fallback;
-                const unsigned n = wcstoul( value, nullptr, 10 );
-                return n <= maximum ? n : fallback;
-            };
-            interval = read( L"IntervalSeconds", interval, 86400 );
-            transitions = read( L"OnLocationChange", 1, 1 ) != 0;
-            autoKeep = read( L"AutoKeep", autoKeep, 100 );
-            quickKeep = read( L"QuickKeep", quickKeep, 100 );
-        }
-    };
-
     // Only generations explicitly marked at creation participate in rotation.
     inline void Rotate( const std::string& id, const std::string& newest, unsigned keep )
     {
@@ -246,7 +216,29 @@ namespace WorldSlots
         }
     }
 
-    inline void Run( const std::string& id, const std::string& operation, const std::string& name, bool managed = false )
+    inline void ArchiveManual( const std::string& id, const std::string& name )
+    {
+        Require( ValidName( name ), "Invalid slot name" );
+        const auto root = fs::path( "Worlds" ) / id;
+        const auto slot = root / "slots" / name;
+        CheckPath( "Worlds" );
+        CheckPath( root );
+        CheckPath( root / "slots" );
+        Require( !fs::exists( root / "hosted" ) && !fs::exists( slot / "managed" ), "Protected slot" );
+        static const std::regex generated( "(Quick|Auto)-[0-9]{8}-[0-9]{6}-[0-9]{3}", std::regex::icase );
+        Require( !std::regex_match( name, generated ), "Protected slot" );
+        VerifySlot( slot, id, name );
+        auto archive = root / "slot-archive";
+        fs::create_directory( archive );
+        CheckPath( archive );
+        auto dest = archive / name;
+        for( unsigned n = 1; fs::exists( dest ); ++n )
+            dest = archive / (name + "-" + std::to_string( n ));
+        fs::rename( slot, dest );
+    }
+
+    inline void Run( const std::string& id, const std::string& operation, const std::string& name,
+                     bool managed = false, const std::string& title = {}, const std::string& replace = {} )
     {
         const auto root = fs::path( "Worlds" ) / id;
         const auto live = root / "save";
@@ -300,8 +292,27 @@ namespace WorldSlots
                     std::ofstream marker( stage / "managed" );
                     Require( marker.good(), "Cannot mark rotating slot" );
                 }
+                if( !title.empty() )
+                {
+                    Require( title.size() <= 128 && title.find_first_of( "\r\n\t" ) == std::string::npos &&
+                             MultiByteToWideChar( CP_UTF8, MB_ERR_INVALID_CHARS, title.data(), (int)title.size(), nullptr, 0 ),
+                             "Invalid slot title" );
+                    WorldStorage::PendingFile label( (stage / "title.txt").string().c_str() );
+                    Require( label.Get() && FileWrite( label.Get(), title.data(), (uint)title.size() ) && label.Commit(),
+                             "Cannot save slot title" );
+                }
                 VerifySlot( stage, id, name );
+                Require( _stricmp( replace.c_str(), name.c_str() ) != 0, "Invalid replacement" );
                 fs::rename( stage, slot );
+                if( !replace.empty() )
+                {
+                    try { ArchiveManual( id, replace ); }
+                    catch( ... )
+                    {
+                        fs::rename( slot, stage );
+                        throw;
+                    }
+                }
             }
             catch( ... )
             {
@@ -321,6 +332,8 @@ namespace WorldSlots
         try
         {
             CopyGeneration( data, next );
+            // Continue ranks the live generation by publication time, not the age of the slot.
+            fs::last_write_time( WorldFile( next, true ), fs::file_time_type::clock::now() );
             SetCredentials( next, live );
             for( const auto& entry : fs::directory_iterator( live ) )
             {

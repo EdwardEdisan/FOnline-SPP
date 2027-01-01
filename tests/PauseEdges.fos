@@ -1,0 +1,37 @@
+// Only included by the isolated pause test.
+uint pauseActor = 0;
+
+uint OpenPauseDialog(array<uint>@ values)
+{
+    Critter@ player = GetCritter(values[0]);
+    if(valid(player)) RunDialog(player, DIALOG_hub_billboard1, player.HexX, player.HexY, true);
+    return 0;
+}
+
+void StartPauseEdges(Map& map, Critter& player)
+{
+    if(!player.IsPlayer() || pauseActor != 0) return;
+    for(int dx = -2; dx <= 2; dx++)
+        for(int dy = -2; dy <= 2; dy++)
+        {
+            Critter@ actor = map.AddNpc(1, player.HexX + dx, player.HexY + dy, 0, null, null, "");
+            if(!valid(actor)) continue;
+            pauseActor = actor.Id;
+            CreateTimeEvent(AFTER(REAL_SECOND(8)), "OpenPauseDialog", player.Id, false);
+            return;
+        }
+}
+
+void MovePauseActor(Critter& actor)
+{
+    if(actor.Id != pauseActor) return;
+    uint16 x = actor.HexX, y = actor.HexY;
+    actor.MoveRandom();
+    if(actor.HexX != x || actor.HexY != y) Log("PAUSE_MOVED");
+}
+
+void RecordPauseActor()
+{
+    Critter@ actor = GetCritter(pauseActor);
+    if(valid(actor)) Log("PAUSE_POSITION " + actor.HexX + "," + actor.HexY);
+}

@@ -30,11 +30,25 @@ bool FOClient::WorldMenuFrame( bool live )
 {
     using namespace LocalSession;
     static bool sandbox = false;
-    static std::vector<std::string> slots;
+    static std::vector<Slot> slots;
+    enum class SlotAction { BrowseList, Restore, Replace, DeleteSlot, Name };
+    static SlotAction actionSlot = SlotAction::BrowseList;
+    static std::string title;
     static int slotIndex = 0;
-    static bool confirmLoad = false;
+    bool overwrite = false;
     static Sandbox::Rules draft, pending;
     static std::string seconds;
+    static Sandbox::Autosave draftAuto;
+    static std::string fields[3];
+    static bool autoPage = false, transitions = true;
+    static int field = 0;
+    auto setAuto = [&]( const Sandbox::Autosave& policy ) {
+        fields[0] = std::to_string( policy.interval );
+        fields[1] = std::to_string( policy.autoKeep );
+        fields[2] = std::to_string( policy.quickKeep );
+        transitions = policy.transitions != 0;
+        field = 0;
+    };
     bool openRules = false;
     static bool home = true, settings = false;
     static bool joining = false, portFocus = false;
@@ -53,6 +67,7 @@ bool FOClient::WorldMenuFrame( bool live )
     {
         sandbox = false;
         slots.clear();
+        actionSlot = SlotAction::BrowseList;
         wasLive = false;
         Keyb::Lost();
     }
@@ -61,11 +76,13 @@ bool FOClient::WorldMenuFrame( bool live )
         wasLive = sandbox = true;
         if( !quickLoad.empty() )
         {
-            slots = { quickLoad };
+            slots = { { quickLoad, quickLoad, "Quick", "", 0 } };
             quickLoad.clear();
             slotIndex = 0;
-            confirmLoad = true;
+            actionSlot = SlotAction::Restore;
         }
+        autoPage = false;
+        setAuto( CurrentAutosave() );
         pending = CurrentRules();
         seconds = std::to_string( pending.seconds );
     }
@@ -97,7 +114,10 @@ bool FOClient::WorldMenuFrame( bool live )
         InitNetReason = INIT_NET_REASON_NONE;
     }
     const bool waiting = live && Applying();
-    bool loadSlots = false;
+    bool loadSlots = false, nameSlot = false;
+    const bool naming = actionSlot == SlotAction::Name;
+    const bool reviewing = actionSlot != SlotAction::BrowseList && !naming;
+    const bool browsing = !slots.empty() && !reviewing;
     const auto selectId = [&]( const std::string& id ) {
         selected = 0;
         for( size_t i = 0; i < worlds.size(); ++i )
@@ -109,7 +129,10 @@ bool FOClient::WorldMenuFrame( bool live )
         WriteLog( "Returned to world menu. %s\n", message.c_str() );
     }
 
-    const bool canResume = !worlds.empty() && worlds.front().lastSave && worlds.front().problem.empty();
+    const auto resume = std::find_if( worlds.begin(), worlds.end(), []( const World& world ) {
+        return world.lastSave && world.problem.empty();
+    } );
+    const bool canResume = resume != worlds.end();
     if( !canResume && choice == 0 ) choice = 1;
     const int width = std::min( MODE_WIDTH - 40, 636 );
     const int rows = std::clamp( (MODE_HEIGHT - 280) / 42, 2, 8 );
@@ -126,7 +149,9 @@ bool FOClient::WorldMenuFrame( bool live )
     {
         const auto& events = MainWindow->MouseEvents;
         if( events[i] == FL_PUSH && events[i + 1] == FL_LEFT_MOUSE ) click = true;
-        if( !home && !sandbox && events[i] == FL_MOUSEWHEEL && !editing && !confirming ) selected += events[i + 2];
+        if( browsing && events[i] == FL_MOUSEWHEEL )
+            slotIndex = std::clamp( slotIndex + events[i + 2], 0, (int)slots.size() - 1 );
+        else if( slots.empty() && !home && !sandbox && events[i] == FL_MOUSEWHEEL && !editing && !confirming ) selected += events[i + 2];
     }
     MainWindow->MouseEvents.clear();
     for( size_t i = 0; !waiting && MainWindow->Focused && i + 1 < MainWindow->KeyboardEvents.size(); i += 2 )
@@ -134,14 +159,22 @@ bool FOClient::WorldMenuFrame( bool live )
         if( MainWindow->KeyboardEvents[i] != FL_KEYDOWN ) continue;
         const uint8 key = Keyb::MapKey( MainWindow->KeyboardEvents[i + 1] );
         if( key == DIK_ESCAPE ) back = true;
+        else if( naming )
+        {
+            if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
+            else Keyb::GetChar( key, MainWindow->KeyboardEventsText[i / 2].c_str(), title, nullptr, 32, KIF_NO_SPEC_SYMBOLS );
+        }
         else if( !slots.empty() )
         {
             if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
-            if( confirmLoad && key == DIK_Y ) accept = true;
-            if( !confirmLoad && key == DIK_UP && slotIndex > 0 ) --slotIndex;
-            if( !confirmLoad && key == DIK_DOWN && slotIndex + 1 < (int)slots.size() ) ++slotIndex;
+            if( reviewing && key == DIK_Y ) accept = true;
+            if( browsing && key == DIK_DELETE ) removeWorld = true;
+            if( browsing && key == DIK_O ) overwrite = true;
+            if( browsing && key == DIK_UP && slotIndex > 0 ) --slotIndex;
+            if( browsing && key == DIK_DOWN && slotIndex + 1 < (int)slots.size() ) ++slotIndex;
         }
-        else if( live && sandbox && key == DIK_L ) loadSlots = true;
+        else if( live && sandbox && key == DIK_S ) nameSlot = true;
+        else if( key == DIK_L && ((live && sandbox) || (!home && !editing && !sandbox && !confirming && !hosting && !joining)) ) loadSlots = true;
         else if( confirmEnd ) accept |= key == DIK_Y;
         else if( hosting )
         {
@@ -183,6 +216,21 @@ bool FOClient::WorldMenuFrame( bool live )
         else if( sandbox )
         {
             if( key == DIK_RETURN ) enter = true;
+            else if( key == DIK_TAB ) { autoPage = !autoPage; message.clear(); }
+            else if( autoPage )
+            {
+                if( key == DIK_UP ) field = (field + 3) % 4;
+                else if( key == DIK_DOWN ) field = (field + 1) % 4;
+                else if( key == DIK_SPACE && field == 3 ) transitions = !transitions;
+                else if( field < 3 )
+                {
+                    auto& value = fields[field];
+                    const std::string digit = MainWindow->KeyboardEventsText[i / 2].c_str();
+                    if( key == DIK_BACK && !value.empty() ) value.pop_back();
+                    else if( digit.size() == 1 && digit[0] >= '0' && digit[0] <= '9' && value.size() < 6 )
+                        value = value == "0" ? digit : value + digit;
+                }
+            }
             else if( key == DIK_SPACE ) pending.turnBased = !pending.turnBased;
             else if( key == DIK_BACK && !seconds.empty() ) seconds.pop_back();
             else
@@ -212,7 +260,7 @@ bool FOClient::WorldMenuFrame( bool live )
     if( !SprMngr.BeginScene( 0xFF101815 ) ) return true;
     const uint green = 0xFFA8E0AC, gold = 0xFFE5BF75, faint = 0xFF8BA89A;
     Fill( left, top, width, 2, gold );
-    Label( left, top + 14, width, !slots.empty() ? "LOAD WORLD" : confirmEnd ? "END HOSTED SESSION?" : hosting ? "MULTIPLAYER   /   HOST WORLD" : joining ? "MULTIPLAYER   /   JOIN SERVER" : sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
+    Label( left, top + 14, width, naming ? "SAVE WORLD" : !slots.empty() ? "WORLD SAVES" : confirmEnd ? "END HOSTED SESSION?" : hosting ? "MULTIPLAYER   /   HOST WORLD" : joining ? "MULTIPLAYER   /   JOIN SERVER" : sandbox ? "SANDBOX SETTINGS" : home ? "FONLINE" : "FONLINE   /   LOCAL WORLDS", gold, FONT_TYPE_BIG );
     auto button = [&]( int x, int w, const char* title ) {
         bool hover = over( x, bottom, w, 38 );
         Fill( x, bottom, w, 38, hover ? 0xFF47664E : 0xFF293F34 );
@@ -235,49 +283,106 @@ bool FOClient::WorldMenuFrame( bool live )
             Stop();
         }
     }
-    else if( live && !slots.empty() )
+    else if( naming )
     {
-        Label( left, list, width, slots[slotIndex], gold );
-        Label( left, list + 42, width, confirmLoad ? "Restore this slot for every character in this world?" :
-               std::to_string( slotIndex + 1 ) + " / " + std::to_string( slots.size() ) + "    Up / Down to select", green );
-        Label( left, list + 84, width, "Your current world will be archived before rollback.", faint );
-        if( button( left, 116, "Back" ) || back )
+        Label( left, list, width, "Save name (optional)", gold );
+        Fill( left, list + 42, width, 38, 0xFF26392E );
+        Label( left + 12, list + 45, width - 24, title + "_", green );
+        if( button( left, 120, "Back" ) || back ) actionSlot = SlotAction::BrowseList;
+        else if( button( right, 134, "Save" ) || enter )
         {
-            if( confirmLoad ) confirmLoad = false;
-            else slots.clear();
+            RequestWorldSave( false, title );
+            actionSlot = SlotAction::BrowseList;
         }
-        else if( !confirmLoad && button( left + 124, 125, "Previous" ) )
-            slotIndex = std::max( 0, slotIndex - 1 );
-        else if( !confirmLoad && button( left + 257, 100, "Next" ) )
-            slotIndex = std::min( (int)slots.size() - 1, slotIndex + 1 );
-        else if( button( right, 134, confirmLoad ? "Restore (Y)" : "Load" ) || (confirmLoad ? accept : enter) )
+    }
+    else if( reviewing )
+    {
+        const auto& slot = slots[slotIndex];
+        const bool restore = actionSlot == SlotAction::Restore;
+        const bool replace = actionSlot == SlotAction::Replace;
+        Label( left, list, width, slot.title, gold );
+        Label( left, list + 38, width, restore ? "Restore this world and all characters?" :
+               replace ? "Replace this save with the current world?" : "Move this save to the archive?", green );
+        Label( left, list + 76, width, restore ? "The current world will be archived." : "The previous slot will remain in slot-archive.", faint );
+        if( button( left, 120, "Back" ) || back ) actionSlot = SlotAction::BrowseList;
+        else if( button( right, 134, "Confirm (Y)" ) || accept )
         {
-            if( !confirmLoad ) confirmLoad = true;
-            else
+            if( restore )
             {
-                if( RequestLoad( slots[slotIndex] ) ) sandbox = false;
-                slots.clear();
+                if( live ) { if( RequestLoad( slot.id ) ) sandbox = false; }
+                else { active = worlds[selected].id; LoadFromMenu( worlds[selected], slot.id ); }
             }
+            else if( replace ) RequestWorldSave( false, slot.title, slot.id );
+            else RequestDelete( slot.id );
+            slots.clear();
+            actionSlot = SlotAction::BrowseList;
         }
+    }
+    else if( browsing )
+    {
+        static int first = 0;
+        first = std::clamp( first, std::max( 0, slotIndex - rows + 1 ), slotIndex );
+        for( int i = first; i < (int)slots.size() && i < first + rows; ++i )
+        {
+            const int y = list + (i - first) * 42;
+            if( click && over( left, y, width, 40 ) ) slotIndex = i;
+            Fill( left, y, width, 40, i == slotIndex ? 0xFF304A39 : 0xFF192720 );
+            Label( left + 10, y + 5, 83, slots[i].type, gold );
+            Label( left + 96, y + 5, width - 292, slots[i].title, green );
+            Label( left + width - 192, y + 5, 190, slots[i].date, faint );
+        }
+        const bool manual = live && slots[slotIndex].type == "Manual";
+        if( button( left, 92, "Back" ) || back ) slots.clear();
+        else if( button( right - 106, 46, "<" ) ) slotIndex = std::max( 0, slotIndex - 1 );
+        else if( button( right - 54, 46, ">" ) ) slotIndex = std::min( (int)slots.size() - 1, slotIndex + 1 );
+        else if( manual && (button( left + 100, 132, "Overwrite" ) || overwrite) ) actionSlot = SlotAction::Replace;
+        else if( manual && (button( left + 240, 104, "Delete" ) || removeWorld) ) actionSlot = SlotAction::DeleteSlot;
+        else if( button( right, 134, "Load" ) || enter ) actionSlot = SlotAction::Restore;
     }
     else if( sandbox )
     {
-        Label( left, list, 140, "COMBAT", gold );
-        const int x = left + 130;
-        Label( x, list, 210, Sandbox::modeLabel, green );
-        Label( x, list + 42, 210, Sandbox::limitLabel, green );
-        Fill( right - 40, list, 174, 34, 0xFF304A39 );
-        if( click && over( right - 40, list, 174, 34 ) ) pending.turnBased = !pending.turnBased;
-        Label( right - 30, list, 160, pending.turnBased ? "Turn-based" : "Real-time", gold );
-        Fill( right - 40, list + 42, 174, 34, 0xFF26392E );
-        Label( right - 30, list + 42, 160, seconds + "_ sec", green );
-        Label( left, list + 78, width, "Type seconds. 0 = unlimited. Solo turns are always unlimited.", faint );
-        if( live && bottom - list >= 150 )
+        const bool switchPage = over( right - 80, top + 12, 214, 38 );
+        Fill( right - 80, top + 12, 214, 38, switchPage ? 0xFF47664E : 0xFF293F34 );
+        Label( right - 68, top + 16, 198, autoPage ? "Combat   [Tab]" : "Autosave   [Tab]", gold );
+        if( click && switchPage ) { autoPage = !autoPage; message.clear(); }
+        if( autoPage )
         {
-            const auto current = CurrentRules();
-            std::string saved = current.turnBased ? "Turn-based" : "Real-time";
-            saved += current.seconds ? " / " + std::to_string( current.seconds ) + " sec" : " / unlimited";
-            Label( left, list + 117, width, "Saved: " + saved, faint );
+            const char* titles[] = { "Interval in seconds (0 = off)", "Autosaves to keep (0 = all)",
+                                     "Quicksaves to keep (0 = all)", "Save on location change" };
+            const int stride = std::min( 42, (bottom - list) / 4 );
+            for( int i = 0; i < 4; ++i )
+            {
+                const int y = list + i * stride;
+                if( click && over( left, y, width, stride ) )
+                {
+                    field = i;
+                    if( i == 3 ) transitions = !transitions;
+                }
+                Label( left, y, width - 182, titles[i], field == i ? gold : green );
+                Fill( right - 40, y, 174, stride - 3, field == i ? 0xFF47664E : 0xFF26392E );
+                Label( right - 30, y, 160, i == 3 ? std::string( transitions ? "On" : "Off" ) :
+                       fields[i] + (field == i ? "_" : ""), green );
+            }
+        }
+        else
+        {
+            Label( left, list, 140, "COMBAT", gold );
+            const int x = left + 130;
+            Label( x, list, 210, Sandbox::modeLabel, green );
+            Label( x, list + 42, 210, Sandbox::limitLabel, green );
+            Fill( right - 40, list, 174, 34, 0xFF304A39 );
+            if( click && over( right - 40, list, 174, 34 ) ) pending.turnBased = !pending.turnBased;
+            Label( right - 30, list, 160, pending.turnBased ? "Turn-based" : "Real-time", gold );
+            Fill( right - 40, list + 42, 174, 34, 0xFF26392E );
+            Label( right - 30, list + 42, 160, seconds + "_ sec", green );
+            Label( left, list + 78, width, "Type seconds. 0 = unlimited. Solo turns are always unlimited.", faint );
+            if( live && bottom - list >= 150 )
+            {
+                const auto current = CurrentRules();
+                std::string saved = current.turnBased ? "Turn-based" : "Real-time";
+                saved += current.seconds ? " / " + std::to_string( current.seconds ) + " sec" : " / unlimited";
+                Label( left, list + 117, width, "Saved: " + saved, faint );
+            }
         }
         if( button( left, 116, live ? "Back" : "Cancel" ) || back )
         {
@@ -287,21 +392,41 @@ bool FOClient::WorldMenuFrame( bool live )
         }
         else if( button( left + 125, 151, "Defaults" ) )
         {
-            pending = {};
-            seconds = "0";
+            if( autoPage ) setAuto( {} );
+            else { pending = {}; seconds = "0"; }
             message.clear();
         }
-        else if( live && button( left + 284, 80, "Save" ) )
-            RequestWorldSave();
+        else if( live && (button( left + 284, 80, "Save" ) || nameSlot) )
+        {
+            title.clear();
+            message.clear();
+            actionSlot = SlotAction::Name;
+        }
         else if( live && (button( left + 372, 90, "Load" ) || loadSlots) )
         {
             slotIndex = 0;
-            confirmLoad = false;
-            slots = Slots();
+            slots = Browse();
         }
         else if( button( right, 134, "Apply" ) || enter )
         {
-            if( !Sandbox::ParseSeconds( seconds, pending.seconds ) )
+            if( autoPage )
+            {
+                Sandbox::Autosave value;
+                value.transitions = transitions;
+                if( !Sandbox::ParseSeconds( fields[0], value.interval ) || value.interval > 86400 )
+                    message = "Enter an interval from 0 to 86400 seconds.";
+                else if( !Sandbox::ParseSeconds( fields[1], value.autoKeep ) ||
+                         !Sandbox::ParseSeconds( fields[2], value.quickKeep ) || !value.Valid() )
+                    message = "Enter slot limits from 0 to 100.";
+                else if( live ) RequestAutosave( value );
+                else if( editing || SaveRules( worlds[selected], draft, &value ) )
+                {
+                    draftAuto = value;
+                    sandbox = false;
+                    message.clear();
+                }
+            }
+            else if( !Sandbox::ParseSeconds( seconds, pending.seconds ) )
                 message = "Enter 0 to 4294967 seconds.";
             else if( live ) RequestRules( pending );
             else if( editing || SaveRules( worlds[selected], pending ) )
@@ -397,6 +522,15 @@ bool FOClient::WorldMenuFrame( bool live )
         };
         int sound = volume( list, "Sound effects", SndMngr.GetSoundVolume() );
         int music = volume( list + 46, "Music", SndMngr.GetMusicVolume() );
+        auto pauseOption = [&]( int y, const char* label, bool value, bool inventory ) {
+            Label( left, y, width - 140, label, green );
+            const bool hover = over( right, y, 134, 32 );
+            Fill( right, y, 134, 32, hover ? 0xFF47664E : 0xFF293F34 );
+            Label( right + 14, y, 110, value ? "On" : "Off", gold );
+            if( click && hover ) TogglePauseOption( inventory );
+        };
+        pauseOption( list + 88, "Pause in inventory", pauseInventory, true );
+        pauseOption( list + 124, "Pause when unfocused", pauseFocus, false );
         if( sound != SndMngr.GetSoundVolume() ) SndMngr.SetSoundVolume( sound );
         if( music != SndMngr.GetMusicVolume() ) SndMngr.SetMusicVolume( music );
         if( button( left, 126, "Back" ) || back ) settings = false;
@@ -413,22 +547,24 @@ bool FOClient::WorldMenuFrame( bool live )
             const bool hover = over( left, y, width, spacing - 3 );
             Fill( left, y, width, spacing - 3, hover || choice == i ? 0xFF304A39 : 0xFF192720 );
             Label( left + 14, y, 190, labels[i], available ? green : faint, FONT_TYPE_FAT );
-            if( i == 0 && canResume ) Label( left + 204, y, width - 215, worlds.front().name, gold );
+            if( i == 0 && canResume ) Label( left + 204, y, width - 215, resume->name, gold );
             if( i == 3 ) Label( left + 204, y, width - 215, "Join Server / Host World", faint );
             if( click && hover && available ) action = i;
         }
         if( action == 0 && canResume )
         {
-            selected = offset = 0;
-            active = worlds.front().id;
+            selected = static_cast<int>( resume - worlds.begin() );
+            offset = 0;
+            active = resume->id;
             home = false;
-            Start( worlds.front() );
+            Start( *resume );
         }
         if( action == 1 || action == 2 )
         {
             home = false;
             editing = action == 1;
             draft = {};
+            draftAuto = {};
             name.clear();
             message.clear();
         }
@@ -479,7 +615,7 @@ bool FOClient::WorldMenuFrame( bool live )
                 message = "Enter a world name.";
             else
             {
-                const auto id = Create( name, draft );
+                const auto id = Create( name, draft, draftAuto );
                 if( !id.empty() )
                 {
                     message.clear();
@@ -513,14 +649,15 @@ bool FOClient::WorldMenuFrame( bool live )
             Label( left + 12, y + 5, width - 205, worlds[i].name, green );
             Label( left + width - 180, y + 5, 175, worlds[i].saved, faint );
         }
-        if( button( left, 152, "New world" ) || create )
+        if( button( left, 145, "New world" ) || create )
         {
             editing = true;
             draft = {};
+            draftAuto = {};
             name.clear();
             message.clear();
         }
-        if( button( left + 164, 96, "Back" ) || back )
+        if( button( left + 150, 90, "Back" ) || back )
         {
             home = true;
             choice = canResume ? 0 : 1;
@@ -532,15 +669,23 @@ bool FOClient::WorldMenuFrame( bool live )
             confirming = true;
             message.clear();
         }
-        if( !home && !editing && !confirming && !worlds.empty() && (button( right, 134, "Play" ) || enter) )
+        if( !home && !editing && !confirming && !worlds.empty() && !worlds[selected].id.empty() &&
+            (button( left + 245, 92, "Slots" ) || loadSlots) )
+        {
+            slotIndex = 0;
+            slots = Browse( &worlds[selected] );
+        }
+        else if( !home && !editing && !confirming && !worlds.empty() && (button( right, 134, "Play" ) || enter) )
         {
             active = worlds[selected].id;
             Start( worlds[selected] );
         }
     }
     if( openRules && !back && !enter && !home && !confirming && state == State::Menu &&
-        (editing || (!worlds.empty() && !worlds[selected].id.empty() && ReadRules( worlds[selected], draft ))) )
+        (editing || (!worlds.empty() && !worlds[selected].id.empty() && ReadRules( worlds[selected], draft, &draftAuto ))) )
     {
+        autoPage = false;
+        setAuto( draftAuto );
         pending = draft;
         seconds = std::to_string( pending.seconds );
         sandbox = true;
@@ -548,12 +693,15 @@ bool FOClient::WorldMenuFrame( bool live )
     }
     std::string hint = message;
     if( confirmEnd ) hint = "Esc   Stay      Y   End session";
-    if( !slots.empty() && hint.empty() ) hint = confirmLoad ? "Y   Restore      Esc   Back" : "Enter   Review      Esc   Back";
-    if( live && hint.empty() ) hint = "In game: F5 quicksave, F9 quickload. L opens slots.";
+    if( naming ) hint = "Leave blank for an automatic name.";
+    if( !slots.empty() ) hint = reviewing ? "Y   Confirm      Esc   Back" :
+        std::to_string( slotIndex + 1 ) + " / " + std::to_string( slots.size() ) + "    Up / Down   Select     Enter   Review";
+    if( sandbox && autoPage && hint.empty() ) hint = "Up / Down   Select     Space   Toggle     Apply saves this page";
+    if( live && hint.empty() ) hint = "S   Save     L   Load     In game: F5 / F9";
     if( sandbox && hint.empty() ) hint = "Turn limits apply to multiplayer only.";
     if( hosting && hint.empty() ) hint = review ? "Allow this guest IP until exit. Leaving ends play for everyone." : "Up / Down   World      Type guest IP      Enter   Review";
     if( joining && hint.empty() ) hint = "Tab   Switch field      Enter   Join      F2   Host      Esc   Back";
-    if( home && hint.empty() ) hint = settings ? "Audio changes apply to this session." : "Up / Down   Select      Enter   Open";
+    if( home && hint.empty() ) hint = settings ? "Pause options apply to private worlds." : "Up / Down   Select      Enter   Open";
     if( confirming ) hint = "Moves the whole folder to .deleted- in Server/Worlds.";
     if( hint.empty() && !editing && !worlds.empty() )
         hint = worlds[selected].problem.empty() ? "Up / Down   Select      Enter   Play      N   New world" : worlds[selected].problem;

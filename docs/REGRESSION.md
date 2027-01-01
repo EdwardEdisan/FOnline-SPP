@@ -39,13 +39,31 @@ Run date on the test machine: 26 December 2026. Baseline [d7a5509](https://githu
 
 ## Manual world saves
 
-Build both Release targets with Build.bat (server and client). In a named private session, choose Esc > Sandbox > Save. Wait for the Manual-YYYYMMDD-HHMMSS-mmm slot name in UTC. This saves the simulation and roster. Apply pending Sandbox edits separately. A world previously marked hosted still rejects rollback.
+Build both Release targets with Build.bat (server and client). In a named private session, choose Esc > Sandbox > Save. Enter an optional title and confirm Save. A blank title uses the generated Manual-YYYYMMDD-HHMMSS-mmm identifier in UTC. This saves the simulation and roster. Apply pending Sandbox edits separately. A world previously marked hosted still rejects rollback.
 
 Add `-CheckManualSave` to TestWorldContinuity.ps1 below. The test requests a slot while connected, checks the client acknowledgement and a separate shutdown commit, then uses that slot for the offline recovery and replay checks. The harness stages ClientGL.exe as FOnline.exe to use the latest client build. Check the menu button visually in a separate interactive run.
 
+## Slot browser
+
+Open Load Game, choose a named world and select Slots (L). During private play, use Esc > Sandbox > Load (L). The browser sorts by creation time, newest first, and shows local dates, types and titles. Scroll, use the arrows or click a row. Enter reviews a restore. Y confirms and Esc cancels. Loading from the main menu starts the world at login. Loading while playing reconnects the current player.
+
+During private play, select a manual slot and choose Overwrite (O) or Delete (Del). Both require confirmation. Overwrite publishes a new verified generation with the same display title before archiving the old directory. Delete moves the slot out of the browser. Archived slots under Server/Worlds/<id>/slot-archive still consume space. Managed slots remain under rotation control. Display labels in title.txt are optional UTF-8 metadata outside the gameplay checksum.
+
+TestNativeWorldMenu.ps1 -CheckReload exercises naming, overwrite cancellation, replacement, removal, live restore and a second launch from Load Game. Use the same disposable fixture as for -CheckContinue.
+
+## Continue selection
+
+Build the Release client and server. Run TestNativeWorldMenu.ps1 with -CheckContinue and the disposable -FixtureSave, -TestName and -TestPassword arguments. The fixture must have a numbered world and working login. The test stages four worlds, including a publishing marker, a truncated latest file and misleading timestamps on older generations. It exercises Continue after a clean exit and after restoring a backdated slot. Run TestHostWorld.ps1 -CheckGuestProgress separately for private restart after hosting.
+
+Continue displays the name of the most recent eligible world. Each world contributes only the highest numbered live file from world0001.fo through world9999.fo. The client checks the header, version and trailer before launch. The server performs full validation. If a save fails that validation, inspect the server log before recovery. Continue never rewrites damaged worlds or loads an earlier generation behind the player's back. Restoring a slot updates the live file timestamp while retaining the slot timestamp.
+
 ## Automatic slots and retention
 
-A named private session reads optional `Server/Worlds/<id>/autosave.ini` at startup. Create it as plain ASCII to override these defaults. Restart the session after editing.
+Open Sandbox during world creation, with F2 on a named world or through Esc in private play. Click Autosave or press Tab. Select a row with the mouse or arrow keys. Type numbers, erase with Backspace and toggle location saves with Space. Apply saves only the displayed page. Defaults resets that page for review. When creating a world, applied settings remain in the draft until creation.
+
+Live edits take effect after server acknowledgement. Changing the interval restarts its countdown. Changing only retention preserves the countdown. Rotation occurs after the next successful save of each type. The server rejects live edits if the effective policy has changed on disk since startup.
+
+A named private session reads optional `Server/Worlds/<id>/autosave.ini` at startup. Create it as plain ASCII to override these defaults. Restart after external edits only.
 
 ```ini
 [Slots]
@@ -59,7 +77,7 @@ The real-time interval accepts 0 through 86400 seconds. Zero disables timed slot
 
 Keep counts accept 0 through 100 per type. Zero retains all slots of that type. Only slots created with the managed marker participate. A new verified slot triggers rotation of older timestamps of its type. Manual slots, preexisting unmarked quicksaves and recovery archives remain untouched. Damaged slots may require separate cleanup. Worlds marked hosted still reject rollback.
 
-Run TestNativeWorldMenu.ps1 -CheckAuto with disposable ID 1 credentials and a local-map fixture. This runs a two-second interval, a transfer to the global map, one manual save and three quicksaves with both limits set to two.
+Run TestNativeWorldMenu.ps1 -CheckAuto with disposable ID 1 credentials and a local-map fixture. This enables a two-second interval from the live menu and checks preservation of unrelated keys, a transfer to the global map, one manual save and three quicksaves with both limits set to two.
 
 ## Quick saves and loads
 
@@ -90,7 +108,15 @@ Each slot under `Worlds/<id>/slots` includes a single committed world and the cl
 
 Add `-CheckSlots` to TestWorldContinuity.ps1 below. The test saves after the first login, advances three phases, checks duplicate and invalid names, corruption, locking and interrupted restore, then restores, saves again and replays the remaining three phases. It also checks rejection after marking the disposable world as hosted.
 
+## Private pause
+
+Build both Release binaries. Run TestNativeWorldMenu.ps1 with -CheckPause and a disposable -FixtureSave, -TestName and -TestPassword on a local map outside combat. The fixture schedules one eight-second event. The client holds Space pause for 94 seconds, opens and closes the menu, saves, resumes, then tests independent menu and inventory pauses. Check the server log for matching pause and resume clocks, a ping acknowledgement, a manual slot and exactly one event callback after resume. Run -CheckLiveRules separately for combat and TestHostWorld.ps1 -CheckGuestProgress for hosting.
+
+Run `tests/TestNativeWorldMenu.ps1` separately with `-CheckPauseEdges` and the same fixture arguments. Use a disposable map with room for a nearby NPC to walk. The staged [fixture](../tests/PauseEdges.fos) starts a dialogue. Two manual saves must record the same NPC position with movement before and after the pause. The client invokes the window focus handlers with focus pause enabled and disabled. On failure inspect PAUSE_MOVED, PAUSE_POSITION and pause transitions in the staged server log. Discard the staged copy after inspection.
+
 ## World continuity
+
+Add `-CheckClock -CheckManualSave` to TestWorldContinuity.ps1 for the [clock audit](WORLD-TIME.md). Use a disposable local-map fixture. StageWorldContinuity.ps1 inserts logging in start and world_save only in the staged copy. The script waits eight seconds with the server stopped before each phase 1. Startup must match the exact saved FullSecond and TimeMultiplier for the expected generation. A normal restart selects the final commit even when a transition produced an intermediate autosave. After rollback, compare the manual generation instead. The test checks the original event deadline, then deliberately reschedules the test callback one world second ahead. It does not measure natural expiration over five minutes.
 
 Run from the repository root after a Release build. Supply a disposable save with two existing local-map characters (IDs 1 and 2) and their common test password. Use the same build for the client, server and extensions. Run the hosted check on a trusted LAN with a private IPv4 interface. Both clients run on one PC.
 

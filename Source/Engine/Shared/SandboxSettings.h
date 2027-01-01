@@ -7,6 +7,18 @@
 namespace Sandbox
 {
     constexpr unsigned MaxSeconds = 4294967;
+    struct Autosave
+    {
+        unsigned interval = 600, autoKeep = 3, quickKeep = 3, transitions = 1;
+
+        bool Valid() const { return interval <= 86400 && autoKeep <= 100 && quickKeep <= 100 && transitions <= 1; }
+        bool operator==( const Autosave& other ) const
+        {
+            return interval == other.interval && autoKeep == other.autoKeep &&
+                   quickKeep == other.quickKeep && transitions == other.transitions;
+        }
+    };
+
     struct Rules
     {
         bool turnBased = true;

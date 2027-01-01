@@ -539,7 +539,8 @@ void FOServer::MainLoop()
     #ifdef FO_WINDOWS
     ULONGLONG shutdownAt = 0;
     Sandbox::Channel sandbox;
-    WorldSlots::Policy policy;
+    Sandbox::Autosave policy;
+    ULONGLONG pauseStart = 0;
     ULONGLONG nextSlot = 0, retryTransition = 0;
     WorldStorage::locationChanged = false;
     if( WorldCombat::solo && !WorldStorage::worldRoot.empty() )
@@ -547,7 +548,8 @@ void FOServer::MainLoop()
         const auto key = CommandLine->GetStr( "LocalSession" );
         if( sandbox.Open( L"Local\\SPP-" + std::wstring( key.begin(), key.end() ), false ) )
         {
-            policy.Load();
+            policy = Sandbox::ReadAutosave( WorldStorage::worldRoot );
+            sandbox.data->policy = policy;
             nextSlot = GetTickCount64() + policy.interval * 1000ULL;
             sandbox.data->mode = WorldCombat::mode == COMBAT_MODE_TURN_BASED;
             sandbox.data->seconds = WorldCombat::playerSeconds;
@@ -582,10 +584,62 @@ void FOServer::MainLoop()
                 break;
             }
         }
+        if( sandbox.data )
+        {
+            const bool pause = InterlockedCompareExchange( &sandbox.data->pauseRequested, 0, 0 ) != 0;
+            if( pause != Timer::IsGamePaused() )
+            {
+                SynchronizeLogicThreads();
+                Timer::SetGamePause( pause );
+                Timer::ProcessGameTime();
+                if( pause ) pauseStart = GetTickCount64();
+                else nextSlot += GetTickCount64() - pauseStart;
+                WriteLog( "Private simulation %s second=%u tick=%u.\n",
+                          pause ? "paused" : "resumed", GameOpt.FullSecond, Timer::GameTick() );
+                InterlockedExchange( &sandbox.data->pauseApplied, pause ? 1 : 0 );
+                ResynchronizeLogicThreads();
+            }
+        }
         const auto request = sandbox.data ? sandbox.data->State() : Sandbox::Waiting;
+        if( request == Sandbox::AutoRequested )
+        {
+            auto& exchange = *sandbox.data;
+            const auto proposed = exchange.requestedPolicy;
+            bool saved = false;
+            try
+            {
+                saved = Sandbox::ReadAutosave( WorldStorage::worldRoot ) == policy &&
+                        Sandbox::SaveAutosave( WorldStorage::worldRoot, proposed );
+            }
+            catch( const std::exception& ) { saved = false; }
+            if( saved )
+            {
+                if( proposed.interval != policy.interval )
+                    nextSlot = (Timer::IsGamePaused() ? pauseStart : GetTickCount64()) + proposed.interval * 1000ULL;
+                if( proposed.transitions != policy.transitions ) WorldStorage::locationChanged = false;
+                policy = proposed;
+                exchange.policy = policy;
+            }
+            exchange.Publish( saved ? Sandbox::AutoSaved : Sandbox::AutoRejected );
+        }
+        if( request == Sandbox::DeleteRequested )
+        {
+            auto& exchange = *sandbox.data;
+            try
+            {
+                const std::string target( exchange.target, strnlen( exchange.target, sizeof(exchange.target) ) );
+                WorldSlots::ArchiveManual( CommandLine->GetStr( "WorldId" ), target );
+                exchange.Publish( Sandbox::Deleted );
+            }
+            catch( const std::exception& e )
+            {
+                WriteLog( "Slot deletion failed: %s\n", e.what() );
+                exchange.Publish( Sandbox::DeleteRejected );
+            }
+        }
         const bool quick = request == Sandbox::QuickRequested;
         const bool manual = quick || request == Sandbox::SaveWorldRequested;
-        const bool automatic = request == Sandbox::Ready && !SessionAccess::closing &&
+        const bool automatic = !Timer::IsGamePaused() && request == Sandbox::Ready && !SessionAccess::closing &&
             ((policy.interval && GetTickCount64() >= nextSlot) || (policy.transitions && GetTickCount64() >= retryTransition && WorldStorage::locationChanged.load()));
         if( manual || automatic )
         {
@@ -622,7 +676,13 @@ void FOServer::MainLoop()
                     sprintf_s( slot, "%s-%04u%02u%02u-%02u%02u%02u-%03u",
                                kind, now.wYear, now.wMonth, now.wDay, now.wHour, now.wMinute, now.wSecond, now.wMilliseconds );
                     const auto id = CommandLine->GetStr( "WorldId" );
-                    WorldSlots::Run( id, "SaveSlot", slot, automatic || quick );
+                    if( request == Sandbox::SaveWorldRequested )
+                    {
+                        const std::string title( exchange.title, strnlen( exchange.title, sizeof(exchange.title) ) );
+                        const std::string target( exchange.target, strnlen( exchange.target, sizeof(exchange.target) ) );
+                        WorldSlots::Run( id, "SaveSlot", slot, false, title, target );
+                    }
+                    else WorldSlots::Run( id, "SaveSlot", slot, true );
                     if( manual ) memcpy( exchange.slot, slot, sizeof(slot) );
                     WriteLog( "%s world slot saved <%s>.%s\n", kind, slot, transition ? " Location changed." : "" );
                     saved = true;
@@ -877,32 +937,32 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
                 continue;
 
             // Process logic
-            map->Process();
+            if( !Timer::IsGamePaused() ) map->Process();
         }
         else if( job.Type == JOB_TIME_EVENTS )
         {
             // Time events
-            ProcessTimeEvents();
+            if( !Timer::IsGamePaused() ) ProcessTimeEvents();
         }
         else if( job.Type == JOB_GARBAGE_ITEMS )
         {
             // Items garbage
             sync_mngr->PushPriority( 2 );
-            ItemMngr.ItemGarbager();
+            if( !Timer::IsGamePaused() ) ItemMngr.ItemGarbager();
             sync_mngr->PopPriority();
         }
         else if( job.Type == JOB_GARBAGE_CRITTERS )
         {
             // Critters garbage
             sync_mngr->PushPriority( 2 );
-            CrMngr.CritterGarbager();
+            if( !Timer::IsGamePaused() ) CrMngr.CritterGarbager();
             sync_mngr->PopPriority();
         }
         else if( job.Type == JOB_GARBAGE_LOCATIONS )
         {
             // Locations and maps garbage
             sync_mngr->PushPriority( 2 );
-            MapMngr.LocationGarbager();
+            if( !Timer::IsGamePaused() ) MapMngr.LocationGarbager();
             sync_mngr->PopPriority();
         }
         else if( job.Type == JOB_GARBAGE_SCRIPT )
@@ -913,7 +973,7 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
         else if( job.Type == JOB_GARBAGE_VARS )
         {
             // Game vars garbage
-            VarsGarbarger( false );
+            if( !Timer::IsGamePaused() ) VarsGarbarger( false );
         }
         else if( job.Type == JOB_DEFERRED_RELEASE )
         {
@@ -923,7 +983,7 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
         else if( job.Type == JOB_GAME_TIME )
         {
             // Game time
-            Timer::ProcessGameTime();
+            if( !Timer::IsGamePaused() ) Timer::ProcessGameTime();
         }
         else if( job.Type == JOB_BANS )
         {
@@ -934,7 +994,7 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
         {
             // Script game loop
             static uint game_loop_tick = 1;
-            if( game_loop_tick && Timer::FastTick() >= game_loop_tick )
+            if( !Timer::IsGamePaused() && game_loop_tick && Timer::GameTick() >= game_loop_tick )
             {
                 uint wait = 3600000;               // 1hour
                 if( Script::PrepareContext( ServerFunctions.Loop, _FUNC_, "Game" ) && Script::RunPrepared() )
@@ -942,7 +1002,7 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
                 if( !wait )
                     game_loop_tick = 0;                     // Disable
                 else
-                    game_loop_tick = Timer::FastTick() + wait;
+                    game_loop_tick = Timer::GameTick() + wait;
             }
         }
         else if( job.Type == JOB_THREAD_LOOP )
@@ -1775,6 +1835,16 @@ void FOServer::Process( ClientPtr& cl )
                 break;
             }
             cl->Bin >> msg;
+
+            // Keep dialogue, inventory, synchronization and ping traffic flowing.
+            if( Timer::IsGamePaused() && (msg == NETMSG_SEND_MOVE_WALK || msg == NETMSG_SEND_MOVE_RUN ||
+                msg == NETMSG_SEND_RULE_GLOBAL || msg == NETMSG_SEND_USE_SKILL || msg == NETMSG_SEND_PICK_CRITTER ||
+                msg == NETMSG_SEND_PICK_ITEM || msg == NETMSG_SEND_USE_ITEM || msg == NETMSG_SEND_CRAFT) )
+            {
+                cl->Bin.SkipMsg( msg );
+                BIN_END( cl );
+                continue;
+            }
 
 
             switch( msg )

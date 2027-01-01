@@ -272,12 +272,24 @@ static void CheckWorldMenuFrame( FOClient& client )
     static int cycle = 0, step = 0, frames = 0;
     if( CommandLine->IsOption( "CheckLocalLogin" ) )
     {
-        if( !window || fl_xid( MainWindow ) != window || worlds.size() != 1 || worlds.front().id != "Fixture" )
+        if( !window || fl_xid( MainWindow ) != window ||
+            (!CommandLine->IsOption( "CheckContinue" ) && (worlds.size() != 1 || worlds.front().id != "Fixture")) )
         {
             GameOpt.Quit = true;
             return;
         }
-        MainWindow->Focused = true;
+        static bool testingFocus = false;
+        if( !testingFocus ) MainWindow->Focused = true;
+        if( state == State::Menu && step == 0 && CommandLine->IsOption( "CheckMenuLoad" ) )
+        {
+            static int index = 0;
+            const int keys[] = { FL_Down, FL_Enter, 'l', FL_Enter, 'y' };
+            MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+            MainWindow->KeyboardEvents.push_back( keys[index++] );
+            MainWindow->KeyboardEventsText.push_back( "" );
+            if( index == 5 ) ++step;
+            return;
+        }
         if( state == State::Menu && step == 0 )
         {
             MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
@@ -296,9 +308,173 @@ static void CheckWorldMenuFrame( FOClient& client )
                 ++step;
                 frames = 0;
             }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckPauseEdges" ) )
+            {
+                static int phase = 0;
+                static ULONGLONG start = GetTickCount64(), mark = 0;
+                if( GetTickCount64() - start > 45000 )
+                {
+                    WriteLog( "Pause edges timeout phase=%d screen=%d.\n", phase, client.GetActiveScreen() );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( Applying() || message == "Creating world slot..." ) return;
+                switch( phase )
+                {
+                case 0:
+                    if( client.GetActiveScreen() != CLIENT_SCREEN_DIALOG || !Timer::IsGamePaused() ) return;
+                    WriteLog( "Dialogue paused.\n" );
+                    RequestWorldSave();
+                    mark = GetTickCount64();
+                    ++phase;
+                    return;
+                case 1:
+                    if( GetTickCount64() - mark < 5000 ) return;
+                    if( !Timer::IsGamePaused() || message.find( "World saved:" ) != 0 ) { GameOpt.Quit = true; return; }
+                    RequestWorldSave();
+                    ++phase;
+                    return;
+                case 2:
+                    if( message.find( "World saved:" ) != 0 ) { GameOpt.Quit = true; return; }
+                    client.TryExit();
+                    ++phase;
+                    return;
+                case 3:
+                    if( Timer::IsGamePaused() || client.GetActiveScreen() != CLIENT_SCREEN_NONE ) return;
+                    testingFocus = true;
+                    MainWindow->handle( FL_UNFOCUS );
+                    ++phase;
+                    return;
+                case 4:
+                    if( !Timer::IsGamePaused() ) return;
+                    MainWindow->handle( FL_FOCUS );
+                    ++phase;
+                    return;
+                case 5:
+                    if( Timer::IsGamePaused() ) return;
+                    TogglePauseOption( false );
+                    MainWindow->handle( FL_UNFOCUS );
+                    mark = GetTickCount64();
+                    ++phase;
+                    return;
+                case 6:
+                    if( Timer::IsGamePaused() ) { GameOpt.Quit = true; return; }
+                    if( GetTickCount64() - mark < 6000 ) return;
+                    MainWindow->handle( FL_FOCUS );
+                    testingFocus = false;
+                    TogglePauseOption( false );
+                    WriteLog( "Pause edges passed.\n" );
+                    message.clear();
+                    frames = 120;
+                    break;
+                }
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckPause" ) )
+            {
+                static int phase = 0;
+                static ULONGLONG started = GetTickCount64(), hold = 0;
+                static uint tick = 0;
+                auto space = []() {
+                    for( int event : { FL_KEYDOWN, FL_KEYUP } )
+                    {
+                        MainWindow->KeyboardEvents.push_back( event );
+                        MainWindow->KeyboardEvents.push_back( ' ' );
+                        MainWindow->KeyboardEventsText.push_back( "" );
+                    }
+                };
+                if( GetTickCount64() - started > 135000 || !client.IsConnected )
+                {
+                    WriteLog( "Pause timeout phase=%d.\n", phase );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                switch( phase )
+                {
+                case 0: space(); ++phase; return;
+                case 1:
+                    if( !Timer::IsGamePaused() || !manualPause ) return;
+                    tick = Timer::GameTick();
+                    hold = GetTickCount64();
+                    client.TryExit();
+                    ++phase;
+                    return;
+                case 2:
+                    if( client.GetActiveScreen() != CLIENT_SCREEN_MENU ) return;
+                    client.TryExit();
+                    RequestWorldSave();
+                    ++phase;
+                    return;
+                case 3:
+                    if( Timer::GameTick() != tick || !Timer::IsGamePaused() )
+                    {
+                        WriteLog( "Client clock advanced during pause.\n" );
+                        GameOpt.Quit = true;
+                        return;
+                    }
+                    if( GetTickCount64() - hold < 94000 || message.find( "World saved:" ) != 0 ) return;
+                    space();
+                    ++phase;
+                    return;
+                case 4:
+                    if( Timer::IsGamePaused() || Timer::GameTick() - tick < 10000 ) return;
+                    client.TryExit();
+                    ++phase;
+                    return;
+                case 5:
+                    if( !Timer::IsGamePaused() || manualPause ) return;
+                    client.TryExit();
+                    ++phase;
+                    return;
+                case 6:
+                    if( Timer::IsGamePaused() ) return;
+                    TogglePauseOption( true );
+                    client.ShowScreen( CLIENT_SCREEN_INVENTORY );
+                    ++phase;
+                    return;
+                case 7:
+                    if( !Timer::IsGamePaused() ) return;
+                    client.ShowScreen( CLIENT_SCREEN_NONE );
+                    ++phase;
+                    return;
+                case 8:
+                    if( Timer::IsGamePaused() ) return;
+                    TogglePauseOption( true );
+                    WriteLog( "Private pause passed.\n" );
+                    message.clear();
+                    frames = 120;
+                    break;
+                }
+            }
             if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckAuto" ) )
             {
                 static ULONGLONG started = GetTickCount64();
+                static int phase = 0;
+                auto press = []( int code, const char* text = "" ) {
+                    MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+                    MainWindow->KeyboardEvents.push_back( code );
+                    MainWindow->KeyboardEventsText.push_back( text );
+                };
+                if( Applying() || message == "Saving autosave settings..." ) return;
+                switch( phase++ )
+                {
+                case 0: client.TryExit(); return;
+                case 1:
+                    GameOpt.MouseX = client.MoptOptions[0] + 2;
+                    GameOpt.MouseY = client.MoptOptions[1] + 2;
+                    client.MoptLMouseDown();
+                    client.MoptLMouseUp();
+                    return;
+                case 2: press( FL_Tab ); return;
+                case 3: press( '2', "2" ); press( FL_Down ); return;
+                case 4: press( '2', "2" ); press( FL_Down ); return;
+                case 5: press( '2', "2" ); press( FL_Enter ); return;
+                case 6:
+                    if( !(CurrentAutosave() == Sandbox::Autosave { 2, 2, 2, 1 }) ) { GameOpt.Quit = true; return; }
+                    WriteLog( "Live autosave settings passed.\n" );
+                    press( FL_Escape );
+                    return;
+                case 7: client.TryExit(); return;
+                }
                 static int saves = 0;
                 if( Applying() || message == "Creating world slot..." ) return;
                 if( saves < 4 )
@@ -367,6 +543,7 @@ static void CheckWorldMenuFrame( FOClient& client )
                 if( !reloadPhase ) WriteLog( "Manual save passed: %s.\n", message.c_str() );
                 if( CommandLine->IsOption( "CheckReload" ) )
                 {
+                    if( message == "Removing slot..." ) return;
                     auto press = []( int key ) {
                         MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
                         MainWindow->KeyboardEvents.push_back( key );
@@ -381,11 +558,25 @@ static void CheckWorldMenuFrame( FOClient& client )
                         client.MoptLMouseDown();
                         client.MoptLMouseUp();
                         return;
-                    case 2: press( 'l' ); return;
-                    case 3: press( FL_Enter ); return;
-                    case 4: press( FL_Escape ); return;
-                    case 5: press( FL_Enter ); return;
-                    case 6: press( 'y' ); step = 4; frames = 0; return;
+                    case 2: press( 's' ); return;
+                    case 3:
+                        press( 'a' );
+                        MainWindow->KeyboardEventsText.back() = "A";
+                        return;
+                    case 4: press( FL_Enter ); return;
+                    case 5: press( 'l' ); return;
+                    case 6: press( 'o' ); return;
+                    case 7: press( FL_Escape ); return;
+                    case 8: press( 'o' ); return;
+                    case 9: press( 'y' ); return;
+                    case 10: press( 'l' ); return;
+                    case 11: press( FL_Delete ); return;
+                    case 12: press( 'y' ); return;
+                    case 13: press( 'l' ); return;
+                    case 14: press( FL_Enter ); return;
+                    case 15: press( FL_Escape ); return;
+                    case 16: press( FL_Enter ); return;
+                    case 17: press( 'y' ); step = 4; frames = 0; return;
                     }
                 }
                 message.clear();
@@ -542,12 +733,20 @@ static void CheckWorldMenuFrame( FOClient& client )
     case 3: key( '6', "6" ); break;
     case 4: key( '0', "0" ); break;
     case 5: key( cycle ? FL_Escape : FL_Enter ); break;
-    case 6: key( FL_Enter ); break;
-    case 7: key( FL_F + 2 ); break;
-    case 8: key( FL_BackSpace ); break;
-    case 9: key( '5', "5" ); break;
-    case 10: key( cycle ? FL_Escape : FL_Enter ); break;
-    case 11: key( FL_Enter ); break;
+    case 6: key( FL_F + 2 ); break;
+    case 7: key( FL_Tab ); break;
+    case 8: key( FL_Down ); key( '4', "4" ); break;
+    case 9: key( cycle ? FL_Escape : FL_Enter ); break;
+    case 10: key( FL_Enter ); break;
+    case 11: key( FL_F + 2 ); break;
+    case 12: key( FL_BackSpace ); break;
+    case 13: key( '5', "5" ); break;
+    case 14: key( cycle ? FL_Escape : FL_Enter ); break;
+    case 15: key( FL_F + 2 ); break;
+    case 16: key( FL_Tab ); break;
+    case 17: key( FL_Up ); key( ' ' ); break;
+    case 18: key( cycle ? FL_Escape : FL_Enter ); break;
+    case 19: key( FL_Enter ); break;
     default: GameOpt.Quit = true;
     }
 }

@@ -108,6 +108,12 @@ Each slot under `Worlds/<id>/slots` includes a single committed world and the cl
 
 Add `-CheckSlots` to TestWorldContinuity.ps1 below. The test saves after the first login, advances three phases, checks duplicate and invalid names, corruption, locking and interrupted restore, then restores, saves again and replays the remaining three phases. It also checks rejection after marking the disposable world as hosted.
 
+## Travel time
+
+Run `tests/TestFieldCombat.ps1 -Travel -PrivateTravel` with disposable -FixtureSave, -TestName, -TestPassword and a free -Port after building Release Server and ClientGL. Repeat with -Travel alone for the standalone control. Use the local-map field fixture with player ID 1 and standard movement settings. The private probe requires exactly 7200 seconds over four steps. Check the one-shot deadline at +35, recurring callback at +100, +200 and +300, personal timer at +125 and nested callback at +150. The standalone control expects ordinary elapsed time. Both sample the local clock after an encounter. The existing combat check also requires a player turn. Inspect FIELD step, deadline, local and encounter in the staged travel.log if a random encounter does not start combat.
+
+Run `tests/TestFieldCombat.ps1 -Route` with the same fixture arguments and fresh ClientGL and Server binaries. Use a disposable local-map character with a passable westbound route. The staged [route probe](../tests/Route.fos) suppresses random encounters for this scenario. It checks arrival, a client stop command, ordinary time while stationary, then shutdown during another leg. Compare the final position, completed step count, startup clock and pending deadline across route.log and routeReload.log. The client sets a new destination after reconnect. The event must fire exactly once at its original deadline. The automated client sends the stop command directly. Check the moving marker hit area separately with the mouse.
+
 ## Private pause
 
 Build both Release binaries. Run TestNativeWorldMenu.ps1 with -CheckPause and a disposable -FixtureSave, -TestName and -TestPassword on a local map outside combat. The fixture schedules one eight-second event. The client holds Space pause for 94 seconds, opens and closes the menu, saves, resumes, then tests independent menu and inventory pauses. Check the server log for matching pause and resume clocks, a ping acknowledgement, a manual slot and exactly one event callback after resume. Run -CheckLiveRules separately for combat and TestHostWorld.ps1 -CheckGuestProgress for hosting.

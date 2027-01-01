@@ -157,6 +157,8 @@ public:
     static bool        SetTimeEvent( uint num, uint duration, ScriptArray* values );
     static bool        EraseTimeEvent( uint num );
     static void        ProcessTimeEvents();
+    static void        ProcessCritterTimer( Critter* cr );
+    static void        AdvanceWorldTime( uint seconds );
     static uint        GetTimeEventsCount();
     static std::string GetTimeEventsStatistics();
 

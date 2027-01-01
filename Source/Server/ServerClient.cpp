@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "WorldCombat.h"
+#include "WorldTime.h"
 
 #include "CritterType.h"
 #include "FileSystem.h"
@@ -17,6 +18,32 @@
 #include "Text.h"
 
 using namespace std;
+
+void FOServer::ProcessCritterTimer( Critter* cr )
+{
+    // Internal misc/drugs time events
+    // One event per cycle
+    if( !cr->CrTimeEvents.empty() )
+    {
+        uint next_time = cr->CrTimeEvents[0].NextTime;
+        if( !next_time || (!cr->IsTurnBased() && GameOpt.FullSecond >= next_time) )
+        {
+            Critter::CrTimeEvent me = cr->CrTimeEvents[0];
+            cr->EraseCrTimeEvent( 0 );
+            uint                 time = GameOpt.TimeMultiplier * 1800; // 30 minutes on error
+            if( Script::PrepareContext( Script::GetScriptFuncBindId( me.FuncNum ), _FUNC_, cr->GetInfo() ) )
+            {
+                Script::SetArgObject( cr );
+                Script::SetArgUInt( me.Identifier );
+                Script::SetArgAddress( &me.Rate );
+                if( Script::RunPrepared() )
+                    time = Script::GetReturnedUInt();
+            }
+            if( time )
+                cr->AddCrTimeEvent( me.FuncNum, me.Rate, time, me.Identifier );
+        }
+    }
+}
 
 void FOServer::ProcessCritter( Critter* cr )
 {
@@ -68,32 +95,20 @@ void FOServer::ProcessCritter( Critter* cr )
 	if( cr->Data.Params[ST_CURRENT_AP] > max_ap )
         cr->Data.Params[ST_CURRENT_AP] = max_ap;
 
-    // Internal misc/drugs time events
-    // One event per cycle
-    if( !cr->CrTimeEvents.empty() )
-    {
-        uint next_time = cr->CrTimeEvents[0].NextTime;
-        if( !next_time || (!cr->IsTurnBased() && GameOpt.FullSecond >= next_time) )
-        {
-            Critter::CrTimeEvent me = cr->CrTimeEvents[0];
-            cr->EraseCrTimeEvent( 0 );
-            uint                 time = GameOpt.TimeMultiplier * 1800; // 30 minutes on error
-            if( Script::PrepareContext( Script::GetScriptFuncBindId( me.FuncNum ), _FUNC_, cr->GetInfo() ) )
-            {
-                Script::SetArgObject( cr );
-                Script::SetArgUInt( me.Identifier );
-                Script::SetArgAddress( &me.Rate );
-                if( Script::RunPrepared() )
-                    time = Script::GetReturnedUInt();
-            }
-            if( time )
-                cr->AddCrTimeEvent( me.FuncNum, me.Rate, time, me.Identifier );
-        }
-    }
+    ProcessCritterTimer( cr );
 
     // Global map
     if( !cr->GetMap() && cr->GroupMove && cr == cr->GroupMove->Rule )
-        MapMngr.GM_GroupMove( cr->GroupMove );
+    {
+        bool moved = false;
+        MapMngr.GM_GroupMove( cr->GroupMove, moved );
+        if( moved && WorldCombat::solo && cr->IsPlayer() && !cr->IsNotValid )
+        {
+            AdvanceWorldTime( WorldTime::TravelSeconds );
+            if( cr->IsNotValid ) return;
+            cr->Send_GameInfo( MapMngr.GetMap( cr->GetMap(), false ) );
+        }
+    }
 
     // Client
     if( cr->IsPlayer() )
@@ -4383,6 +4398,12 @@ void FOServer::Process_RuleGlobal( Client* cl )
             MapMngr.GM_GlobalProcess( cl, cl->GroupMove, WORLDMAP_PROCESS_SET_MOVE );
             break;
         case GM_CMD_STOP:
+            if( WorldCombat::solo && !cl->GetMap() && cl->GroupMove && cl->GroupMove->Rule == cl &&
+                !cl->GroupMove->EncounterDescriptor && cl->GroupMove->IsMoving() )
+            {
+                cl->GroupMove->Stop();
+                MapMngr.GM_GlobalProcess( cl, cl->GroupMove, WORLDMAP_PROCESS_STOPPED );
+            }
             break;
         case GM_CMD_TOLOCAL:
             if( cl->GetMap() || !cl->GroupMove || cl != cl->GroupMove->Rule )

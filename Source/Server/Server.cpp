@@ -6,6 +6,7 @@
 
 #include "CommandLine.h"
 #include "WorldCombat.h"
+#include "WorldTime.h"
 #include "SessionAccess.h"
 #ifdef FO_WINDOWS
 #include "LiveSandbox.h"
@@ -480,6 +481,28 @@ void FOServer::EraseSaveClient( uint crid )
     }
 }
 
+// During active travel the completed movement step owns calendar progress.
+// Rebase the ordinary clock so it cannot charge the same interval twice.
+static void UpdateCalendar()
+{
+    if( WorldCombat::solo )
+    {
+        SCOPE_LOCK( FOServer::ConnectedClientsLocker );
+        for( Client* player : FOServer::ConnectedClients )
+        {
+            if( !player->IsOnline() || player->IsNotValid || player->GameState != STATE_PLAYING || player->GetMap() ) continue;
+            GlobalMapGroup* group = player->GroupMove;
+            if( group && group->Rule == player && group->IsMoving() && !group->EncounterDescriptor )
+            {
+                GameOpt.FullSecondStart = GameOpt.FullSecond;
+                GameOpt.GameTimeTick = Timer::GameTick();
+                return;
+            }
+        }
+    }
+    Timer::ProcessGameTime();
+}
+
 void FOServer::MainLoop()
 {
     if( !Started() )
@@ -591,7 +614,7 @@ void FOServer::MainLoop()
             {
                 SynchronizeLogicThreads();
                 Timer::SetGamePause( pause );
-                Timer::ProcessGameTime();
+                UpdateCalendar();
                 if( pause ) pauseStart = GetTickCount64();
                 else nextSlot += GetTickCount64() - pauseStart;
                 WriteLog( "Private simulation %s second=%u tick=%u.\n",
@@ -983,7 +1006,7 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
         else if( job.Type == JOB_GAME_TIME )
         {
             // Game time
-            if( !Timer::IsGamePaused() ) Timer::ProcessGameTime();
+            if( !Timer::IsGamePaused() ) UpdateCalendar();
         }
         else if( job.Type == JOB_BANS )
         {
@@ -3747,7 +3770,8 @@ bool FOServer::InitReal()
     // Threading
     LogicThreadSetAffinity = ConfigFile->GetInt( "Server", "LogicThreadSetAffinity", 0 ) > 0;
     LogicThreadCount = ConfigFile->GetInt( "Server", "LogicThreadCount", 0 );
-    if( sample_time )
+    // Private calendar advances and timer callbacks must not run concurrently.
+    if( sample_time || WorldCombat::solo )
         LogicThreadCount = 1;
     else if( !LogicThreadCount )
         LogicThreadCount = CpuCount;
@@ -5781,6 +5805,53 @@ bool FOServer::EraseTimeEvent( uint num )
     }
 
     return false;
+}
+
+// The private logic worker owns this entire advance. Re-evaluate both
+// queues after every callback, including events created by other events.
+void FOServer::AdvanceWorldTime( uint seconds )
+{
+    if( !WorldCombat::solo || !seconds || Timer::IsGamePaused() ) return;
+    const uint target = GameOpt.FullSecond + seconds;
+    if( target < GameOpt.FullSecond ) return;
+
+    CrVec actors;
+    CrMngr.GetCopyCritters( actors, false );
+    // Bound scripts that continually enqueue immediate work. Never skip
+    // pending deadlines to catch up after a budget overrun.
+    for( uint count = 0; count < 10000; ++count )
+    {
+        uint next = target;
+        bool world = false;
+        {
+            SCOPE_LOCK( TimeEventsLocker );
+            for( TimeEvent* event : TimeEvents )
+            {
+                if( !event->InProcess && event->FullSecond <= next )
+                {
+                    next = event->FullSecond;
+                    world = true;
+                }
+            }
+        }
+        Critter* actor = nullptr;
+        for( Critter* cr : actors )
+        {
+            if( cr->IsNotValid || cr->CrTimeEvents.empty() ) continue;
+            const uint when = cr->CrTimeEvents.front().NextTime;
+            if( when > next || (when == next && (world || actor)) || (when && cr->IsTurnBased()) ) continue;
+            next = when;
+            actor = cr;
+        }
+        if( next > GameOpt.FullSecond ) WorldTime::SetSecond( next );
+        if( actor ) ProcessCritterTimer( actor );
+        else if( world ) ProcessTimeEvents();
+        else return;
+        // Shutdown saves the already committed position. Finish this step
+        // even when the owner requests exit during a callback.
+        if( GameOpt.FullSecond > target ) return;
+    }
+    WriteLog( "World time advance stopped at %u before %u (event budget).\n", GameOpt.FullSecond, target );
 }
 
 void FOServer::ProcessTimeEvents()

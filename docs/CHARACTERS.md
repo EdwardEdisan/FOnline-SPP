@@ -1,6 +1,6 @@
 # Character design notes
 
-These notes preserve ideas deferred from the [session plan](SINGLE-PLAYER.md). The full character design and implementation order are pending.
+The character and account system is part of [stage 6 of the session plan](SINGLE-PLAYER.md#characters-and-accounts). Detailed design and the order of work within this stage remain open.
 
 - Explore one login with multiple characters per account and a local profile for solo play. Scope selection to the current account and world. Allow switching without signing in again.
 - Group characters by faction when applicable, with a separate group for unaffiliated characters. Use a flat list when nobody has a faction. Omit how long a character has existed in the world from this screen. This display decision has no effect on gameplay timers.

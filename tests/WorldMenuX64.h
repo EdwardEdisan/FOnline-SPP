@@ -766,6 +766,49 @@ static void CheckFieldFrame( FOClient& client )
     if( !client.Chosen ) return;
     if( client.IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) )
     {
+        if( CommandLine->IsOption( "CheckRoute" ) )
+        {
+            static int phase = 0, start = 0;
+            static ULONGLONG after = 0;
+            const int x = client.GmapGroupRealCurX, y = client.GmapGroupRealCurY;
+            if( x <= 0 || GetTickCount64() < after ) return;
+            if( phase == 0 )
+            {
+                start = x;
+                client.Net_SendRuleGlobal( GM_CMD_SETMOVE, x - 5, y );
+                ++phase;
+            }
+            else if( phase == 1 && x == start - 5 && client.WorldmapGroupCurX == x && !client.WorldmapGroupSpeed )
+            {
+                WriteLog( "Route arrived %d.\n", x );
+                after = GetTickCount64() + 1500;
+                ++phase;
+            }
+            else if( phase == 2 || (phase == 4 && !client.WorldmapGroupSpeed) )
+            {
+                start = x;
+                client.Net_SendRuleGlobal( GM_CMD_SETMOVE, x - 150, y );
+                ++phase;
+            }
+            else if( phase == 3 && x < start && client.WorldmapGroupSpeed )
+            {
+                client.Net_SendRuleGlobal( GM_CMD_STOP, 0, 0 );
+                WriteLog( "Route stop requested %d.\n", x );
+                ++phase;
+                after = GetTickCount64() + 1500;
+            }
+            return;
+        }
+        if( CommandLine->IsOption( "CheckRouteReload" ) )
+        {
+            if( !moving && client.GmapGroupRealCurX > 0 && !client.WorldmapGroupSpeed )
+            {
+                WriteLog( "Route resumed at %d,%d.\n", client.WorldmapGroupCurX, client.WorldmapGroupCurY );
+                client.Net_SendRuleGlobal( GM_CMD_SETMOVE, client.GmapGroupRealCurX - 150, client.GmapGroupRealCurY );
+                moving = true;
+            }
+            return;
+        }
         if( !moving && client.WorldmapGroupCurX > 0 )
         {
             const int x = client.WorldmapGroupCurX, y = client.WorldmapGroupCurY;

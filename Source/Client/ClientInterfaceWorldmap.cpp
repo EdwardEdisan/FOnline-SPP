@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include "Client.h"
+#include "LocalSession.h"
 #include "GameOptions.h"
 #include "Keyboard.h"
 #include "MsgStr.h"
@@ -660,7 +661,13 @@ void FOClient::GmapLMouseUp()
         }
         else if( IfaceHold == IFACE_GMAP_MAP )
         {
-            Net_SendRuleGlobal( GM_CMD_SETMOVE, (int)( (GameOpt.MouseX - WorldmapOffsetX) * WorldmapZoom ), (int)( (GameOpt.MouseY - WorldmapOffsetY) * WorldmapZoom ) );
+            SpriteInfo* marker = WorldmapGroupSpeed > 0 && LocalSession::CanEdit() ?
+                SprMngr.GetSpriteInfo( WorldmapPGr->GetCurSprId() ) : nullptr;
+            if( marker && abs( GameOpt.MouseX - (int)(WorldmapGroupCurX / WorldmapZoom) - WorldmapOffsetX ) <= marker->Width / 2 &&
+                abs( GameOpt.MouseY - (int)(WorldmapGroupCurY / WorldmapZoom) - WorldmapOffsetY ) <= marker->Height / 2 )
+                Net_SendRuleGlobal( GM_CMD_STOP, 0, 0 );
+            else
+                Net_SendRuleGlobal( GM_CMD_SETMOVE, (int)( (GameOpt.MouseX - WorldmapOffsetX) * WorldmapZoom ), (int)( (GameOpt.MouseY - WorldmapOffsetY) * WorldmapZoom ) );
         }
     }
     else if( IfaceHold == IFACE_GMAP_TOWN && IsCurInRect( WorldmapBTown ) )

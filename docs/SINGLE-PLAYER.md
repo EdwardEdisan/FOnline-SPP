@@ -11,7 +11,7 @@ Start with [architecture](ARCHITECTURE.md), [build and recovery](../BUILD-x64.md
 
 - Offer **Single Player** and **Multiplayer** in one client. Cooperative play uses multiplayer rules. Keep one engine, server, script set and content tree.
 - Separate how players connect from how the world works. A local game starts a private server automatically. Multiplayer supports hosting and joining a dedicated or player-hosted server.
-- Keep account, roster and character lifecycle design in the separate [character notes](CHARACTERS.md). Session work only needs the world continuity guarantees below.
+- Develop the [character and account system](#characters-and-accounts) as part of stage 6. Earlier session work must preserve the world continuity guarantees below.
 - **The world is the unit of saving and loading.** Each slot holds one consistent snapshot of the world and its entire roster. Even in single player, several characters can take turns in the same evolving world. Switching characters never loads a different snapshot.
 - **Hard mode supports permanent character death.** The world survives the death of any character, including the last playable one.
 - **Time controls and gameplay timers are required.** Keep the world clock and pending events independent of the controlled character.
@@ -133,7 +133,8 @@ The menu hides while a second instance of the same executable runs the guest cli
 - [ ] Review individual quest delays and startup reconstruction before changing content balance.
 - [x] [Private pause](WORLD-TIME.md#private-pause) on Space outside turn-based combat, Esc menus and dialogue, with optional inventory and focus-loss triggers.
 - [ ] Verify live dialogue, focus changes and NPC movement. Apply multiplayer time controls only with server permission under the selected host or voting policy.
-- [ ] Advance game time faster during single-player world map movement than on local maps. Use one fixed travel rate without manual speed controls. Preserve multiplayer timing.
+- [x] Advance game time faster during single-player world map movement than on local maps. Use one fixed travel rate without manual speed controls. Preserve multiplayer timing.
+- [x] Verify arrival, client stop, exit save during travel and recovery of position, calendar and a pending event after restart.
 - [ ] Support waiting until a chosen hour or morning, rest and sleep. Advance affected timers consistently and process scheduled events in order.
 - [ ] Test a pending event across pause, character switch, save, restart and travel. Verify it fires once at the expected world time. Check combat and AI freeze and resume correctly, and switching characters never resets the world clock.
 
@@ -153,6 +154,13 @@ The menu hides while a second instance of the same executable runs the guest cli
 - [ ] Prioritize configurable difficulty, companion commands, quest tracking, inventory tools and map markers. Evaluate cooperative, PvE and PvP presets using the same rules.
 - [ ] Evaluate faction simulation, caravan activity and dynamic events separately after measuring performance and save impact.
 
+#### Characters and accounts
+
+- [ ] Allow one account to own multiple characters in the selected world. Let the player switch characters without signing in again. Verify ownership on the server when switching or reconnecting.
+- [ ] Group characters by faction, listing unaffiliated characters separately. Use a flat list when nobody belongs to a faction. Omit how long each character has existed in the world from the selection screen.
+- [ ] Verify that switching characters in single player preserves the current world, clock and pending events. Keep each character's inventory, skills, reputation and personal quests distinct.
+- [ ] Define character creation, deletion, respawn and permanent death using the [character notes](CHARACTERS.md). Coordinate the last survivor and rollback cases with [hard mode](#hard-mode).
+
 ## Decisions to revisit
 
 | Before | Decision |
@@ -168,4 +176,4 @@ The menu hides while a second instance of the same executable runs the guest cli
 
 The [combat audit](COMBAT-AUDIT.md) traces mode selection, initiative, deadlines and reconnect behavior. Gameplay validation remains open.
 
-**Next task** — implement [single-player travel time](WORLD-TIME.md#world-speed-and-waiting) and verify partial journeys and timed events. The [pause regression](REGRESSION.md#private-pause) covers dialogue, simulated focus changes and NPC movement. Keep shared rollback disabled. Physical two-machine testing is skipped. [Field tests](COMBAT-AUDIT.md#stage-45-field-verification) verified travel encounters and companion turns. V2 saves restore the active player turn across restart. Verify saves during NPC actions and between turns separately. [Two-client tests](COMBAT-AUDIT.md#stage-45-two-client-regression) covered reconnect, unlimited handoff, HUD labels and NPC attack turns. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.
+**Next task** — define waiting, rest and sleep using the [world calendar](WORLD-TIME.md#world-speed-and-waiting). Keep manual slot rollback during travel and mouse hit testing in regression coverage. The [pause regression](REGRESSION.md#private-pause) covers dialogue, simulated focus changes and NPC movement. Keep shared rollback disabled. Physical two-machine testing is skipped. [Field tests](COMBAT-AUDIT.md#stage-45-field-verification) verified travel encounters and companion turns. V2 saves restore the active player turn across restart. Verify saves during NPC actions and between turns separately. [Two-client tests](COMBAT-AUDIT.md#stage-45-two-client-regression) covered reconnect, unlimited handoff, HUD labels and NPC attack turns. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.

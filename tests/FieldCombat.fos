@@ -2,6 +2,7 @@ uint fieldTicks = 0;
 uint fieldFollower = 0;
 uint fieldOrigin = 0;
 bool fieldReported = false;
+uint fieldLocalSamples = 0;
 
 Critter@ FieldSpawn(Map& map, Critter& player, uint16 pid)
 {
@@ -32,7 +33,17 @@ void FieldState(string phase)
 
 void FieldLoop()
 {
+    #ifdef FIELD_ROUTE_RELOAD
+    return;
+    #endif
     Critter@ player = GetCritter(1);
+    #ifdef FIELD_TRAVEL
+    if(fieldReported && fieldLocalSamples < 5)
+    {
+        Log("FIELD local=" + __FullSecond);
+        fieldLocalSamples++;
+    }
+    #endif
     if(!valid(player) || _IsOffline(player) || fieldReported) return;
     if(++fieldTicks < 6) return;
     #ifdef FIELD_RELOAD

@@ -1062,7 +1062,7 @@ void MapManager::LocationGarbager()
     }
 }
 
-void MapManager::GM_GroupMove( GlobalMapGroup* group )
+void MapManager::GM_GroupMove( GlobalMapGroup* group, bool& moved )
 {
     uint     tick = Timer::GameTick();
     Critter* rule = group->Rule;
@@ -1115,12 +1115,12 @@ void MapManager::GM_GroupMove( GlobalMapGroup* group )
                 return;
             }
 
-            GM_GlobalProcess( rule, group, WORLDMAP_PROCESS_MOVE );
+            GM_GlobalProcess( rule, group, WORLDMAP_PROCESS_MOVE, &moved );
         }
     }
 }
 
-void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type )
+void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type, bool* moved )
 {
     static THREAD int recursion_depth = 0;
     if( ++recursion_depth > 100 )
@@ -1216,6 +1216,8 @@ void MapManager::GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type 
     // Current position
     if( cur_wx != group->CurX || cur_wy != group->CurY || speed != group->Speed )
     {
+        if( moved )
+            *moved = cur_wx != group->CurX || cur_wy != group->CurY;
         group->CurX = cur_wx;
         group->CurY = cur_wy;
         group->Speed = speed;

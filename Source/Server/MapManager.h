@@ -167,8 +167,8 @@ public:
     bool         GM_GroupToMap( GlobalMapGroup* group, Map* map, uint entire, uint16 mx, uint16 my, uint8 mdir );
     bool         GM_GroupToLoc( Critter* rule, uint loc_id, uint8 entrance, bool force = false );
     void         GM_GroupSetMove( GlobalMapGroup* group, float to_x, float to_y, float speed );
-    void         GM_GroupMove( GlobalMapGroup* group );
-    void         GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type );
+    void         GM_GroupMove( GlobalMapGroup* group, bool& moved );
+    void         GM_GlobalProcess( Critter* cr, GlobalMapGroup* group, int type, bool* moved = nullptr );
     void         GM_GlobalInvite( GlobalMapGroup* group );
     bool         GM_CheckEntrance( Location* loc, ScriptArray* arr, uint8 entrance );
     ScriptArray* GM_CreateGroupArray( GlobalMapGroup* group );

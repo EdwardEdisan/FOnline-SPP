@@ -378,6 +378,12 @@ void FOClient::Net_OnGlobalInfo()
         WorldmapGroupSpeed = (float)speed / 1000000.0f;
         GmapMoveTick = Timer::GameTick();
 
+        // A stopped group no longer gets interpolation frames.
+        if( !WorldmapGroupSpeed )
+        {
+            WorldmapGroupCurX = GmapGroupRealCurX;
+            WorldmapGroupCurY = GmapGroupRealCurY;
+        }
         if( !WorldmapActive )
         {
             GmapGroupRealOldX = GmapGroupRealCurX;

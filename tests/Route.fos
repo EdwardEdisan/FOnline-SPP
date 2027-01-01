@@ -1,0 +1,20 @@
+uint routeDue = 0;
+
+uint RouteDeadline(array<uint>@ values)
+{
+    Log("ROUTE fired=" + __FullSecond);
+    return 0;
+}
+
+void RouteMove(float x, float y, float target, float speed)
+{
+    Log("ROUTE move=" + routeLeg + " x=" + x + " target=" + target + " speed=" + speed + " clock=" + __FullSecond);
+    if(routeLeg != 3) return;
+    if(routeDue == 0)
+    {
+        routeDue = __FullSecond + 18000;
+        array<uint> data = {CreateTimeEvent(routeDue, "RouteDeadline", routeDue, true)};
+        SetAnyData("test.route", data);
+    }
+    Log("ROUTE underway=" + uint(x) + "," + uint(y) + " due=" + routeDue);
+}

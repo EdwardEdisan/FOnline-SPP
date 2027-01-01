@@ -1303,7 +1303,7 @@ public:
     #define PIP__STATUS              (1)
     #define PIP__STATUS_QUESTS       (2)
     #define PIP__STATUS_SCORES       (3)
-    #define PIP__GAMES               (4)
+    #define PIP__ALARM               (4)
     #define PIP__AUTOMAPS            (5)
     #define PIP__AUTOMAPS_LOC        (6)
     #define PIP__AUTOMAPS_MAP        (7)

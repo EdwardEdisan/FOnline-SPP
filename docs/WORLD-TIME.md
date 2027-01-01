@@ -53,7 +53,20 @@ Follow the [travel regression](REGRESSION.md#travel-time) to compare travel and 
 
 The route test uses a clean shutdown during travel. Finish the calendar advance for the committed position before writing the exit save, even if shutdown starts during a callback. On reopening, the player chooses a new destination from the saved world coordinates. The pending event retains its original deadline. Test manual slot rollback during travel separately.
 
-Waiting until a chosen hour or morning, resting and sleeping remain separate planned actions. Define how each action handles elapsed world time and interruptions before implementation. Preserve scheduled event order and verify each due callback fires once, including across midnight, cancellation and save recovery.
+## Pip-Boy rest
+
+In a named private game, open the Pip-Boy and click the clock or ALARM. Select a duration or target on the monitor. Esc cancels active rest. Closing the alarm also cancels. The display shows the calendar, HP and elapsed rest time. No separate fatigue meter, bed requirement or sleep screen is planned.
+
+- Offer 10 or 30 minutes and each whole hour from 1 through 6.
+- Use the next 06:00, 12:00, 18:00 or 00:00 for morning, noon, evening and midnight. At an exact match, use the next day. Follow the [Fallout 1 clock](https://github.com/alexbatalov/fallout1-ce/blob/main/src/game/pipboy.cc#L1733-L1753).
+- Offer rest until the player heals and until the entire party heals. Every three full game hours of rest, each eligible living party member recovers their own Healing Rate in HP, capped at maximum HP. See [Fallout 2 party healing](https://github.com/alexbatalov/fallout2-ce/blob/main/src/party_member.cc#L767-L781). Stop with feedback if the healing target cannot be reached.
+- Allow safe local maps and a stationary party on the world map. The server checks for a stationary world map leader, combat, pending encounters, dialogue and enemies recorded on either side of the player enemy stack. Local checks cover the current map. There is no authored location whitelist. Allow Esc to cancel. Interrupt on danger and retain all elapsed time.
+- Advance in interruptible steps through calendar deadlines and healing boundaries. Process quest timers, poison and drug effects in order. Verify three consecutive one-hour rests, cancellation before a healing boundary, midnight rollover and interruption by damage.
+- Prevent duplicate healing from the player and NPC regeneration paths in [main.fos](../Scripts/Server/main.fos#L2370). Keep hosted and dedicated multiplayer on existing regeneration with no alarm clock time advance. The private player regeneration path retains negative HP changes. Followers use rest healing in private sessions.
+
+[Rest.h](../Source/Server/Rest.h) runs on the private logic worker. It uses steps of at most ten game minutes with a 100 ms minimum interval. Calendar callbacks can interrupt sooner. Each participant carries unfinished three-hour intervals in server AnyData under `rest.seconds.<id>`. A companion must be alive and on the same map or in the same travelling group. A change in party composition or loss of HP interrupts rest. Rest itself is transient.
+
+[Rest options](../Source/Engine/Shared/RestOptions.h) are shared between the client and server. The private channel uses the sandbox-v2 mapping. Rebuild both executables and stage matching scripts together. See the [rest regression](REGRESSION.md#pip-boy-rest).
 
 ## Verified restart and rollback
 

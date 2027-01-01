@@ -1,6 +1,7 @@
 #include "Core.h"
 
 #include "Client.h"
+#include "LocalSession.h"
 #include "GameOptions.h"
 #include "Log.h"
 #include "MsgStr.h"
@@ -9,6 +10,18 @@
 #include "Utils.h"
 
 using namespace std;
+
+static Rect AlarmButton( Rect& clock )
+{
+    return Rect( clock[2] + 5, clock[1] - 3, clock[2] + 87, clock[3] + 1 );
+}
+
+static Rect RestRow( Rect& screen, int row )
+{
+    const int height = screen.H() / (Rest::Count + 4);
+    const int top = screen[1] + (row + 2) * height;
+    return Rect( screen[0], top, screen[2], top + height - 1 );
+}
 
 void FOClient::PipDraw()
 {
@@ -52,6 +65,35 @@ void FOClient::PipDraw()
 
     switch( PipMode )
     {
+        case PIP__ALARM:
+        {
+            static const char* options[Rest::Count] = {
+                "10 minutes", "30 minutes", "1 hour", "2 hours", "3 hours", "4 hours", "5 hours", "6 hours",
+                "Until morning     06:00", "Until noon        12:00", "Until evening     18:00", "Until midnight    00:00",
+                "Until healed", "Until party is healed"
+            };
+            auto line = [&]( int row, const char* text, uint color ) {
+                SprMngr.DrawStr( Rect( RestRow( r, row ), PipX, PipY ), text, FONT_FLAG_CENTERX, color, pipboyFont );
+            };
+            const uint gold = 0xFFF8F993;
+            const int state = LocalSession::RestState();
+            const bool busy = state == Rest::Running || state == Rest::Requested || state == Rest::Cancel;
+            line( -2, "ALARM CLOCK", gold );
+            line( -1, Str::FormatBuf( "%02d:%02d     HP %d/%d", GameOpt.Hour, GameOpt.Minute,
+                  Chosen->GetParam( ST_CURRENT_HP ), Chosen->GetParam( ST_MAX_LIFE ) ), COLOR_IFACE );
+            for( int i = 0; i < Rest::Count; ++i )
+                line( i, options[i], busy ? COLOR_TEXT_DGREEN : IsCurInRect( RestRow( r, i ), PipX, PipY ) ? gold : COLOR_IFACE );
+            const char* info = "Choose a rest duration";
+            if( busy ) info = "Resting  -  Esc to cancel";
+            else if( state == Rest::Complete ) info = "Rest complete";
+            else if( state == Rest::Unsafe ) info = "Cannot rest here or while moving";
+            else if( state == Rest::Interrupted ) info = "Rest interrupted";
+            else if( state == Rest::CannotHeal ) info = "Cannot heal by resting";
+            line( Rest::Count, info, gold );
+            const int elapsed = LocalSession::RestElapsed();
+            if( elapsed ) line( Rest::Count + 1, Str::FormatBuf( "Elapsed %dh %02dm", elapsed / 3600, elapsed / 60 % 60 ), COLOR_IFACE );
+            break;
+        }
         case PIP__NONE:
         {
             SpriteInfo* si = SprMngr.GetSpriteInfo( PipPWMonitor->GetCurSprId() );
@@ -272,6 +314,12 @@ void FOClient::PipDraw()
             break;
     }
 
+    if( LocalSession::CanEdit() )
+    {
+        Rect button = AlarmButton( PipWTime );
+        SprMngr.DrawStr( Rect( button, PipX, PipY ), "[ALARM]", FONT_FLAG_CENTERX,
+                         IsCurInRect( button, PipX, PipY ) ? 0xFFF8F993 : COLOR_IFACE, pipboyFont );
+    }
     // Time
     SprMngr.DrawStr( Rect( PipWTime, PipX, PipY ), Str::FormatBuf( "%02d", GameOpt.Day ), 0, COLOR_IFACE, FONT_TYPE_NUM );                            // Day
     const int mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                       // Month
@@ -290,6 +338,17 @@ void FOClient::PipLMouseDown()
     int h = r.H() / ml;
     int scr = -(int)PipScroll[PipMode];
 
+    if( LocalSession::CanEdit() && (IsCurInRect( AlarmButton( PipWTime ), PipX, PipY ) || IsCurInRect( PipWTime, PipX, PipY )) )
+    {
+        PipMode = PIP__ALARM;
+        return;
+    }
+    if( PipMode == PIP__ALARM && IsCurInRect( r, PipX, PipY ) )
+    {
+        for( int i = 0; i < Rest::Count; ++i )
+            if( IsCurInRect( RestRow( r, i ), PipX, PipY ) ) LocalSession::RequestRest( i );
+        return;
+    }
     if( IsCurInRect( PipBStatus, PipX, PipY ) )
         IfaceHold = IFACE_PIP_STATUS;
     // else if(IsCurInRect(PipBGames,PipX,PipY)) PipHold=IFACE_PIP_GAMES;
@@ -508,6 +567,7 @@ void FOClient::PipRMouseDown()
     {
         switch( PipMode )
         {
+            case PIP__ALARM:
             case PIP__STATUS_QUESTS:
                 PipMode = PIP__STATUS;
                 break;

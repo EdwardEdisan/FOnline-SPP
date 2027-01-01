@@ -114,6 +114,16 @@ Run `tests/TestFieldCombat.ps1 -Travel -PrivateTravel` with disposable -FixtureS
 
 Run `tests/TestFieldCombat.ps1 -Route` with the same fixture arguments and fresh ClientGL and Server binaries. Use a disposable local-map character with a passable westbound route. The staged [route probe](../tests/Route.fos) suppresses random encounters for this scenario. It checks arrival, a client stop command, ordinary time while stationary, then shutdown during another leg. Compare the final position, completed step count, startup clock and pending deadline across route.log and routeReload.log. The client sets a new destination after reconnect. The event must fire exactly once at its original deadline. The automated client sends the stop command directly. Check the moving marker hit area separately with the mouse.
 
+## Pip-Boy rest
+
+Build Release client and server. From the repository root run `tests/TestNativeWorldMenu.ps1` separately with `-CheckRest` and `-CheckWorldRest`. Supply a disposable `-FixtureSave`, `-TestName`, `-TestPassword` and free `-Port`. Character 1 starts outside combat on a local map with space for a companion.
+
+- The local test clicks the clock and monitor rows. It checks three one-hour rests, damage interruption, Esc and healing the party with the staged [companion probe](../tests/RestProbe.fos).
+- The world map test waits until midnight and 06:00 and requests rest during travel. Check the client log for the rejection test passing.
+- Run `tests/TestHostWorld.ps1 -CheckRegen` with the host fixture arguments to verify positive HP regeneration on a hosted server. Run `-CheckGuestProgress` separately.
+
+Check staged client and server logs for failures. Test injections affect only the isolated installation.
+
 ## Private pause
 
 Build both Release binaries. Run TestNativeWorldMenu.ps1 with -CheckPause and a disposable -FixtureSave, -TestName and -TestPassword on a local map outside combat. The fixture schedules one eight-second event. The client holds Space pause for 94 seconds, opens and closes the menu, saves, resumes, then tests independent menu and inventory pauses. Check the server log for matching pause and resume clocks, a ping acknowledgement, a manual slot and exactly one event callback after resume. Run -CheckLiveRules separately for combat and TestHostWorld.ps1 -CheckGuestProgress for hosting.

@@ -39,6 +39,10 @@
 
 using namespace std;
 
+#ifdef FO_WINDOWS
+#include "Rest.h"
+#endif
+
 void* zlib_alloc( void* opaque [[maybe_unused]], unsigned int items, unsigned int size ) { return calloc( items, size ); }
 void  zlib_free( void* opaque [[maybe_unused]], void* address )                          { free( address ); }
 
@@ -577,6 +581,7 @@ void FOServer::MainLoop()
             sandbox.data->mode = WorldCombat::mode == COMBAT_MODE_TURN_BASED;
             sandbox.data->seconds = WorldCombat::playerSeconds;
             sandbox.data->Publish( Sandbox::Ready );
+            Rest::channel.store( sandbox.data );
         }
     }
     #endif
@@ -794,6 +799,9 @@ void FOServer::MainLoop()
     for( uint i = 0; i < LogicThreadCount; i++ )
         LogicThreads[i].Wait();
     SAFEDELA( LogicThreads );
+    #ifdef FO_WINDOWS
+    Rest::channel.store( nullptr );
+    #endif
 
     // Erase all jobs
     Job::Clear();
@@ -1006,7 +1014,10 @@ void FOServer::Logic_Work( void* data [[maybe_unused]] )
         else if( job.Type == JOB_GAME_TIME )
         {
             // Game time
-            if( !Timer::IsGamePaused() ) UpdateCalendar();
+            #ifdef FO_WINDOWS
+            if( !Rest::Tick() )
+            #endif
+                if( !Timer::IsGamePaused() ) UpdateCalendar();
         }
         else if( job.Type == JOB_BANS )
         {
@@ -5849,6 +5860,9 @@ void FOServer::AdvanceWorldTime( uint seconds )
         else return;
         // Shutdown saves the already committed position. Finish this step
         // even when the owner requests exit during a callback.
+        #ifdef FO_WINDOWS
+        if( Rest::ShouldStop() ) return;
+        #endif
         if( GameOpt.FullSecond > target ) return;
     }
     WriteLog( "World time advance stopped at %u before %u (event budget).\n", GameOpt.FullSecond, target );

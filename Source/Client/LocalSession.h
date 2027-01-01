@@ -3,6 +3,7 @@
 #include <string>
 #include <vector>
 #include "SandboxSettings.h"
+#include "RestOptions.h"
 
 namespace LocalSession
 {
@@ -22,6 +23,10 @@ namespace LocalSession
     extern bool liveEditor, confirmEnd;
     bool RequestHostExit();
     bool CanEdit();
+    int RestState();
+    int RestElapsed();
+    void RequestRest( int option );
+    void CancelRest();
     extern bool manualPause, pauseInventory, pauseFocus;
     bool UpdatePause( bool playing, bool menu, bool dialogue, bool inventory, bool focused );
     void TogglePauseOption( bool inventory );

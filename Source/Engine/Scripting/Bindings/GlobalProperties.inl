@@ -4,7 +4,10 @@ static void BindGlobalProperties( [[maybe_unused]] asIScriptEngine* engine, [[ma
     // Global properties
     #if defined (BIND_DUMMY) || defined (BIND_SERVER)
     if( app == APP_TYPE_SERVER )
+    {
         RegisterGlobalProperty( engine, "const int __WorldCombatMode", &WorldCombat::mode );
+        RegisterGlobalProperty( engine, "const bool __PrivateWorld", &WorldCombat::solo );
+    }
     #endif
     //
 

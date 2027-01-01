@@ -1,4 +1,4 @@
-param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules, [switch]$CheckReload, [switch]$CheckQuick, [switch]$CheckAuto, [switch]$CheckContinue, [switch]$CheckPause, [switch]$CheckPauseEdges)
+param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules, [switch]$CheckReload, [switch]$CheckQuick, [switch]$CheckAuto, [switch]$CheckContinue, [switch]$CheckPause, [switch]$CheckPauseEdges, [switch]$CheckRest, [switch]$CheckWorldRest)
 if ($CheckContinue -and (!$FixtureSave -or $CheckReload -or $CheckQuick -or $CheckAuto -or $CheckLiveRules -or $CheckSoloTurn)) {
     throw 'Run Continue separately with a disposable login fixture'
 }
@@ -18,6 +18,30 @@ Copy-Item "$bin\Server.exe" "$dest\Server"
 Copy-Item "$bin\ClientGL.exe" "$dest\FOnline.exe"
 if ($CheckReload -and (!$FixtureSave -or $CheckLiveRules -or $CheckSoloTurn)) { throw 'Use a separate login fixture for reload' }
 $arguments = '--CheckWorldMenu'
+if ($CheckWorldRest) {
+    if (!$FixtureSave -or $CheckRest) { throw 'World rest needs a separate local fixture' }
+    $arguments += ' --CheckWorldRest'
+    $main = "$dest\Server\scripts\main.fos"
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $source = [IO.File]::ReadAllText($main,$encoding)
+    $hook = [regex]'(?m)^uint loop\(\)\s*\{'
+    $source = $hook.Replace($source, 'uint restLoops = 0;' + [Environment]::NewLine + '$& Critter@ traveller = GetCritter(1); if(valid(traveller) && !_IsOffline(traveller) && ++restLoops == 6) traveller.TransitToGlobal(false);')
+    [IO.File]::WriteAllText($main,$source,$encoding)
+}
+if ($CheckRest) {
+    if (!$FixtureSave) { throw 'Rest needs a local fixture' }
+    $arguments += ' --CheckRest'
+    $main = "$dest\Server\scripts\main.fos"
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $source = [IO.File]::ReadAllText($main,$encoding)
+    $hook = [regex]'(?m)^void map_critter_in\(Map& map, Critter& cr\)\s*\{'
+    if ($hook.Matches($source).Count -ne 1) { throw 'Missing rest hook' }
+    $source = $hook.Replace($source, '$& if(cr.Id == 1) { cr.StatBase[ST_CURRENT_HP] -= 30; CreateTimeEvent(__FullSecond + 12000, "RestDamage", cr.Id, false); }')
+    $source = ([regex]'(?m)^uint loop\(\)\s*\{').Replace($source, '#include "RestProbe.fos"' + [Environment]::NewLine + '$& RestProbe();')
+    Copy-Item "$PSScriptRoot\RestProbe.fos" "$dest\Server\scripts"
+    $source += [Environment]::NewLine + 'uint RestDamage(array<uint>@ values) { Critter@ actor = GetCritter(values[0]); actor.StatBase[ST_CURRENT_HP] -= 1; Log("REST damage"); return 0; }'
+    [IO.File]::WriteAllText($main,$source,$encoding)
+}
 if ($CheckPauseEdges) {
     if (!$FixtureSave -or $CheckPause -or $CheckReload -or $CheckAuto -or $CheckSoloTurn -or $CheckContinue -or $CheckLiveRules) { throw 'Use a separate dialogue fixture' }
     $arguments += ' --CheckPauseEdges'
@@ -130,6 +154,9 @@ if ($FixtureSave) {
     if ($p.ExitCode -or $log -notmatch 'Local login check passed' -or $log -notmatch 'Chosen parameters' -or $log -notmatch 'Local map loaded') {
         throw 'Fixture login test failed'
     }
+    if ($CheckWorldRest -and $log -notmatch 'World rest passed') { throw 'World rest failed' }
+    if ($CheckRest -and !(Select-String -Path "$dest\Server\FOnlineServer.log" -SimpleMatch 'REST companion healed' -Quiet)) { throw 'Party healing failed' }
+    if ($CheckRest -and ($log -notmatch 'Pip-Boy rest passed' -or !(Select-String -Path "$dest\Server\FOnlineServer.log" -SimpleMatch 'REST damage' -Quiet))) { throw 'Rest check failed' }
     if ($CheckPauseEdges) {
         $serverLog = Get-Content "$dest\Server\FOnlineServer.log" -Raw
         $events = [regex]::Matches($serverLog,'Private simulation (paused|resumed)')

@@ -92,6 +92,13 @@ void FOClient::ParseKeyboard()
             continue;
         }
 
+        if( dikdw == DIK_ESCAPE && GetActiveScreen() == CLIENT_SCREEN_PIPBOY && PipMode == PIP__ALARM &&
+            (LocalSession::RestState() == Rest::Running || LocalSession::RestState() == Rest::Requested) )
+        {
+            LocalSession::CancelRest();
+            continue;
+        }
+
         if( dikdw == DIK_SPACE && !Keyb::ShiftDwn && !Keyb::CtrlDwn && !Keyb::AltDwn &&
             !ConsoleActive && IsConnected && Chosen && GetActiveScreen() == CLIENT_SCREEN_NONE &&
             LocalSession::CanEdit() && (LocalSession::manualPause || (!IsTurnBased && !GameOpt.DisableKeyboardEvents)) )

@@ -2,6 +2,7 @@
 
 #include <windows.h>
 #include "SandboxSettings.h"
+#include "RestOptions.h"
 
 // One client and one local server. Interlocked state changes publish the
 // payload before the peer reads it. No shared pointers or gameplay traffic.
@@ -18,6 +19,10 @@ namespace Sandbox
         unsigned mode, seconds;
         unsigned requestedMode, requestedSeconds;
         Autosave policy, requestedPolicy;
+        volatile LONG restState, restElapsed;
+        int restOption;
+        LONG RestState() { return InterlockedCompareExchange( &restState, 0, 0 ); }
+        void RestStatus( Rest::State value ) { InterlockedExchange( &restState, value ); }
 
         LONG State() { return InterlockedCompareExchange( &status, Waiting, Waiting ); }
         void Publish( Status next ) { InterlockedExchange( &status, next ); }
@@ -42,7 +47,7 @@ namespace Sandbox
         bool Open( const std::wstring& prefix, bool create )
         {
             Close();
-            auto name = prefix + L"-sandbox";
+            auto name = prefix + L"-sandbox-v2";
             if( create )
             {
                 handle = CreateFileMappingW( INVALID_HANDLE_VALUE, nullptr, PAGE_READWRITE, 0, sizeof(Exchange), name.c_str() );

@@ -308,6 +308,121 @@ static void CheckWorldMenuFrame( FOClient& client )
                 ++step;
                 frames = 0;
             }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckWorldRest" ) )
+            {
+                static ULONGLONG start = GetTickCount64();
+                static int phase = 0;
+                if( GetTickCount64() - start > 55000 )
+                {
+                    WriteLog( "World rest failed phase=%d state=%d time=%d.\n", phase, RestState(), RestElapsed() );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( !client.IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) || !client.WorldmapGroupCurX ) return;
+                if( phase == 0 )
+                {
+                    client.ShowScreen( CLIENT_SCREEN_PIPBOY );
+                    client.PipMode = PIP__ALARM;
+                    RequestRest( Rest::Midnight );
+                    ++phase;
+                    return;
+                }
+                if( phase == 1 )
+                {
+                    if( RestState() != Rest::Complete || GameOpt.Hour != 0 || GameOpt.Minute != 0 ) return;
+                    WriteLog( "Rest reached midnight.\n" );
+                    RequestRest( Rest::Morning );
+                    ++phase;
+                    return;
+                }
+                if( phase == 2 )
+                {
+                    if( RestState() != Rest::Complete || GameOpt.Hour != 6 || GameOpt.Minute != 0 ) return;
+                    WriteLog( "Rest reached morning.\n" );
+                    client.Net_SendRuleGlobal( GM_CMD_SETMOVE, client.WorldmapGroupCurX - 100, client.WorldmapGroupCurY );
+                    ++phase;
+                    return;
+                }
+                if( phase == 3 )
+                {
+                    if( !client.WorldmapGroupSpeed ) return;
+                    RequestRest( Rest::OneHour );
+                    ++phase;
+                    return;
+                }
+                if( RestState() != Rest::Unsafe ) return;
+                client.Net_SendRuleGlobal( GM_CMD_STOP, 0, 0 );
+                client.ShowScreen( CLIENT_SCREEN_NONE );
+                WriteLog( "World rest passed.\n" );
+                frames = 120;
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckRest" ) )
+            {
+                static int phase = 0, hp = 0;
+                static ULONGLONG start = GetTickCount64();
+                auto click = [&]( int option ) {
+                    GameOpt.MouseX = client.PipX + client.PipWMonitor[0] + 20;
+                    GameOpt.MouseY = client.PipY + client.PipWMonitor[1] + (option + 2) * (client.PipWMonitor.H() / (Rest::Count + 4)) + 3;
+                    client.PipLMouseDown();
+                };
+                if( GetTickCount64() - start > 90000 )
+                {
+                    WriteLog( "Rest failed phase=%d state=%d elapsed=%d hp=%d.\n", phase, RestState(), RestElapsed(), client.Chosen->GetParam( ST_CURRENT_HP ) );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( !phase )
+                {
+                    client.ShowScreen( CLIENT_SCREEN_PIPBOY );
+                    GameOpt.MouseX = client.PipX + client.PipWTime[0] + 5;
+                    GameOpt.MouseY = client.PipY + client.PipWTime[1] + 3;
+                    client.PipLMouseDown();
+                    if( client.PipMode != PIP__ALARM ) return;
+                    hp = client.Chosen->GetParam( ST_CURRENT_HP );
+                    click( Rest::OneHour );
+                    ++phase;
+                    return;
+                }
+                if( phase <= 3 )
+                {
+                    if( RestState() != Rest::Complete || RestElapsed() != 3600 ) return;
+                    if( phase < 3 && client.Chosen->GetParam( ST_CURRENT_HP ) != hp ) return;
+                    if( phase == 3 && client.Chosen->GetParam( ST_CURRENT_HP ) <= hp ) return;
+                    click( phase == 3 ? Rest::SixHours : Rest::OneHour );
+                    ++phase;
+                    return;
+                }
+                if( phase == 4 )
+                {
+                    if( RestState() != Rest::Interrupted || RestElapsed() <= 0 || RestElapsed() >= 21600 ) return;
+                    click( Rest::SixHours );
+                    ++phase;
+                    return;
+                }
+                if( phase == 5 )
+                {
+                    if( RestState() != Rest::Running ) return;
+                    for( int event : { FL_KEYDOWN, FL_KEYUP } )
+                    {
+                        MainWindow->KeyboardEvents.push_back( event );
+                        MainWindow->KeyboardEvents.push_back( FL_Escape );
+                        MainWindow->KeyboardEventsText.push_back( "" );
+                    }
+                    ++phase;
+                    return;
+                }
+                if( phase == 7 && (RestState() != Rest::Complete || client.Chosen->GetParam( ST_CURRENT_HP ) < client.Chosen->GetParam( ST_MAX_LIFE )) ) return;
+                if( phase == 6 && RestState() != Rest::Interrupted ) return;
+                if( phase == 6 )
+                {
+                    click( Rest::PartyHealed );
+                    ++phase;
+                    return;
+                }
+                client.ShowScreen( CLIENT_SCREEN_NONE );
+                WriteLog( "Pip-Boy rest passed.\n" );
+                frames = 120;
+            }
             if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckPauseEdges" ) )
             {
                 static int phase = 0;

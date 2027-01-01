@@ -1,4 +1,4 @@
-param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword, [switch]$CheckGuestProgress)
+param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword, [switch]$CheckGuestProgress, [switch]$CheckRegen)
 $ErrorActionPreference = 'Stop'
 if (!$FixtureSave -or !$TestName -or !$ObserverName -or !$TestPassword) { throw 'Use disposable fixture accounts' }
 $address = [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | ForEach-Object IPAddressToString |
@@ -26,6 +26,14 @@ $encoding = [Text.Encoding]::GetEncoding(28591)
 $text = [IO.File]::ReadAllText($cfg,$encoding) -replace '(?m)^RemoteHost\s*=.*$',"RemoteHost = $address"
 [IO.File]::WriteAllText($cfg,$text,$encoding)
 if ($CheckGuestProgress) { & "$PSScriptRoot\StageWorldContinuity.ps1" -Server "$dest\Server" }
+if ($CheckRegen) {
+    $main = "$dest\Server\scripts\main.fos"
+    $code = [IO.File]::ReadAllText($main,$encoding)
+    $hook = [regex]'(?m)^void critter_idle\(Critter& cr\)\s*\{'
+    $code = $hook.Replace($code, 'bool regenTest = false;' + [Environment]::NewLine + '$& if(!__PrivateWorld && cr.Id == 1 && !_IsOffline(cr) && !regenTest) { regenTest = true; cr.StatBase[ST_CURRENT_HP] -= 30; cr.TimeoutBase[TO_HEALING] = 0; }')
+    $code = $code.Replace('cr.StatBase[ST_CURRENT_HP] += heal;', 'if(!__PrivateWorld && cr.Id == 1 && heal > 0) Log("HOST regeneration=" + heal); cr.StatBase[ST_CURRENT_HP] += heal;')
+    [IO.File]::WriteAllText($main,$code,$encoding)
+}
 function Wait-ClientMarker($actor,$folder,$marker) {
     for ($i = 0; $i -lt 300; $i++) {
         if (Get-ChildItem "$dest\$folder\clientlogs\*.log" -ErrorAction Ignore | Select-String -Quiet -SimpleMatch $marker) { return }
@@ -39,6 +47,16 @@ function Invoke-HostedRound([switch]$Reopen) {
     $owner = Start-Process "$dest\FOnline.exe" -WorkingDirectory $dest -ArgumentList "--CheckHostWorld $address --UserName $TestName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
     try {
         Wait-ClientMarker $owner Client 'Hosted login passed'
+        if ($CheckRegen) {
+            $regen = $false
+            for ($i=0; $i -lt 100; $i++) {
+                $regen = Select-String -Quiet -Path "$dest\Server\FOnlineServer.log" -SimpleMatch 'HOST regeneration='
+                if ($regen) { break }
+                Start-Sleep -Milliseconds 100
+            }
+            if (!$regen) { throw 'Hosted HP regeneration missing' }
+            Write-Output 'Hosted HP regeneration passed.'
+        }
         if (!(Select-String -Quiet -Path "$dest\Server\FOnlineServer.log" -SimpleMatch -Pattern 'Player turn limit 17 seconds')) { throw 'Wrong combat policy' }
         $actor = Start-Process "$dest\Observer\ClientGL.exe" -WorkingDirectory "$dest\Observer" -ArgumentList "--CheckObserver --SkipIntro --UserName $ObserverName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
         Wait-ClientMarker $actor Observer 'Observer authenticated'

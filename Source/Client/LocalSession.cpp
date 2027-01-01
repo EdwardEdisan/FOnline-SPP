@@ -239,6 +239,34 @@ namespace LocalSession
     static Sandbox::Channel channel;
     bool liveEditor = false;
 
+    int RestState()
+    {
+        return channel.data ? channel.data->RestState() : Rest::Idle;
+    }
+
+    int RestElapsed()
+    {
+        return channel.data ? InterlockedCompareExchange( &channel.data->restElapsed, 0, 0 ) : 0;
+    }
+
+    void RequestRest( int option )
+    {
+        if( !CanEdit() || option < 0 || option >= Rest::Count || channel.data->State() != Sandbox::Ready ) return;
+        auto& data = *channel.data;
+        const auto state = data.RestState();
+        if( state == Rest::Running || state == Rest::Requested || state == Rest::Cancel ) return;
+        data.restOption = option;
+        InterlockedExchange( &data.restElapsed, 0 );
+        data.RestStatus( Rest::Requested );
+    }
+
+    void CancelRest()
+    {
+        if( !channel.data ) return;
+        InterlockedCompareExchange( &channel.data->restState, Rest::Cancel, Rest::Requested );
+        InterlockedCompareExchange( &channel.data->restState, Rest::Cancel, Rest::Running );
+    }
+
     bool CanEdit()
     {
         return state == State::Playing && channel.data && channel.data->State() != Sandbox::Waiting;

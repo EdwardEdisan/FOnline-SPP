@@ -651,6 +651,8 @@ int FOClient::MainLoop()
     {
         const bool playing = IsConnected && Chosen &&
             (IsMainScreen( CLIENT_MAIN_SCREEN_GAME ) || IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ));
+        if( !playing || GetActiveScreen() != CLIENT_SCREEN_PIPBOY || PipMode != PIP__ALARM )
+            LocalSession::CancelRest();
         Timer::SetGamePause( LocalSession::UpdatePause( playing, IsScreenPresent( CLIENT_SCREEN_MENU ),
             IsScreenPresent( CLIENT_SCREEN_DIALOG ) || IsScreenPresent( CLIENT_SCREEN_BARTER ) ||
             IsScreenPresent( CLIENT_SCREEN_DIALOGBOX ), IsScreenPresent( CLIENT_SCREEN_INVENTORY ), MainWindow->Focused ) );

@@ -2374,7 +2374,9 @@ void critter_idle(Critter& cr)
     }
     int healTimeout = HEALING_TIMEOUT(cr);
     // Healing
-    if (cr.Timeout[TO_HEALING] == 0) {
+    // Private players and their followers recover HP through the Pip-Boy.
+    bool classicHealing = __PrivateWorld && (cr.IsPlayer() || cr.FollowerVar[FV_MASTER] > 0);
+    if (cr.Timeout[TO_HEALING] == 0 && (!classicHealing || cr.IsPlayer())) {
         if (cr.IsPlayer()) {
             if (!cr.IsDead() && cr.Mode[MODE_NO_HEAL] == 0 && cr.Stat[ST_CURRENT_HP] < cr.Stat[ST_MAX_LIFE]) {
                 int heal = 0;
@@ -2393,11 +2395,12 @@ void critter_idle(Critter& cr)
                         heal = int(heal * healFactor);
                     }
                 }
+                if (classicHealing && heal > 0) heal = 0;
                 cr.StatBase[ST_CURRENT_HP] += heal;
                 if (heal > 0) {
                     cr.Say(SAY_NETMSG, "Regeneration: +" + heal);
                     FloatingHealText(cr, heal, HEAL_TEXT_REASON_REGEN, SKILL_CHECK_DOES_NOTHING);
-                } else {
+                } else if (heal < 0 || !classicHealing) {
                     cr.Say(SAY_NETMSG, "Poisoned regeneration: |" + COLOR_DEBUFF + " " + heal + "|" + COLOR_LGREEN + " ");
                     FloatingHealText(cr, heal, HEAL_TEXT_REASON_POISONED_REGEN, SKILL_CHECK_DOES_NOTHING);
                 }

@@ -1,0 +1,26 @@
+uint restCompanion = 0;
+void RestProbe()
+{
+    Critter@ player = GetCritter(1);
+    if(!valid(player) || _IsOffline(player)) return;
+    if(restCompanion != 0)
+    {
+        Critter@ member = GetCritter(restCompanion);
+        if(valid(member) && member.Stat[ST_CURRENT_HP] == member.Stat[ST_MAX_LIFE])
+            Log("REST companion healed");
+        return;
+    }
+    Map@ map = player.GetMap();
+    if(!valid(map)) return;
+    for(int dx = -2; dx <= 2; dx++)
+        for(int dy = -2; dy <= 2; dy++)
+        {
+            Critter@ ally = map.AddNpc(1, player.HexX + dx, player.HexY + dy, 0, null, null, "");
+            if(!valid(ally)) continue;
+            if(!MakeFollower(ally, FOLLOWER_TYPE_COMPANION, "follower@FollowerBaseInit", 0, player, true)) return;
+            restCompanion = ally.Id;
+            ally.StatBase[ST_CURRENT_HP] = ally.Stat[ST_MAX_LIFE] - 5;
+            Log("REST companion injured");
+            return;
+        }
+}

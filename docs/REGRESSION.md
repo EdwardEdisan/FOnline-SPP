@@ -108,6 +108,23 @@ Each slot under `Worlds/<id>/slots` includes a single committed world and the cl
 
 Add `-CheckSlots` to TestWorldContinuity.ps1 below. The test saves after the first login, advances three phases, checks duplicate and invalid names, corruption, locking and interrupted restore, then restores, saves again and replays the remaining three phases. It also checks rejection after marking the disposable world as hosted.
 
+## Gameplay controls
+
+Build Release ClientGL and Server. Run `tests/TestNativeWorldMenu.ps1 -CheckControls` with `-FixtureSave`, `-TestName`, `-TestPassword` and a free `-Port`. Use an unmodified local-map fixture. The test opens Settings, cancels and confirms an I/C conflict, moves F5 to J and checks Shift+F5. It opens and closes inventory and character screens, restarts, verifies the stored layout and cancels then confirms reset before testing the originals.
+
+Run `tests/TestHostWorld.ps1 -CheckControls` separately with the same arguments and `-ObserverName`. The staged host uses the same I/C swap and opens inventory with C. Check the guest login, shutdown notice and private restart. This uses two clients on one computer. Check mouse selection, custom script bindings, text entry and unusual resolutions manually.
+
+## Quest clock
+
+Build Release client and server. Run `tests/TestNativeWorldMenu.ps1 -CheckQuestClock` with a disposable `-FixtureSave`, `-TestName`, `-TestPassword` and free `-Port`. Use character 1 on a private local map with 40 traversable world units west of the exit. The staged test invokes the Brotherhood death handler at stage 12, runs the pause and manual save checks, then reopens the live world after clean shutdown. It disables random encounters for the second run. Check `quest-before.log` and `Server/FOnlineServer.log` for state 30 across restart and exactly one transition to 12 between movement steps at the original deadline. This does not restore the manual slot or change characters.
+
+## Private travel effects and combat pause
+
+Use the same Release fixture arguments as the quest clock check. Run each switch separately with `tests/TestNativeWorldMenu.ps1`.
+
+- `-CheckEffects` uses 65 traversable units west of the spawn, a solo walker with default drug duration and unmodified Intelligence below the cap. The staged scripts suppress random encounters. Verify six poison ticks, 13 HP lost, Intelligence returning to baseline and Mentats callbacks at 36000 and 36120 elapsed game seconds.
+- `-CheckCombatPause` needs space for the two [field actors](../tests/FieldCombat.fos). The staged NPC clears idle wait at turn start to avoid forfeiting its action. Hold the menu open for five seconds. Check the actor ID and game tick, server pause and resume timestamps and the same NPC's turn-end callback before accepting the next actor. A zero actor ID between turns is insufficient.
+
 ## Travel time
 
 Run `tests/TestFieldCombat.ps1 -Benchmark` with the same fixture and login arguments as the travel test. Use character 1 with 120 traversable units west of the spawn. Each trial starts from a fresh save copy. The staged script disables random encounters and sets Outdoorsman to 0 or 100 on foot and in a fully repaired buggy with identical fuel. Compare steps between the same endpoints. Elapsed milliseconds include scheduling jitter.
@@ -121,6 +138,19 @@ Run `tests/TestFieldCombat.ps1 -Route` with the same fixture arguments and fresh
 ## Pip-Boy rest
 
 Build Release client and server. From the repository root run `tests/TestNativeWorldMenu.ps1` separately with `-CheckRest` and `-CheckWorldRest`. Supply a disposable `-FixtureSave`, `-TestName`, `-TestPassword` and free `-Port`. Character 1 starts outside combat on a local map with space for a companion.
+
+Run the same command with one `-RestTrial` value per installation. Use a clean character with positive Healing Rate, normal drug duration, no poison and no prior rest credit.
+
+| Trial | Expected result |
+| --- | --- |
+| `Partial` | Two hours without healing, clean exit, then one Healing Rate increment after one hour in the reopened world. |
+| `Poison` | Level 11 at 100 HP. Six poison ticks cost 13 HP. Three hours finish with one Healing Rate increment and zero poison. |
+| `Companion` | Give a follower 10 HP and poison level 11. Verify that its first tick leaves 6 HP, interrupts party rest and preserves the player's HP. |
+| `PoisonEdge` | Level 11 at 10 HP. The first tick leaves 6 HP, interrupting before the next 3 damage. |
+| `PoisonLimit` | Level 11 at 9 HP. Rest returns Unsafe with zero elapsed time. |
+| `Drug` | Two six-hour requests span the normal ten-hour Mentats effect. Inspect the staged server log for the stat change and expiry. |
+| `Enemy` | An NPC remembers the player as an enemy. Rest returns Unsafe without advancing. |
+| `Combat` | Start a solo turn and check for Unsafe with zero elapsed rest. |
 
 - The local test clicks the clock and monitor rows. It checks three one-hour rests, damage interruption, Esc and healing the party with the staged [companion probe](../tests/RestProbe.fos).
 - The world map test waits until midnight and 06:00 and requests rest during travel. Check the client log for the rejection test passing.

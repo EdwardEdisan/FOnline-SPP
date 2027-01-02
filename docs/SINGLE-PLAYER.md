@@ -113,7 +113,7 @@ The menu hides while a second instance of the same executable runs the guest cli
 - [x] Manual snapshots from Esc > Sandbox > Save world in named private sessions. Each request creates a separate UTC-stamped slot.
 - [x] Select a slot in a named private game, confirm rollback, stop the server, restore offline and reconnect.
 - [x] Keep Shift+F5 (message panel) and Shift+F9 (player awareness) consistent in private and multiplayer sessions. Reserve F5 and F9 for private saves and loads.
-- [ ] Expose key rebinding in settings with shared defaults and conflict detection.
+- [x] Expose [gameplay key rebinding](CONTROLS.md) in Settings with shared defaults, conflict confirmation and reset.
 - [x] F5 creates a separate timestamped quicksave. F9 offers the most recent quicksave for confirmation.
 - [x] Edit autosave timing, location triggers and retention from Sandbox during creation, before launch and in a private session.
 - [x] [Rotating automatic and quick slots](REGRESSION.md#automatic-slots-and-retention) with per-world limits, timed saves and location changes.
@@ -130,17 +130,20 @@ The menu hides while a second instance of the same executable runs the guest cli
 #### World clock and timers
 
 - [x] [Inventory clock consumers and review representative long gameplay delays](WORLD-TIME.md). Track combat, AI, travel, quests, cooldowns, scheduled events and real-time connection maintenance.
-- [ ] Review individual quest delays and startup reconstruction before changing content balance.
+- [x] [Audit representative quest deadlines and startup reconstruction](WORLD-TIME.md#quest-deadline-audit). Verify the Brotherhood cooldown across pause, save, restart and movement.
+- [ ] Reproduce military base cleanup and NCR brahmin NPC placement across reloads. Verify tanker cooldown expiry with an absent owner before changing content balance.
 - [x] [Private pause](WORLD-TIME.md#private-pause) on Space outside turn-based combat, Esc menus and dialogue, with optional inventory and focus-loss triggers.
-- [ ] Verify live dialogue, focus changes and NPC movement. Apply multiplayer time controls only with server permission under the selected host or voting policy.
+- [x] Verify live dialogue, focus changes and NPC movement in private play.
+- [ ] Apply multiplayer time controls only with server permission under the selected host or voting policy.
 - [x] Run the private local calendar at one game second per real second outside pause and rest. Preserve the configured world rate for multiplayer and stationary world map play.
 - [x] Advance game time faster during single-player world map movement than on local maps. Use one fixed travel rate without manual speed controls. Preserve multiplayer timing.
 - [x] Verify arrival, client stop, exit save during travel and recovery of position, calendar and a pending event after restart.
 - [x] Implement one [Pip-Boy alarm clock](WORLD-TIME.md#pip-boy-rest) for private rest on local maps and while stationary on the world map. Use 06:00, 12:00, 18:00 and 00:00 as the four daily targets.
 - [x] Apply classic Healing Rate every three hours of rest to the player and companions. Preserve multiplayer regeneration and prevent double healing.
 - [x] Exercise Esc, timed damage, companion healing, midnight, morning, moving party rejection and hosted regeneration.
-- [ ] Verify combat and hostile NPC rejection, poison and drug effects, and recovery of partial rest after a world reload.
-- [ ] Test a pending event across pause, character switch, save, restart and travel. Verify it fires once at the expected world time. Check combat and AI freeze and resume correctly, and switching characters never resets the world clock.
+- [x] [Verify combat and hostile NPC rejection, dynamic poison thresholds, Mentats expiry and partial rest after reload](REGRESSION.md#pip-boy-rest).
+- [x] [Verify travel poison and Mentats, companion poison interruption and combat AI pause and resume](REGRESSION.md#private-travel-effects-and-combat-pause).
+- [ ] With the phase 6 roster, switch characters while a timer is pending. Verify the clock survives the switch and the event fires once across pause, save, restart and travel.
 
 **Exit when** restoring a slot reproduces known world and character values together, leaves other campaigns untouched and recovers safely from an incomplete save.
 
@@ -180,4 +183,4 @@ The menu hides while a second instance of the same executable runs the guest cli
 
 The [combat audit](COMBAT-AUDIT.md) traces mode selection, initiative, deadlines and reconnect behavior. Gameplay validation remains open.
 
-**Next task** — verify [Pip-Boy rest](WORLD-TIME.md#pip-boy-rest) across save recovery, hostile NPCs and timed status effects. Keep manual slot rollback during travel and mouse hit testing in regression coverage. The [pause regression](REGRESSION.md#private-pause) covers dialogue, simulated focus changes and NPC movement. Keep shared rollback disabled. Physical two-machine testing is skipped. [Field tests](COMBAT-AUDIT.md#stage-45-field-verification) verified travel encounters and companion turns. V2 saves restore the active player turn across restart. Verify saves during NPC actions and between turns separately. [Two-client tests](COMBAT-AUDIT.md#stage-45-two-client-regression) covered reconnect, unlimited handoff, HUD labels and NPC attack turns. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.
+**Next task** — review phase 5 host access and ownership across private and hosted play. Keep manual slot rollback during travel and mouse hit testing in regression coverage. The [pause regression](REGRESSION.md#private-pause) covers dialogue, simulated focus changes and NPC movement. Keep shared rollback disabled. Physical two-machine testing is skipped. [Field tests](COMBAT-AUDIT.md#stage-45-field-verification) verified travel encounters and companion turns. V2 saves restore the active player turn across restart. Verify saves during NPC actions and between turns separately. [Two-client tests](COMBAT-AUDIT.md#stage-45-two-client-regression) covered reconnect, unlimited handoff, HUD labels and NPC attack turns. New eligible encounters now use the world mode. Esc opens Sandbox in native named local sessions. The server applies validated settings between turns and fights on eligible maps. Older unmarked maps keep their availability. Multiplayer editing requires a separate permissions and synchronization path. Preserve the private default. Complete the remaining identity and privilege review before migrating accounts.

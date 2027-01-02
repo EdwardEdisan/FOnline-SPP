@@ -73,6 +73,8 @@ FOnline-BraveNewWorld.cbp
 /Game/Server/dumps/
 /Game/Server/profiler/
 /Game/Client/clientlogs/
+/Game/Client/Controls.cfg
+/Game/Client/Controls.cfg.tmp
 /Game/**/cache/
 /Game/**/*.log
 /Game/**/*.fosb

@@ -203,6 +203,9 @@ void _ChrisUseSkillOn(Critter& cr, Critter& fromCr, int skill, Critter@ onCritte
 }
 
 
+// LVAR 5605 is capped at 30. Existing saves also stored the old 999 assignment as 30.
+const int CHRIS_COOLDOWN = 30;
+
 void _ChrisDead(Critter& cr, Critter@ killer)
 {
     if(!valid(killer) || killer.IsNpc())
@@ -210,7 +213,7 @@ void _ChrisDead(Critter& cr, Critter@ killer)
     GameVar@ var = GetLocalVar(LVAR_q_bos_initiate_start, killer.Id);
     if(!valid(var) || var.GetValue() != 12)
         return;
-    var = 999;
+    var = CHRIS_COOLDOWN;
     CreateTimeEvent(AFTER(REAL_HOUR(5)), "e_ResetVar", killer.Id, true);
 }
 
@@ -257,7 +260,7 @@ void t_NukaColaMachine(Critter& player, Scenery& trigger, bool entered, uint8 di
 uint e_ResetVar(array<uint>@ values)
 {
     GameVar@ var = GetLocalVar(LVAR_q_bos_initiate_start, values[0]);
-    if(valid(var) && var.GetValue() == 999)
+    if(valid(var) && var.GetValue() == CHRIS_COOLDOWN)
         var = 12;
     return 0;
 }

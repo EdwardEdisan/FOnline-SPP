@@ -1,6 +1,25 @@
-param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules, [switch]$CheckReload, [switch]$CheckQuick, [switch]$CheckAuto, [switch]$CheckContinue, [switch]$CheckPause, [switch]$CheckPauseEdges, [switch]$CheckRest, [switch]$CheckWorldRest)
+param([ValidateRange(1024,65535)][int]$Port = 36575, [string]$FixtureSave, [string]$TestName, [string]$TestPassword, [switch]$CheckSoloTurn, [switch]$CheckLiveRules, [switch]$CheckReload, [switch]$CheckQuick, [switch]$CheckAuto, [switch]$CheckContinue, [switch]$CheckPause, [switch]$CheckQuestClock, [switch]$CheckControls, [switch]$CheckEffects, [switch]$CheckCombatPause, [switch]$CheckPauseEdges, [switch]$CheckRest, [switch]$CheckWorldRest,
+    [ValidateSet('Partial','Poison','PoisonEdge','PoisonLimit','Companion','Drug','Enemy','Combat')][string]$RestTrial)
 if ($CheckContinue -and (!$FixtureSave -or $CheckReload -or $CheckQuick -or $CheckAuto -or $CheckLiveRules -or $CheckSoloTurn)) {
     throw 'Run Continue separately with a disposable login fixture'
+}
+function Assert-MentatsPhases([string]$trialLog) {
+    $phases = [regex]::Matches($trialLog,'TRIAL stage=(\d+) time=(\d+) int=(\d+)')
+    if ($phases.Count -lt 3) { throw 'Missing Mentats phases' }
+    $start = $phases[0].Groups
+    $expiry = $phases[1].Groups
+    $normal = $phases[2].Groups
+    if ($start[1].Value -ne '0' -or $expiry[1].Value -ne '1' -or $normal[1].Value -ne '2' -or
+        [long]$expiry[2].Value - [long]$start[2].Value -ne 36000 -or
+        [long]$normal[2].Value - [long]$expiry[2].Value -ne 120 -or
+        [int]$expiry[3].Value -ne [int]$start[3].Value + 1 -or $normal[3].Value -ne $start[3].Value) {
+        throw 'Unexpected Mentats duration or Intelligence change'
+    }
+}
+
+if ($CheckQuestClock) {
+    if ($RestTrial -or $CheckRest -or $CheckWorldRest -or $CheckPauseEdges) { throw 'Use a separate quest fixture' }
+    $CheckPause = $true
 }
 if ($CheckQuick) { $CheckReload = $true }
 $ErrorActionPreference = 'Stop'
@@ -18,6 +37,90 @@ Copy-Item "$bin\Server.exe" "$dest\Server"
 Copy-Item "$bin\ClientGL.exe" "$dest\FOnline.exe"
 if ($CheckReload -and (!$FixtureSave -or $CheckLiveRules -or $CheckSoloTurn)) { throw 'Use a separate login fixture for reload' }
 $arguments = '--CheckWorldMenu'
+if ($CheckControls) {
+    if (!$FixtureSave) { throw 'Controls need a private login fixture' }
+    $arguments += ' --CheckControls'
+}
+if ($CheckEffects -or $RestTrial -eq 'Drug') {
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $drugs = "$dest\Server\scripts\drugs.fos"
+    $code = [IO.File]::ReadAllText($drugs,$encoding)
+    $code = ([regex]'uint ProcessDrug\([^{]+\{').Replace($code,'$& if(cr.Id == 1 && drugPid == PID_MENTATS) Log("TRIAL stage=" + RATE_TO_STAGE(rate) + " time=" + __FullSecond + " int=" + cr.Stat[ST_INTELLECT]);')
+    [IO.File]::WriteAllText($drugs,$code,$encoding)
+}
+if ($RestTrial) {
+    if (!$FixtureSave -or $CheckRest -or $CheckWorldRest) { throw 'Use a separate rest trial fixture' }
+    $arguments += ' --RestTrial'
+    $main = "$dest\Server\scripts\main.fos"
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $source = [IO.File]::ReadAllText($main,$encoding)
+    $hook = [regex]'(?m)^void map_critter_in\(Map& map, Critter& cr\)\s*\{'
+    if ($hook.Matches($source).Count -ne 1) { throw 'Missing rest trial hook' }
+    $setup = switch ($RestTrial) {
+        Partial { 'cr.StatBase[ST_CURRENT_HP] -= 30; Log("TRIAL injured");' }
+        { $_ -in 'Poison','PoisonEdge','PoisonLimit' } {
+            $source += [Environment]::NewLine + 'import void AffectPoison(Critter& cr, int value) from "poison";'
+            $hp = switch ($RestTrial) { Poison { 100 } PoisonEdge { 10 } PoisonLimit { 9 } }
+            "cr.StatBase[ST_CURRENT_HP] = $hp; AffectPoison(cr, 12); " +
+                'cr.StatBase[ST_POISONING_LEVEL] = 11; Log("TRIAL poison=" + cr.Stat[ST_POISONING_LEVEL]);'
+        }
+        Companion {
+            $source += [Environment]::NewLine + 'import void AffectPoison(Critter& cr, int value) from "poison";'
+            $probe = [IO.File]::ReadAllText("$PSScriptRoot\RestProbe.fos")
+            $probe = $probe.Replace('ally.Stat[ST_MAX_LIFE] - 5;', '10; AffectPoison(ally, 12); ally.StatBase[ST_POISONING_LEVEL] = 11; Log("ALLY poisoned=" + ally.Id);')
+            [IO.File]::WriteAllText("$dest\Server\scripts\RestProbe.fos",$probe,$encoding)
+            $source = ([regex]'(?m)^uint loop\(\)\s*\{').Replace($source, '#include "RestProbe.fos"' + [Environment]::NewLine + '$& RestProbe();')
+            ''
+        }
+        Drug {
+            'Item@ dose = cr.AddItem(PID_MENTATS, 1); UseDrug(cr, dose);'
+        }
+        Enemy {
+            'for(int x = -3; x <= 3; x++) for(int y = -3; y <= 3; y++) { Critter@ npc = map.AddNpc(1, cr.HexX+x, cr.HexY+y, 0, null, null, ""); if(valid(npc)) { npc.AddEnemyInStack(cr.Id); Log("TRIAL enemy=" + npc.CheckEnemyInStack(cr.Id)); return; } }'
+        }
+        Combat {
+            Copy-Item "$PSScriptRoot\SoloTurn.fos" "$dest\Server\scripts"
+            $source = ([regex]'(?m)^uint loop\(\)\s*\{').Replace($source,'#include "SoloTurn.fos"' + [Environment]::NewLine + '$& CheckSoloTurn();')
+            'Log("TRIAL combat");'
+        }
+    }
+    $source = $hook.Replace($source, '$& if(cr.Id == 1) { ' + $setup + ' }')
+    [IO.File]::WriteAllText($main,$source,$encoding)
+    $trialArgs = if ($RestTrial -in 'Combat','Enemy','PoisonLimit') { ' --Blocked' } else { " --$RestTrial" }
+}
+if ($CheckEffects -or ($RestTrial -eq 'Companion') -or $CheckCombatPause) {
+    if (!$FixtureSave -or ($CheckEffects -and $CheckCombatPause) -or (($CheckEffects -or $CheckCombatPause) -and $RestTrial)) { throw 'Use separate clock fixtures' }
+    $scripts = "$dest\Server\scripts"
+    $encoding = [Text.Encoding]::GetEncoding(28591)
+    $main = "$scripts\main.fos"
+    $source = [IO.File]::ReadAllText($main,$encoding)
+    $loop = [regex]'(?m)^uint loop\(\)\s*\{'
+    if ($CheckCombatPause) {
+        $arguments += ' --CheckCombatPause'
+        Copy-Item "$PSScriptRoot\FieldCombat.fos" $scripts
+        $source = $loop.Replace($source,'#include "FieldCombat.fos"' + [Environment]::NewLine + '$& FieldLoop();')
+        # Clear NPC idle wait because ProcessAI ends a turn immediately for a waiting NPC.
+        $source = ([regex]'void turn_based_process\([^{]+\{').Replace($source,'$& if(cr.IsNpc() && beginTurn) cr.Wait(0); if(cr.IsNpc()) Log("AI " + (beginTurn ? "begin=" : "end=") + cr.Id + " ap=" + cr.Stat[ST_CURRENT_AP]);')
+    } else {
+        $path = "$scripts\poison.fos"
+        $code = [IO.File]::ReadAllText($path,$encoding)
+        $hit = 'cr.StatBase[ST_CURRENT_HP] -= poisonDamage;'
+        $code = $code.Replace($hit,$hit + ' Log("TOX actor=" + cr.Id + " hp=" + cr.Stat[ST_CURRENT_HP] + " level=" + cr.Stat[ST_POISONING_LEVEL] + " time=" + __FullSecond);')
+        [IO.File]::WriteAllText($path,$code,$encoding)
+    }
+    if ($CheckEffects) {
+        $arguments += ' --CheckEffects'
+        $source += [Environment]::NewLine + 'import void AffectPoison(Critter& cr, int value) from "poison";'
+        $source = $loop.Replace($source,'uint travelLoops = 0;' + [Environment]::NewLine + '$& Critter@ actor = GetCritter(1); if(valid(actor) && !_IsOffline(actor) && ++travelLoops == 6) { AffectPoison(actor, 12); actor.StatBase[ST_POISONING_LEVEL] = 11; Item@ dose = actor.AddItem(PID_MENTATS, 1); UseDrug(actor, dose); actor.TransitToGlobal(false); }')
+        $path = "$scripts\globalmap_group.fos"
+        $code = [IO.File]::ReadAllText($path,$encoding)
+        $code = $code.Replace('if(++cr.GlobalMapMoveCounter % (__EncounterTime / __GlobalMapMoveTime) == 0)', 'if(false)')
+        $move = 'MoveGlobalGroup(cr, car, curX, curY, toX, toY, speed);'
+        $code = $code.Replace($move,'if(cr.Id == 1) Log("EFFECT step=" + __FullSecond + " hp=" + cr.Stat[ST_CURRENT_HP] + " int=" + cr.Stat[ST_INTELLECT] + " poison=" + cr.Stat[ST_POISONING_LEVEL]); ' + $move)
+        [IO.File]::WriteAllText($path,$code,$encoding)
+    }
+    [IO.File]::WriteAllText($main,$source,$encoding)
+}
 if ($CheckWorldRest) {
     if (!$FixtureSave -or $CheckRest) { throw 'World rest needs a separate local fixture' }
     $arguments += ' --CheckWorldRest'
@@ -85,6 +188,17 @@ $&
         Log("PAUSE_PROBE scheduled");
     }
 "@
+    if ($CheckQuestClock) {
+        # Use the real quest handler and its persisted event in the disposable world.
+        $quest = "$dest\Server\scripts\quest_bos_initiate.fos"
+        $code = [IO.File]::ReadAllText($quest,$encoding)
+        $reset = [regex]'uint e_ResetVar\([^{]+\{[^}]+?var = 12;'
+        if ($reset.Matches($code).Count -ne 1) { throw 'Missing Brotherhood callback' }
+        $code = $reset.Replace($code,'$& Log("QUEST fired=" + __FullSecond + " id=" + values[0] + " state=" + var.GetValue());')
+        [IO.File]::WriteAllText($quest,$code,$encoding)
+        $source += [Environment]::NewLine + 'import void _ChrisDead(Critter& cr, Critter@ killer) from "quest_bos_initiate";'
+        $inject = $inject.Replace('pauseProbeScheduled = true;', 'pauseProbeScheduled = true; GameVar@ stage = GetLocalVar(LVAR_q_bos_initiate_start, cr.Id); stage = 12; _ChrisDead(cr, cr); Log("QUEST armed=" + __FullSecond + " id=" + cr.Id + " state=" + stage.GetValue());')
+    }
     [IO.File]::WriteAllText($main,$entry.Replace($source,$inject),$encoding)
 }
 if ($FixtureSave) {
@@ -144,6 +258,8 @@ $&
     }
     $arguments += " --CheckLocalLogin --UserName $TestName --UserPass $TestPassword"
 }
+$baseArguments = $arguments
+if ($RestTrial) { $arguments += $trialArgs }
 $p = Start-Process "$dest\FOnline.exe" -ArgumentList $arguments -WorkingDirectory $dest -WindowStyle Hidden -PassThru
 if (!$p.WaitForExit(240000)) {
     $p.Kill()
@@ -153,6 +269,53 @@ $log = Get-Content "$dest\Client\clientlogs\*.log" -Raw
 if ($FixtureSave) {
     if ($p.ExitCode -or $log -notmatch 'Local login check passed' -or $log -notmatch 'Chosen parameters' -or $log -notmatch 'Local map loaded') {
         throw 'Fixture login test failed'
+    }
+    if ($RestTrial) {
+        $trialLog = Get-Content "$dest\Server\FOnlineServer.log" -Raw
+        if ($log -notmatch 'Rest trial passed') { throw "Failed $RestTrial" }
+        if ($RestTrial -eq 'Partial') {
+            if ($trialLog -notmatch 'TRIAL injured' -or $log -notmatch 'elapsed=7200 hp=(\d+) delta=0') { throw 'Missing two-hour rest' }
+            $priorHp = $Matches[1]
+            [IO.File]::WriteAllText($main,$source.Replace($setup,''),$encoding)
+            $p = Start-Process "$dest\FOnline.exe" -ArgumentList $baseArguments -WorkingDirectory $dest -WindowStyle Hidden -PassThru
+            if (!$p.WaitForExit(180000)) { $p.Kill(); throw 'Rest restart timeout' }
+            $latest = Get-ChildItem "$dest\Client\clientlogs\*.log" | Sort-Object LastWriteTime -Descending | Select-Object -First 1
+            if ($p.ExitCode -or !(Select-String -Path $latest.FullName -Pattern "Rest trial passed state=4 elapsed=3600 hp=$priorHp " -Quiet)) { throw 'Rest credit lost' }
+        }
+        if ($RestTrial -like 'Poison*' -and $trialLog -notmatch 'TRIAL poison=11 ') { throw 'Missing poison' }
+        if ($RestTrial -eq 'Companion' -and ($trialLog -notmatch 'ALLY poisoned=(\d+)' -or $trialLog -notmatch "TOX actor=$($Matches[1]) hp=6 level=9 ")) { throw 'No companion poison tick' }
+        if ($RestTrial -eq 'Drug') { Assert-MentatsPhases $trialLog }
+        if ($RestTrial -eq 'Enemy' -and $trialLog -notmatch 'TRIAL enemy=(true|1)') { throw 'Missing enemy' }
+        if ($RestTrial -eq 'Combat' -and $trialLog -notmatch 'Solo turn probe started') { throw 'Missing turn' }
+        Write-Output "$RestTrial passed."
+    }
+    if ($CheckEffects -or $CheckCombatPause) {
+        $trace = Get-Content "$dest\Server\FOnlineServer.log" -Raw
+        if ($CheckCombatPause) {
+            if ($log -notmatch 'Combat pause passed actor=(\d+)') { throw 'Missing NPC pause' }
+            $id = $Matches[1]
+            if ($trace -notmatch "(?s)AI begin=$id .*?Private simulation paused second=(\d+) tick=(\d+)(.*?)Private simulation resumed second=(\d+) tick=(\d+).*?AI end=$id " -or
+                $Matches[1] -ne $Matches[4] -or $Matches[3] -match 'AI (begin|end)' -or
+                [math]::Abs([long]$Matches[2] - [long]$Matches[5]) -gt 100) { throw 'NPC turn advanced or never resumed' }
+            Write-Output "NPC $id paused and resumed."
+        } else {
+            Assert-MentatsPhases $trace
+            $hits = [regex]::Matches($trace, 'TOX actor=1 hp=\d+ level=(\d+) time=(\d+)')
+            $levels = ($hits | ForEach-Object { $_.Groups[1].Value }) -join ','
+            if ($levels -ne '9,7,5,3,1,0') { throw "Unexpected poison stages $levels" }
+            if ($log -notmatch 'Quest travel complete' -or
+                $trace -notmatch '(?s)EFFECT step=\d+ hp=(\d+) int=(\d+) poison=11 .*?TOX actor=1 .*?TRIAL stage=1 .*?EFFECT step=\d+ hp=(\d+) int=(\d+) poison=0 ' -or
+                [int]$Matches[1] - [int]$Matches[3] -ne 13 -or [int]$Matches[2] - [int]$Matches[4] -ne 1) { throw 'Travel effects failed' }
+            Write-Output 'Travel poison and Mentats passed.'
+        }
+    }
+    if ($CheckControls) {
+        if ($log -notmatch 'Controls passed reset=0' -or !(Test-Path "$dest\Client\Controls.cfg")) { throw 'Controls swap failed' }
+        $p = Start-Process "$dest\FOnline.exe" -ArgumentList "$arguments --ResetControls" -WorkingDirectory $dest -WindowStyle Hidden -PassThru
+        if (!$p.WaitForExit(180000)) { $p.Kill(); throw 'Controls reset timeout' }
+        if ($p.ExitCode -or !(Select-String -Path "$dest\Client\clientlogs\*.log" -SimpleMatch 'Controls passed reset=1' -Quiet) -or
+            (Get-Content "$dest\Client\Controls.cfg" -Raw).Trim() -ne 'SPP1') { throw 'Controls reset failed' }
+        Write-Output 'Controls swap, reload and reset passed.'
     }
     if ($CheckWorldRest -and $log -notmatch 'World rest passed') { throw 'World rest failed' }
     if ($CheckRest -and !(Select-String -Path "$dest\Server\FOnlineServer.log" -SimpleMatch 'REST companion healed' -Quiet)) { throw 'Party healing failed' }
@@ -186,6 +349,31 @@ if ($FixtureSave) {
             $serverLog.IndexOf('PAUSE_PROBE scheduled') -gt $events[0].Index -or
             $serverLog.IndexOf('PAUSE_PROBE fired') -lt $events[1].Index) { throw 'Paused ping or event failed' }
         Write-Output 'Private pause passed.'
+        if ($CheckQuestClock) {
+            if ($serverLog -match 'QUEST fired=' -or $serverLog -notmatch 'QUEST armed=(\d+) id=1 state=30') { throw 'Quest setup failed' }
+            $due = [long]$Matches[1] + 18000
+            Move-Item "$dest\Server\FOnlineServer.log" "$dest\quest-before.log"
+            $loop = [regex]'(?m)^uint loop\(\)\s*\{'
+            $resume = $loop.Replace($source,'uint questLoops = 0;' + [Environment]::NewLine + '$& Critter@ actor = GetCritter(1); if(valid(actor) && !_IsOffline(actor) && ++questLoops == 6) { GameVar@ stage = GetLocalVar(LVAR_q_bos_initiate_start, actor.Id); Log("QUEST resumed=" + __FullSecond + " state=" + stage.GetValue()); actor.TransitToGlobal(false); }')
+            [IO.File]::WriteAllText($main,$resume,$encoding)
+            $movement = "$dest\Server\scripts\globalmap_group.fos"
+            $code = [IO.File]::ReadAllText($movement,$encoding)
+            $code = $code.Replace('if(++cr.GlobalMapMoveCounter % (__EncounterTime / __GlobalMapMoveTime) == 0)', 'if(false)')
+            $move = 'MoveGlobalGroup(cr, car, curX, curY, toX, toY, speed);'
+            [IO.File]::WriteAllText($movement,$code.Replace($move,'if(cr.Id == 1) Log("QUEST step=" + __FullSecond); ' + $move),$encoding)
+            $next = $arguments.Replace('--CheckPause','--CheckQuestTravel')
+            $p = Start-Process "$dest\FOnline.exe" -ArgumentList $next -WorkingDirectory $dest -WindowStyle Hidden -PassThru
+            if (!$p.WaitForExit(180000)) { $p.Kill(); throw 'Quest travel timeout' }
+            $after = Get-Content "$dest\Server\FOnlineServer.log" -Raw
+            if ($p.ExitCode -or $after -notmatch 'QUEST resumed=\d+ state=30' -or
+                [regex]::Matches($after,'QUEST fired=').Count -ne 1 -or
+                $after -notmatch "QUEST fired=$due id=1 state=12\b" -or
+                $after -notmatch '(?s)QUEST step=.*QUEST fired=.*QUEST step=' -or
+                !(Select-String -Path "$dest\Client\clientlogs\*.log" -SimpleMatch 'Quest travel complete.' -Quiet)) {
+                throw "Expected one Brotherhood reset during travel at $due"
+            }
+            Write-Output "Brotherhood reset once at $due after pause, save, restart and travel."
+        }
     }
     if ($CheckSoloTurn -and $log -notmatch 'Solo turn passed') { throw 'Solo turn failed' }
     if ($CheckLiveRules) {

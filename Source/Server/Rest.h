@@ -13,10 +13,18 @@ namespace Rest
     // Script parameter indices from Scripts/Shared/_defines.fos.
     constexpr uint Master = 933, NoHeal = 526;
 
+    constexpr int PoisonEvent = 1; // CTE_POISON
+
+    // Mirror cte_Poison in Scripts/Server/poison.fos, which reduces the level first.
+    inline int PoisonDamage( int level )
+    {
+        return level > 0 ? std::max( 0, level - 2 ) / 3 + 1 : 0;
+    }
+
     struct Member
     {
         Critter* actor;
-        int hp;
+        int hp, poison;
         uint credit;
         std::string key;
     };
@@ -28,7 +36,7 @@ namespace Rest
         ULONGLONG next = 0;
         std::vector<Member> members;
 
-        bool Safe( Client* player, bool start )
+        bool Safe( Client* player, bool start, Critter* poisonTick = nullptr )
         {
             if( !player || player->IsNotValid || !player->IsOnline() || !player->IsLife() ||
                 player->IsTalking() || player->GetParam( TO_BATTLE ) || player->GameState != STATE_PLAYING ) return false;
@@ -65,9 +73,11 @@ namespace Rest
                 if( cr->GetParam( TO_BATTLE ) ) return false;
                 ++present;
                 const int hp = cr->GetParam( ST_CURRENT_HP );
+                const int poison = cr->GetParam( ST_POISONING_LEVEL );
+                if( poison > 0 && hp <= 5 + PoisonDamage( poison ) ) return false;
                 if( start )
                 {
-                    Member m { cr, hp, 0, "rest.seconds." + std::to_string( cr->GetId() ) };
+                    Member m { cr, hp, poison, 0, "rest.seconds." + std::to_string( cr->GetId() ) };
                     SCOPE_LOCK( FOServer::AnyDataLocker );
                     auto it = FOServer::AnyData.find( m.key );
                     if( it != FOServer::AnyData.end() && it->second.size() == sizeof(uint) )
@@ -78,8 +88,11 @@ namespace Rest
                 else
                 {
                     auto it = std::find_if( members.begin(), members.end(), [cr]( const Member& m ) { return m.actor == cr; } );
-                    if( it == members.end() || hp < it->hp ) return false;
+                    if( it == members.end() ) return false;
+                    if( hp < it->hp && (cr != poisonTick || poison != std::max( 0, it->poison - 2 ) ||
+                        it->hp - hp != PoisonDamage( it->poison ) || hp <= 5) ) return false;
                     it->hp = hp;
+                    it->poison = poison;
                 }
             }
             return present == members.size() && present != 0;
@@ -129,11 +142,11 @@ namespace Rest
     inline Session session;
     inline Client* advancing = nullptr;
 
-    inline bool ShouldStop()
+    inline bool ShouldStop( Critter* poisonTick = nullptr )
     {
         if( !advancing ) return false;
         auto* data = channel.load();
-        return !data || data->RestState() != Running || data->pauseRequested || !session.Safe( advancing, false );
+        return !data || data->RestState() != Running || data->pauseRequested || !session.Safe( advancing, false, poisonTick );
     }
 
     inline bool Tick()

@@ -23,15 +23,26 @@ SaveTimeEventsFile writes only events marked IsSaved. LoadTimeEventsFile restore
 
 | Example | Behavior to review |
 | --- | --- |
-| [Brotherhood initiation](../Scripts/Server/Quests/Brotherhood/quest_bos_initiate.fos) | e_ResetVar is scheduled for five real hours with persistence enabled. |
-| [Tanker](../Scripts/Server/Quests/Scenarios/quest_tanker.fos) | e_reset_quest_var uses six to nine real hours with persistence enabled. |
-| [Military base](../Scripts/Server/Quests/Scenarios/quest_mb.fos) | e_DeleteLocation requests 24 real hours with persistence disabled. Check reconstruction on startup before changing it. |
+| [Brotherhood initiation](../Scripts/Server/Quests/Brotherhood/quest_bos_initiate.fos) | On Chris death at stage 12, LVAR 5605 becomes 30. The saved e_ResetVar returns only that pending stage to 12 after REAL_HOUR(5). At private local rate 1 this is 18000 world seconds. |
+| [Tanker](../Scripts/Server/Quests/Scenarios/quest_tanker.fos) | The saved repeat cooldown uses REAL_HOUR(6 to 9). The terminal stores an absolute GAME_HOUR deadline. The cooldown callback returns without retry if GetCritter cannot resolve the player. Test absent owners separately. |
+| [Military base](../Scripts/Server/Quests/Scenarios/quest_mb.fos) | The surface map q_mb_sur binds _MapInit. On reload RunInitScriptMaps calls ParseScript with firstTime=false. _MapInit ignores this flag and schedules a fresh REAL_HOUR(24). The original event and its 30-minute owner retry are unsaved. Repeated loads can postpone cleanup. |
 | [Caravans](../Scripts/Server/caravans.fos) | e_Leave and e_Clean use short nonpersistent delays. Check object ownership and restart behavior. |
 | [World map](../Scripts/Server/worldmap.fos) | Encounter age uses FullSecond while movement uses GameTick. Test both during travel. |
 
+### Quest deadline audit
+
+The table and following checks cover registered server scripts. A REAL delay is converted once when scheduled. The same five hours correspond to 360000 world seconds at multiplayer rate 20. Changing maps does not rescale a saved event. Private rest and travel consume the world seconds remaining.
+
+- [Brahmin run](../Scripts/Server/Quests/Scenarios/quest_brahmin_run.fos) stores absolute deadlines in LVAR 8402. The player check uses strict greater-than, so equality still blocks entry for one calendar second. The herdsman uses a separate owner and ten-second delay.
+- [NCR brahmin](../Scripts/Server/Locations/NCR/quest_ncr_brahmin.fos) schedules a one-minute unsaved NPC event during location creation. Test reloading in that window before assuming NPC placement recovers.
+- [Gun Runners](../Scripts/Server/Locations/Boneyard/quest_la_gunr_caravan.fos) saves the release cooldown and resets variables by owner ID. [Junktown power](../Scripts/Server/Locations/Junktown/quest_jt_power.fos) uses a 30-minute repair skill timeout.
+- [Boneyard dogs](../Scripts/Server/Locations/Boneyard/quest_la_dogs.fos) has a commented-out respawn registration. Do not count the macro alone as an active deadline.
+
+Only the Brotherhood path was exercised in the [quest clock test](REGRESSION.md#quest-clock). Verify bunker cleanup after multiple reloads before changing its persistence. Enabling persistence alone would leave duplicate events because map initialization runs again.
+
 ## Private pause
 
-Space toggles manual pause in a named private game with no console or modal screen. During turn-based combat the [existing turn bindings](../Scripts/Client/client_io.fos) retain priority. Esc opens the game menu. Menus, dialogue, dialogue boxes and barter request pause. In Settings, inventory pause defaults off and focus-loss pause defaults on. Both preferences are stored in Client/Pause.ini under Pause as Inventory and FocusLoss. They apply across local worlds. Hosting, joining and the original unscoped server do not negotiate pause.
+By default, [Space](CONTROLS.md) toggles manual pause in a named private game with no console or modal screen. During turn-based combat the [existing turn bindings](../Scripts/Client/client_io.fos) retain priority. Esc opens the game menu. Menus, dialogue, dialogue boxes and barter request pause. In Settings, inventory pause defaults off and focus-loss pause defaults on. Both preferences are stored in Client/Pause.ini under Pause as Inventory and FocusLoss. They apply across local worlds. Hosting, joining and the original unscoped server do not negotiate pause.
 
 [Client.cpp](../Source/Client/Client.cpp) combines independent causes each frame. Closing a menu cannot clear a manual pause. The private channel carries the requested state independently from saves and settings. [Server.cpp](../Source/Server/Server.cpp) synchronizes logic workers, freezes GameTick, updates the calendar and acknowledges the transition. The client mirrors that acknowledgement. Pause is transient and is cleared across sessions.
 
@@ -70,7 +81,9 @@ In a named private game, open the Pip-Boy and click the clock or ALARM. Select a
 - Advance in interruptible steps through calendar deadlines and healing boundaries. Process quest timers, poison and drug effects in order. Verify three consecutive one-hour rests, cancellation before a healing boundary, midnight rollover and interruption by damage.
 - Prevent duplicate healing from the player and NPC regeneration paths in [main.fos](../Scripts/Server/main.fos#L2370). Keep hosted and dedicated multiplayer on existing regeneration with no alarm clock time advance. The private player regeneration path retains negative HP changes. Followers use rest healing in private sessions.
 
-[Rest.h](../Source/Server/Rest.h) runs on the private logic worker. It uses steps of at most ten game minutes with a 100 ms minimum interval. Calendar callbacks can interrupt sooner. Each participant carries unfinished three-hour intervals in server AnyData under `rest.seconds.<id>`. A companion must be alive and on the same map or in the same travelling group. A change in party composition or loss of HP interrupts rest. Rest itself is transient.
+[Rest.h](../Source/Server/Rest.h) runs on the private logic worker. It uses steps of at most ten game minutes with a 100 ms minimum interval. Calendar callbacks can interrupt sooner. Each participant carries unfinished three-hour intervals in server AnyData under `rest.seconds.<id>`. A companion must be alive and on the same map or in the same travelling group. A change in party composition or ordinary HP loss interrupts rest. Rest itself is transient.
+
+For each poisoned participant, refuse or interrupt private rest at HP <= 5 + predicted next damage. [PoisonDamage](../Source/Server/Rest.h) mirrors [cte_Poison](../Scripts/Server/poison.fos). Subtract two poison levels, clamp at zero, divide by three with integer truncation and add one. Recheck after each timer. Only accept an HP loss from that participant's poison timer when the level and damage both match. A final tick that clears poison leaves no pending damage. Safe ticks preserve rest credit and three-hour healing. This rule does not pause poison outside rest or alter multiplayer.
 
 [Rest options](../Source/Engine/Shared/RestOptions.h) are shared between the client and server. The private channel uses the sandbox-v2 mapping. Rebuild both executables and stage matching scripts together. See the [rest regression](REGRESSION.md#pip-boy-rest).
 

@@ -7,6 +7,7 @@
 #include "Client.h"
 #include "GameOptions.h"
 #include "Keyboard.h"
+#include "Controls.h"
 #include "LocalSession.h"
 #include <regex>
 #include "MsgStr.h"
@@ -21,8 +22,11 @@ using namespace std;
 
 void FOClient::ParseKeyboard()
 {
+    // Keep key-up paired with key-down across screen and modifier changes.
+    static std::array<uint8, 256> held {};
     if( MainWindow->ConsumeFocusLoss() )
     {
+        held.fill( 0 );
         Keyb::Lost();
         IfaceHold = IFACE_NONE;
         Timer::StartAccelerator( ACCELERATE_NONE );
@@ -71,9 +75,33 @@ void FOClient::ParseKeyboard()
         if( !dikdw  && !dikup )
             continue;
 
+        if( dikup && held[dikup] )
+        {
+            const auto physical = dikup;
+            dikup = held[physical];
+            held[physical] = 0;
+        }
+        if( dikdw )
+        {
+            const auto physical = dikdw;
+            if( held[physical] && Keyb::KeyPressed[held[physical]] ) continue;
+            const int screen = GetActiveScreen();
+            const bool gameplay = screen == CLIENT_SCREEN_NONE || screen == CLIENT_SCREEN_CHARACTER ||
+                screen == CLIENT_SCREEN_INVENTORY || screen == CLIENT_SCREEN_PIPBOY || screen == CLIENT_SCREEN_FIXBOY ||
+                screen == CLIENT_SCREEN_MINIMAP || screen == CLIENT_SCREEN_PICKUP || screen == CLIENT_SCREEN_USE;
+            if( gameplay && Chosen && IsConnected && !ConsoleActive && !IsVideoPlayed() &&
+                (!GameOpt.DisableKeyboardEvents || LocalSession::manualPause) &&
+                int( Keyb::ShiftDwn ) + int( Keyb::CtrlDwn ) + int( Keyb::AltDwn ) <= 1 )
+            {
+                const int layer = Keyb::ShiftDwn ? Controls::Shift : Keyb::CtrlDwn ? Controls::Ctrl :
+                    Keyb::AltDwn ? Controls::Alt : Controls::Plain;
+                dikdw = Controls::Current()[layer][physical];
+            }
+            if( Keyb::KeyPressed[dikdw] ) continue;
+            held[physical] = dikdw;
+        }
+
         // Avoid repeating
-        if( dikdw && Keyb::KeyPressed[dikdw] )
-            continue;
         if( dikup && !Keyb::KeyPressed[dikup] )
             continue;
 

@@ -1,6 +1,7 @@
 #pragma once
 
 #include "SessionAccess.h"
+#include "Controls.h"
 
 static void CheckHostFrame( FOClient& client )
 {
@@ -63,6 +64,24 @@ static void CheckHostFrame( FOClient& client )
         if( !client.Chosen || !client.IsConnected ) return;
         if( step == 7 && !CanEdit() )
         {
+            if( CommandLine->IsOption( "CheckHostControls" ) )
+            {
+                static int phase = 0;
+                static const auto start = GetTickCount64();
+                if( GetTickCount64() - start > 12000 ) { GameOpt.Quit = true; return; }
+                if( !client.IsMainScreen( CLIENT_MAIN_SCREEN_GAME ) || GetTickCount64() - start < 1000 ) return;
+                if( client.GetActiveScreen() != (phase == 1 ? CLIENT_SCREEN_INVENTORY : CLIENT_SCREEN_NONE) ) return;
+                if( phase < 2 )
+                {
+                    key( 'c' );
+                    MainWindow->KeyboardEvents.push_back( FL_KEYUP );
+                    MainWindow->KeyboardEvents.push_back( 'c' );
+                    MainWindow->KeyboardEventsText.push_back( "" );
+                    ++phase;
+                    return;
+                }
+                WriteLog( "Hosted inventory binding passed.\n" );
+            }
             WriteLog( "Hosted login passed.\n" );
             ++step;
         }
@@ -280,6 +299,46 @@ static void CheckWorldMenuFrame( FOClient& client )
         }
         static bool testingFocus = false;
         if( !testingFocus ) MainWindow->Focused = true;
+        if( state == State::Menu && step == 0 && CommandLine->IsOption( "CheckControls" ) )
+        {
+            static int index = 0;
+            const bool reset = CommandLine->IsOption( "ResetControls" );
+            auto key = []( int code ) {
+                MainWindow->KeyboardEvents.push_back( FL_KEYDOWN );
+                MainWindow->KeyboardEvents.push_back( code );
+                MainWindow->KeyboardEventsText.push_back( "" );
+            };
+            auto check = []( bool ok ) {
+                if( !ok ) { WriteLog( "Controls menu assertion failed.\n" ); GameOpt.Quit = true; }
+            };
+            switch( index++ )
+            {
+            case 0:
+                check( Controls::Shortcut( DIK_I ) == (reset ? "C" : "I") );
+                key( FL_Down ); key( FL_Down ); key( FL_Down ); key( FL_Enter ); return;
+            case 1: key( 'k' ); return;
+            case 2: key( reset ? FL_Delete : FL_Enter ); return;
+            case 3: key( reset ? FL_Escape : 'c' ); return;
+            case 4:
+                check( Controls::Shortcut( DIK_I ) == (reset ? "C" : "I") );
+                if( reset ) { key( FL_Delete ); key( FL_Enter ); }
+                else { key( FL_Escape ); key( FL_Enter ); key( 'c' ); key( FL_Enter ); }
+                return;
+            case 5:
+                check( Controls::Shortcut( DIK_I ) == (reset ? "I" : "C") && Controls::Shortcut( DIK_C ) == (reset ? "C" : "I") );
+                if( !reset )
+                {
+                    for( int i = 0; i < 8; ++i ) key( FL_Down );
+                    key( FL_Enter ); key( 'j' );
+                }
+                return;
+            case 6:
+                check( Controls::Shortcut( DIK_F5 ) == (reset ? "F5" : "J") && Controls::Current()[Controls::Shift][DIK_F5] == DIK_F5 );
+                key( FL_Escape ); return;
+            case 7: key( FL_Escape ); return;
+            case 8: key( FL_Up ); key( FL_Up ); key( FL_Up ); return;
+            }
+        }
         if( state == State::Menu && step == 0 && CommandLine->IsOption( "CheckMenuLoad" ) )
         {
             static int index = 0;
@@ -307,6 +366,111 @@ static void CheckWorldMenuFrame( FOClient& client )
                 client.LogTryConnect();
                 ++step;
                 frames = 0;
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckControls" ) )
+            {
+                static int phase = 0;
+                static const auto start = GetTickCount64();
+                if( GetTickCount64() - start > 10000 ) { WriteLog( "Control test failed at %d.\n", phase ); GameOpt.Quit = true; return; }
+                const bool reset = CommandLine->IsOption( "ResetControls" );
+                const int screen = phase == 1 ? CLIENT_SCREEN_INVENTORY : phase == 3 ? CLIENT_SCREEN_CHARACTER : CLIENT_SCREEN_NONE;
+                if( client.GetActiveScreen() != screen ) return;
+                if( phase < 4 )
+                {
+                    const int code = ((phase < 2) == reset) ? 'i' : 'c';
+                    for( int event : { FL_KEYDOWN, FL_KEYUP } )
+                    {
+                        MainWindow->KeyboardEvents.push_back( event );
+                        MainWindow->KeyboardEvents.push_back( code );
+                        MainWindow->KeyboardEventsText.push_back( "" );
+                    }
+                    ++phase;
+                    return;
+                }
+                WriteLog( "Controls passed reset=%d.\n", int( reset ) );
+                frames = 120;
+            }
+            if( step == 2 && client.Chosen && CommandLine->IsOption( "CheckCombatPause" ) )
+            {
+                static const auto start = GetTickCount64();
+                static ULONGLONG hold = 0;
+                static uint actor = 0, tick = 0;
+                static bool resumed = false, sent = false;
+                static uint candidate = 0;
+                static ULONGLONG observed = 0;
+                if( GetTickCount64() - start > 45000 )
+                {
+                    WriteLog( "Combat pause timeout actor=%u current=%u.\n", actor, client.TurnBasedCurCritterId );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( !actor )
+                {
+                    if( !client.IsTurnBased || !client.TurnBasedCurCritterId ) { candidate = 0; return; }
+                    if( client.TurnBasedCurCritterId == 1 )
+                    {
+                        if( !sent && client.IsTurnBasedMyTurn() )
+                        {
+                            client.Net_SendCombat( COMBAT_TB_END_TURN, 1 );
+                            sent = true;
+                        }
+                        return;
+                    }
+                    sent = false;
+                    // Skip actors that immediately yield without taking an action.
+                    if( candidate != client.TurnBasedCurCritterId )
+                    {
+                        candidate = client.TurnBasedCurCritterId;
+                        observed = GetTickCount64();
+                        return;
+                    }
+                    if( GetTickCount64() - observed < 150 ) return;
+                    actor = client.TurnBasedCurCritterId;
+                    client.TryExit();
+                    return;
+                }
+                if( !resumed )
+                {
+                    if( !Timer::IsGamePaused() ) return;
+                    if( !hold ) { hold = GetTickCount64(); tick = Timer::GameTick(); }
+                    if( client.TurnBasedCurCritterId != actor || Timer::GameTick() != tick )
+                    {
+                        WriteLog( "Pause mismatch actor=%u current=%u tick=%u current=%u.\n", actor, client.TurnBasedCurCritterId, tick, Timer::GameTick() );
+                        GameOpt.Quit = true;
+                        return;
+                    }
+                    if( GetTickCount64() - hold < 5000 ) return;
+                    client.TryExit();
+                    resumed = true;
+                    return;
+                }
+                // Zero is the transition between actors, before the server ends the turn.
+                if( Timer::IsGamePaused() || !client.IsTurnBased || !client.TurnBasedCurCritterId ||
+                    client.TurnBasedCurCritterId == actor ) return;
+                WriteLog( "Combat pause passed actor=%u.\n", actor );
+                frames = 120;
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && (CommandLine->IsOption( "CheckQuestTravel" ) || CommandLine->IsOption( "CheckEffects" )) )
+            {
+                static const auto start = GetTickCount64();
+                static int origin = 0;
+                if( GetTickCount64() - start > 35000 )
+                {
+                    WriteLog( "Quest travel timed out.\n" );
+                    GameOpt.Quit = true;
+                    return;
+                }
+                if( !client.IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) || !client.WorldmapGroupCurX ) return;
+                const int distance = CommandLine->IsOption( "CheckEffects" ) ? 65 : 40;
+                if( !origin )
+                {
+                    origin = client.WorldmapGroupCurX;
+                    client.Net_SendRuleGlobal( GM_CMD_SETMOVE, origin - distance, client.WorldmapGroupCurY );
+                    return;
+                }
+                if( client.WorldmapGroupCurX != origin - distance || client.WorldmapGroupSpeed ) return;
+                WriteLog( "Quest travel complete.\n" );
+                frames = 120;
             }
             if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckWorldRest" ) )
             {
@@ -363,6 +527,48 @@ static void CheckWorldMenuFrame( FOClient& client )
                 client.Net_SendRuleGlobal( GM_CMD_STOP, 0, 0 );
                 client.ShowScreen( CLIENT_SCREEN_NONE );
                 WriteLog( "World rest passed.\n" );
+                frames = 120;
+            }
+            if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "RestTrial" ) )
+            {
+                static const ULONGLONG start = GetTickCount64();
+                static int hp = 0;
+                const auto ms = GetTickCount64() - start;
+                if( ms < 3000 ) return;
+                const bool blocked = CommandLine->IsOption( "Blocked" );
+                const bool poison = CommandLine->IsOption( "Poison" );
+                const bool companion = CommandLine->IsOption( "Companion" );
+                const bool edge = CommandLine->IsOption( "PoisonEdge" );
+                const bool partial = CommandLine->IsOption( "Partial" );
+                const bool drug = CommandLine->IsOption( "Drug" );
+                if( !hp )
+                {
+                    hp = client.Chosen->GetParam( ST_CURRENT_HP );
+                    client.ShowScreen( CLIENT_SCREEN_PIPBOY );
+                    client.PipMode = PIP__ALARM;
+                    RequestRest( poison ? Rest::ThreeHours : partial ? Rest::TwoHours : drug ? Rest::SixHours : Rest::OneHour );
+                    return;
+                }
+                const int delta = client.Chosen->GetParam( ST_CURRENT_HP ) - hp;
+                const int elapsed = RestElapsed();
+                static bool secondDoseInterval = false;
+                if( drug && !secondDoseInterval && RestState() == Rest::Complete && elapsed == 21600 )
+                {
+                    secondDoseInterval = true;
+                    RequestRest( Rest::SixHours );
+                    return;
+                }
+                const bool passed = blocked ? RestState() == Rest::Unsafe && elapsed == 0 :
+                    companion ? RestState() == Rest::Interrupted && elapsed > 0 && elapsed < 3600 && delta == 0 :
+                    edge ? RestState() == Rest::Interrupted && elapsed > 0 && elapsed < 3600 && hp == 10 && delta == -4 :
+                    // At level 11 the six ticks cost 4 + 3 + 2 + 2 + 1 + 1 HP.
+                    poison ? RestState() == Rest::Complete && elapsed == 10800 && hp == 100 &&
+                        !client.Chosen->GetParam( ST_POISONING_LEVEL ) && delta == client.Chosen->GetParam( ST_HEALING_RATE ) - 13 :
+                    RestState() == Rest::Complete && (partial ? elapsed == 7200 && !delta :
+                        drug ? elapsed == 21600 : elapsed == 3600 && delta == client.Chosen->GetParam( ST_HEALING_RATE ) && delta > 0);
+                if( !passed && ms < 25000 ) return;
+                client.ShowScreen( CLIENT_SCREEN_NONE );
+                WriteLog( "Rest trial %s state=%d elapsed=%d hp=%d delta=%d.\n", passed ? "passed" : "failed", RestState(), elapsed, hp, delta );
                 frames = 120;
             }
             if( step == 2 && client.Chosen && frames >= 60 && CommandLine->IsOption( "CheckRest" ) )

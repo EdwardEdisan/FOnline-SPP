@@ -66,3 +66,25 @@ For the post-migration validation, see [the regression matrix](REGRESSION.md). P
 ### Private travel display and speed trials (working tree on a4f5b47)
 
 Release ClientGL passed CheckWorldRest including intermediate clock minutes. TestFieldCombat -Benchmark from (1522,2028) to (1402,2028) measured 72 and 62 steps on foot (18030 and 15514 ms), and 7 steps in each buggy run (1757 and 1755 ms) at Outdoorsman 0 and 100 respectively. No manual visual review or other vehicles tested.
+
+### Private rest audit on 2ecc29c
+
+Release ClientGL and the disposable AsterVale fixture passed TestNativeWorldMenu.ps1 -CheckPauseEdges and all five [rest trials](REGRESSION.md#pip-boy-rest). The initial probe omitted the alarm screen, so the client cancelled requests. The corrected probe opens the alarm and sets hostility on the NPC. Both combat and enemy trials returned Unsafe at zero elapsed time. Poison level 11 interrupted after 415 seconds with 4 HP lost. Mentats changed Intelligence from 5 to 6, reached withdrawal after 36000 seconds and showed 5 at the next callback 120 seconds later. Two hours left 173 HP unchanged. After restart one hour added 2 HP. Stricter HP and drug assertions were replayed against those logs. Other drugs, effects during travel and the combined character switch and timer scenario remain untested here.
+
+### Private poison threshold on 2ecc29c
+
+The earlier first-damage interruption is superseded. Release Server and ClientGL passed TestNativeWorldMenu.ps1 with -RestTrial Poison, PoisonEdge and PoisonLimit on fresh AsterVale copies. At poison level 11, 100 HP became 89 after 10800 seconds including 2 HP of healing. At 10 HP the first tick woke the player at 6 HP after 415 seconds. At 9 HP the request was unsafe with zero elapsed. Keep Rest.h aligned with cte_Poison when changing its damage formula. Poisoned companions and multiplayer were not exercised in this run.
+
+### Brotherhood quest clock on 2ecc29c
+
+Release ClientGL with TestNativeWorldMenu.ps1 -CheckQuestClock on a private AsterVale copy exposed a clamped LVAR 5605. The first run expected 999 and read 30. Continuing that disposable save with the original handler confirmed the event fired at 740772 but left state 30. The corrected quest uses the stored value 30 for the Chris cooldown. A fresh run scheduled at 722772, saved during pause, reopened the live world and returned to stage 12 once at 740772 between movement samples 739020 and 740820. No migration of expired timers. The handler is shared with multiplayer, which was not exercised. Character switching and slot rollback remain separate checks.
+
+### Private clock checks on 2ecc29c with pending changes
+
+Release TestNativeWorldMenu.ps1 with separate disposable AsterVale copies passed -RestTrial Companion, -CheckEffects and -CheckCombatPause (exit 0). The first two used ClientGL SHA-256 prefix 9B5E75AA, the last 57522013, all with Server 484C5D4E. Initial batch switch forwarding failed before login. Direct invocations succeeded. Companion HP fell from 10 to 6 after 415 rest seconds, player HP stayed 203. Travel took 13 HP in six ticks, with Mentats callbacks at +36000 and +36120 seconds. Replayed the stricter phase checks on the travel log.
+
+The initial combat probe exited at a zero actor handoff. An NPC wait forfeited its turn. The final probe clears idle wait and selects a turn observed for 150 ms. NPC 5004152 began with 8 AP, the menu paused simulation for 5131 ms at second 722775 and tick 30569, then the same NPC ended with 1 AP. This covers one active NPC turn, not saving mid-action or switching characters.
+
+### Gameplay controls on 2ecc29c with pending clock changes
+
+Release ClientGL A61D41F1 and Server 484C5D4E (SHA-256 prefixes) passed [both Controls checks](REGRESSION.md#gameplay-controls) with exit 0. TestNativeWorldMenu.ps1 -CheckControls swapped I/C, moved F5 to J without changing Shift+F5 and restored defaults after reopening. TestHostWorld.ps1 -CheckControls exercised inventory on a host with the same swap, LAN guest login on the same machine and private restart. The initial build had a local name collision with sandbox rules, resolved before testing. No mouse or two-PC test. See [the shortcut inventory](CONTROLS.md) for supported layers, ownership and exclusions.

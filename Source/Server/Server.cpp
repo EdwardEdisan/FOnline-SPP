@@ -5864,13 +5864,17 @@ void FOServer::AdvanceWorldTime( uint seconds )
             actor = cr;
         }
         if( next > GameOpt.FullSecond ) WorldTime::SetSecond( next );
+        #ifdef FO_WINDOWS
+        // The callback removes its timer before applying damage.
+        Critter* poisonTick = actor && actor->CrTimeEvents.front().Identifier == Rest::PoisonEvent ? actor : nullptr;
+        #endif
         if( actor ) ProcessCritterTimer( actor );
         else if( world ) ProcessTimeEvents();
         else return;
         // Shutdown saves the already committed position. Finish this step
         // even when the owner requests exit during a callback.
         #ifdef FO_WINDOWS
-        if( Rest::ShouldStop() ) return;
+        if( Rest::ShouldStop( poisonTick ) ) return;
         #endif
         if( GameOpt.FullSecond > target ) return;
     }

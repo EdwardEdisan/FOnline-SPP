@@ -2,6 +2,7 @@
 #include "Client.h"
 #include "GameOptions.h"
 #include "Keyboard.h"
+#include "Controls.h"
 #include "LocalSession.h"
 #include "SessionAccess.h"
 #include "Log.h"
@@ -51,6 +52,11 @@ bool FOClient::WorldMenuFrame( bool live )
     };
     bool openRules = false;
     static bool home = true, settings = false;
+    static bool controls = false, capture = false, resetting = false;
+    static int binding = 0, firstBinding = 0;
+    static uint8 pendingKey = 0;
+    static std::string feedback;
+    static std::vector<Controls::Action> actions;
     static bool joining = false, portFocus = false;
     static std::string host, number, lanGuest;
     static bool hosting = false, review = false;
@@ -139,6 +145,25 @@ bool FOClient::WorldMenuFrame( bool live )
     const int left = (MODE_WIDTH - width) / 2;
     const int top = (MODE_HEIGHT - rows * 42 - 230) / 2;
     const int list = top + 90, bottom = list + 42 * rows + 16;
+    const int visible = std::max( 2, (bottom - list) / 36 );
+    auto moveBinding = [&]( int delta ) {
+        if( capture || resetting || pendingKey ) return;
+        binding = std::clamp( binding + delta, 0, (int)actions.size() - 1 );
+        feedback.clear();
+    };
+    auto commit = [&]( uint8 key ) {
+        auto value = resetting ? Controls::Defaults() : Controls::Current();
+        const auto& action = actions[binding];
+        if( !resetting )
+        {
+            auto& row = value[action.layer];
+            const auto old = Controls::Physical( value, action.layer, action.code );
+            std::swap( row[old], row[key] );
+        }
+        feedback = Controls::Save( value ) ? (resetting ? "Defaults restored" : "Saved") : "Cannot save Client/Controls.cfg";
+        resetting = capture = false;
+        pendingKey = 0;
+    };
     MainWindow->ReadMouse();
     const int mx = GameOpt.MouseX, my = GameOpt.MouseY;
     auto over = [&]( int x, int y, int w, int h ) {
@@ -149,7 +174,8 @@ bool FOClient::WorldMenuFrame( bool live )
     {
         const auto& events = MainWindow->MouseEvents;
         if( events[i] == FL_PUSH && events[i + 1] == FL_LEFT_MOUSE ) click = true;
-        if( browsing && events[i] == FL_MOUSEWHEEL )
+        if( controls && events[i] == FL_MOUSEWHEEL ) moveBinding( events[i + 2] );
+        else if( browsing && events[i] == FL_MOUSEWHEEL )
             slotIndex = std::clamp( slotIndex + events[i + 2], 0, (int)slots.size() - 1 );
         else if( slots.empty() && !home && !sandbox && events[i] == FL_MOUSEWHEEL && !editing && !confirming ) selected += events[i + 2];
     }
@@ -158,7 +184,51 @@ bool FOClient::WorldMenuFrame( bool live )
     {
         if( MainWindow->KeyboardEvents[i] != FL_KEYDOWN ) continue;
         const uint8 key = Keyb::MapKey( MainWindow->KeyboardEvents[i + 1] );
+        if( controls )
+        {
+            const bool confirm = key == DIK_RETURN || key == DIK_NUMPADENTER;
+            if( key == DIK_ESCAPE )
+            {
+                if( !capture && !pendingKey && !resetting ) controls = false;
+                pendingKey = 0;
+                capture = resetting = false;
+                feedback.clear();
+            }
+            else if( pendingKey || resetting )
+            {
+                if( confirm ) commit( pendingKey );
+            }
+            else if( capture )
+            {
+                const auto& action = actions[binding];
+                if( !Controls::Allowed( action.layer, key ) )
+                    feedback = "Reserved key. Choose another or press Esc.";
+                else
+                {
+                    const auto target = Controls::Current()[action.layer][key];
+                    auto other = std::find_if( actions.begin(), actions.end(), [&]( const Controls::Action& a ) {
+                        return a.layer == action.layer && a.code == target;
+                    } );
+                    if( other == actions.end() || target == action.code ) commit( key );
+                    else
+                    {
+                        pendingKey = key;
+                        capture = false;
+                        feedback = "Swap with " + other->title + "?  Enter / Esc";
+                    }
+                }
+            }
+            else if( confirm ) { capture = true; feedback.clear(); }
+            else if( key == DIK_DELETE ) resetting = true;
+            else if( key == DIK_UP || key == DIK_DOWN ) moveBinding( key == DIK_UP ? -1 : 1 );
+            else if( key == DIK_PRIOR || key == DIK_NEXT ) moveBinding( key == DIK_PRIOR ? -visible : visible );
+            continue;
+        }
         if( key == DIK_ESCAPE ) back = true;
+        else if( settings && home )
+        {
+            if( key == DIK_RETURN || key == DIK_NUMPADENTER || key == DIK_K ) enter = true;
+        }
         else if( naming )
         {
             if( key == DIK_RETURN || key == DIK_NUMPADENTER ) enter = true;
@@ -505,6 +575,45 @@ bool FOClient::WorldMenuFrame( bool live )
         }
         else if( button( right, 134, "Join" ) || enter ) Join( host, number );
     }
+    else if( home && settings && controls )
+    {
+        const auto& layout = Controls::Current();
+        const bool modal = pendingKey || resetting || capture;
+        firstBinding = std::clamp( firstBinding, std::max( 0, binding - visible + 1 ), binding );
+        Label( left, list - 36, width - 245, "CONTROLS     " + std::to_string( binding + 1 ) + " / " + std::to_string( actions.size() ), gold );
+        Label( left + width - 240, list - 36, 114, "Default", faint );
+        Label( left + width - 122, list - 36, 120, "Assigned", green );
+        for( int row = 0; row < visible && firstBinding + row < (int)actions.size(); ++row )
+        {
+            const int i = firstBinding + row, y = list + row * 36;
+            const bool hover = !modal && over( left, y, width, 33 );
+            const auto& a = actions[i];
+            const auto key = Controls::Physical( layout, a.layer, a.code );
+            Fill( left, y, width, 33, binding == i ? 0xFF365943 : hover ? 0xFF293F34 : 0xFF192720 );
+            Label( left + 12, y, width - 260, a.title, binding == i ? gold : green );
+            Label( left + width - 240, y, 114, Controls::Name( a.layer, a.code ), faint );
+            Label( left + width - 122, y, 120, capture && binding == i ? "..." :
+                Controls::Name( a.layer, pendingKey && binding == i ? pendingKey : key ), key != a.code || binding == i ? gold : green );
+            if( hover && click ) { binding = i; capture = true; feedback.clear(); }
+        }
+        if( button( left, 108, modal ? "Cancel" : "Back" ) )
+        {
+            if( !modal ) controls = false;
+            capture = resetting = false;
+            pendingKey = 0;
+            feedback.clear();
+        }
+        else if( pendingKey || resetting )
+        {
+            if( button( right, 134, resetting ? "Restore" : "Swap" ) ) commit( pendingKey );
+        }
+        else if( !capture )
+        {
+            if( button( left + 120, 76, "Prev" ) ) moveBinding( -visible );
+            if( button( left + 206, 76, "Next" ) ) moveBinding( visible );
+            if( button( right, 134, "Defaults" ) ) resetting = true;
+        }
+    }
     else if( home && settings )
     {
         auto volume = [&]( int y, const char* title, int value ) {
@@ -534,6 +643,15 @@ bool FOClient::WorldMenuFrame( bool live )
         if( sound != SndMngr.GetSoundVolume() ) SndMngr.SetSoundVolume( sound );
         if( music != SndMngr.GetMusicVolume() ) SndMngr.SetMusicVolume( music );
         if( button( left, 126, "Back" ) || back ) settings = false;
+        else if( button( right - 40, 174, "Controls  [K]" ) || enter )
+        {
+            actions = Controls::Actions();
+            Controls::Current();
+            feedback = Controls::invalid ? "Invalid Controls.cfg. Using defaults." : "";
+            binding = firstBinding = pendingKey = 0;
+            capture = resetting = false;
+            controls = true;
+        }
     }
     else if( home )
     {
@@ -697,7 +815,7 @@ bool FOClient::WorldMenuFrame( bool live )
     if( !slots.empty() ) hint = reviewing ? "Y   Confirm      Esc   Back" :
         std::to_string( slotIndex + 1 ) + " / " + std::to_string( slots.size() ) + "    Up / Down   Select     Enter   Review";
     if( sandbox && autoPage && hint.empty() ) hint = "Up / Down   Select     Space   Toggle     Apply saves this page";
-    if( live && hint.empty() ) hint = "S   Save     L   Load     In game: F5 / F9";
+    if( live && hint.empty() ) hint = "S   Save     L   Load     In game: " + Controls::Shortcut( DIK_F5 ) + " / " + Controls::Shortcut( DIK_F9 );
     if( sandbox && hint.empty() ) hint = "Turn limits apply to multiplayer only.";
     if( hosting && hint.empty() ) hint = review ? "Allow this guest IP until exit. Leaving ends play for everyone." : "Up / Down   World      Type guest IP      Enter   Review";
     if( joining && hint.empty() ) hint = "Tab   Switch field      Enter   Join      F2   Host      Esc   Back";
@@ -705,6 +823,14 @@ bool FOClient::WorldMenuFrame( bool live )
     if( confirming ) hint = "Moves the whole folder to .deleted- in Server/Worlds.";
     if( hint.empty() && !editing && !worlds.empty() )
         hint = worlds[selected].problem.empty() ? "Up / Down   Select      Enter   Play      N   New world" : worlds[selected].problem;
+    if( controls )
+    {
+        hint = resetting ? "Restore all default keys?  Enter / Esc" : feedback;
+        if( hint.empty() && capture )
+            hint = actions[binding].layer == Controls::Plain ? "Press a new key     Esc   Cancel" :
+                std::string( "Press a new key for " ) + Controls::Prefix( actions[binding].layer ) + "...     Esc   Cancel";
+        if( hint.empty() ) hint = "Up / Down   Select     Enter   Change     Delete   Defaults";
+    }
     Label( left, bottom + 50, width, hint, gold );
     if( MainWindow->Focused )
     {

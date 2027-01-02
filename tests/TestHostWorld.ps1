@@ -1,4 +1,4 @@
-param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword, [switch]$CheckGuestProgress, [switch]$CheckRegen)
+param([ValidateRange(1024,65535)][int]$Port = 36632, [string]$FixtureSave, [string]$TestName, [string]$ObserverName, [string]$TestPassword, [switch]$CheckGuestProgress, [switch]$CheckRegen, [switch]$CheckControls)
 $ErrorActionPreference = 'Stop'
 if (!$FixtureSave -or !$TestName -or !$ObserverName -or !$TestPassword) { throw 'Use disposable fixture accounts' }
 $address = [Net.Dns]::GetHostAddresses([Net.Dns]::GetHostName()) | ForEach-Object IPAddressToString |
@@ -43,10 +43,17 @@ function Wait-ClientMarker($actor,$folder,$marker) {
     if (!$owner.HasExited) { $owner.Kill() }
     throw "Missing $marker"
 }
+$controlFlag = ''
+if ($CheckControls) {
+    # Same inventory / character swap written by the private menu test.
+    Set-Content "$dest\Client\Controls.cfg" -Encoding ASCII -Value 'SPP1','0 23 46','0 46 23'
+    $controlFlag = ' --CheckHostControls'
+}
 function Invoke-HostedRound([switch]$Reopen) {
-    $owner = Start-Process "$dest\FOnline.exe" -WorkingDirectory $dest -ArgumentList "--CheckHostWorld $address --UserName $TestName --UserPass $TestPassword" -WindowStyle Hidden -PassThru
+    $owner = Start-Process "$dest\FOnline.exe" -WorkingDirectory $dest -ArgumentList "--CheckHostWorld $address --UserName $TestName --UserPass $TestPassword$controlFlag" -WindowStyle Hidden -PassThru
     try {
         Wait-ClientMarker $owner Client 'Hosted login passed'
+        if ($CheckControls) { Wait-ClientMarker $owner Client 'Hosted inventory binding passed' }
         if ($CheckRegen) {
             $regen = $false
             for ($i=0; $i -lt 100; $i++) {

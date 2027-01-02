@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "WorldCombat.h"
+#include "WorldTime.h"
 
 #include "ConfigFile.h"
 #include "CritterManager.h"
@@ -2774,6 +2775,8 @@ bool MapManager::AddCrToMap( Critter* cr, Map* map, uint16 tx, uint16 ty, uint r
     // Global map
     if( !map )
     {
+        if( WorldCombat::solo && cr->IsPlayer() && static_cast<Client*>( cr )->IsOnline() )
+            WorldTime::SelectMapRate( false );
         cr->SetMaps( 0, 0 );
         cr->SetTimeout( TO_BATTLE, 0 );
         cr->SetTimeout( TO_TRANSFER, GameOpt.TimeoutTransfer );
@@ -2800,6 +2803,8 @@ bool MapManager::AddCrToMap( Critter* cr, Map* map, uint16 tx, uint16 ty, uint r
             return false;
 
         cr->LockMapTransfers++;
+        if( WorldCombat::solo && cr->IsPlayer() && static_cast<Client*>( cr )->IsOnline() )
+            WorldTime::SelectMapRate( true );
         cr->SetTimeout( TO_BATTLE, 0 );
         cr->SetTimeout( TO_TRANSFER, GameOpt.TimeoutTransfer );
         cr->SetMaps( map->GetId(), map->GetPid() );

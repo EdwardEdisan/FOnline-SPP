@@ -1049,6 +1049,9 @@ public:
     static int   WorldmapGroupCurX, WorldmapGroupCurY, WorldmapGroupToX, WorldmapGroupToY;
     static bool  WorldmapWait;
     static float WorldmapGroupSpeed;
+    uint TravelDisplaySecond();
+    void SyncTravelDisplay( uint previous );
+    uint travelFrom = 0, travelTo = 0, travelStart = 0, travelDuration = 0;
 
     // Cars
     struct

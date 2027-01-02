@@ -1,5 +1,6 @@
 #include "Core.h"
 #include "WorldCombat.h"
+#include "WorldClock.h"
 
 #include <angelscript.h>
 

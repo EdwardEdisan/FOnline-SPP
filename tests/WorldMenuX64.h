@@ -346,6 +346,15 @@ static void CheckWorldMenuFrame( FOClient& client )
                 if( phase == 3 )
                 {
                     if( !client.WorldmapGroupSpeed ) return;
+                    static uint lastMinute = 0, samples = 0;
+                    const uint shown = client.TravelDisplaySecond();
+                    if( shown + 60 < GameOpt.FullSecond && shown / 60 != lastMinute )
+                    {
+                        lastMinute = shown / 60;
+                        ++samples;
+                    }
+                    if( samples < 3 ) return;
+                    WriteLog( "Travel clock showed intermediate minutes.\n" );
                     RequestRest( Rest::OneHour );
                     ++phase;
                     return;

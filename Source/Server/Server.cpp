@@ -494,7 +494,9 @@ static void UpdateCalendar()
         SCOPE_LOCK( FOServer::ConnectedClientsLocker );
         for( Client* player : FOServer::ConnectedClients )
         {
-            if( !player->IsOnline() || player->IsNotValid || player->GameState != STATE_PLAYING || player->GetMap() ) continue;
+            if( !player->IsOnline() || player->IsNotValid || player->GameState != STATE_PLAYING ) continue;
+            WorldTime::SelectMapRate( player->GetMap() != 0 );
+            if( player->GetMap() ) break;
             GlobalMapGroup* group = player->GroupMove;
             if( group && group->Rule == player && group->IsMoving() && !group->EncounterDescriptor )
             {
@@ -3330,7 +3332,11 @@ void FOServer::Process_Command( BufferManager& buf, void (*logcb)( const char* )
             SynchronizeLogicThreads();
 
             if( multiplier >= 1 && multiplier <= 50000 )
-                GameOpt.TimeMultiplier = static_cast<uint16>( multiplier );
+            {
+                WorldTime::worldRate = static_cast<uint16>( multiplier );
+                if( !WorldCombat::solo || (cl_ && !cl_->GetMap()) )
+                    GameOpt.TimeMultiplier = WorldTime::scriptRate = WorldTime::worldRate;
+            }
             if( year <= UINT16_MAX && year >= GameOpt.YearStart && year <= GameOpt.YearStart + 130 )
                 GameOpt.Year = static_cast<uint16>( year );
             if( month >= 1 && month <= 12 )
@@ -3628,7 +3634,7 @@ void FOServer::SaveGameInfoFile()
     AddWorldSaveData( &GameOpt.Hour, sizeof(GameOpt.Hour) );
     AddWorldSaveData( &GameOpt.Minute, sizeof(GameOpt.Minute) );
     AddWorldSaveData( &GameOpt.Second, sizeof(GameOpt.Second) );
-    AddWorldSaveData( &GameOpt.TimeMultiplier, sizeof(GameOpt.TimeMultiplier) );
+    AddWorldSaveData( WorldCombat::solo ? &WorldTime::worldRate : &GameOpt.TimeMultiplier, sizeof(GameOpt.TimeMultiplier) );
 
     // Scores
     AddWorldSaveData( &BestScores[0], sizeof(BestScores) );
@@ -3696,6 +3702,8 @@ void FOServer::InitGameTime()
     GameOpt.YearStartFTLo = start_ft & 0xFFFFFFFF;
 
     GameOpt.TimeMultiplier = CLAMP( GameOpt.TimeMultiplier, 1, 50000 );
+    WorldTime::worldRate = GameOpt.TimeMultiplier;
+    if( WorldCombat::solo ) GameOpt.TimeMultiplier = WorldTime::scriptRate = 1;
     GameOpt.Year = CLAMP( GameOpt.Year, GameOpt.YearStart, GameOpt.YearStart + 130 );
     GameOpt.Month = CLAMP( GameOpt.Month, 1, 12 );
     GameOpt.Day = CLAMP( GameOpt.Day, 1, 31 );
@@ -5825,6 +5833,7 @@ void FOServer::AdvanceWorldTime( uint seconds )
     if( !WorldCombat::solo || !seconds || Timer::IsGamePaused() ) return;
     const uint target = GameOpt.FullSecond + seconds;
     if( target < GameOpt.FullSecond ) return;
+    WorldTime::AdvanceScope scriptClock;
 
     CrVec actors;
     CrMngr.GetCopyCritters( actors, false );

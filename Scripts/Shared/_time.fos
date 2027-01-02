@@ -13,7 +13,13 @@
 #define REAL_ELAPSED_TIME     (__FullSecond / __TimeMultiplier)
 #define REAL_TIME_VALUE       # (x)              ((x) / __TimeMultiplier)
 
+#ifdef __SERVER
+// At 1:1 a positive subsecond delay must not become a zero (cancel) return.
+#define REAL_MS               # (x)              (((x) * __TimeMultiplier + ((__PrivateWorld && __TimeMultiplier == 1) ? 999 : 0)) / 1000)
+#endif
+#ifndef __SERVER
 #define REAL_MS               # (x)              ((x) * __TimeMultiplier / 1000)
+#endif
 #define REAL_SECOND           # (x)          ((x) * __TimeMultiplier)
 #define REAL_MINUTE           # (x)          ((x) * __TimeMultiplier * 60)
 #define REAL_HOUR             # (x)            ((x) * __TimeMultiplier * 3600)

@@ -2451,6 +2451,7 @@ void FOServer::Process_ParseToGame( Client* cl )
 
     // Parse
     Map* map = MapMngr.GetMap( cl->GetMap(), true );
+    if( WorldCombat::solo ) WorldTime::SelectMapRate( cl->GetMap() != 0 );
     cl->Send_GameInfo( map );
     cl->DropTimers( true );
 

@@ -25,7 +25,7 @@ $cfg = "$dest\Observer\Engine.cfg"
 $encoding = [Text.Encoding]::GetEncoding(28591)
 $text = [IO.File]::ReadAllText($cfg,$encoding) -replace '(?m)^RemoteHost\s*=.*$',"RemoteHost = $address"
 [IO.File]::WriteAllText($cfg,$text,$encoding)
-if ($CheckGuestProgress) { & "$PSScriptRoot\StageWorldContinuity.ps1" -Server "$dest\Server" }
+if ($CheckGuestProgress) { & "$PSScriptRoot\StageWorldContinuity.ps1" -Server "$dest\Server" -CheckClock }
 if ($CheckRegen) {
     $main = "$dest\Server\scripts\main.fos"
     $code = [IO.File]::ReadAllText($main,$encoding)
@@ -86,6 +86,9 @@ function Invoke-HostedRound([switch]$Reopen) {
     Write-Output "Guest notified before disconnect. Shutdown took $($shutdown.ElapsedMilliseconds) ms."
     try {
         Wait-ClientMarker $owner Client 'Private restart passed'
+        if ($CheckGuestProgress -and !(Select-String -Quiet -Path "$dest\Server\FOnlineServer.log" -Pattern 'CLOCK start second=\d+ scale=1\b')) {
+            throw 'Private restart did not use real time'
+        }
         $listeners = [Net.NetworkInformation.IPGlobalProperties]::GetIPGlobalProperties().GetActiveTcpListeners() |
             Where-Object Port -eq $Port
         if (@($listeners).Count -ne 1 -or $listeners.Address.ToString() -ne '127.0.0.1') { throw 'Private bind failed' }
@@ -110,8 +113,13 @@ if ($CheckGuestProgress) {
         Move-Item "$dest\Client\$marker" "$dest\$marker"
     }
     Invoke-HostedRound -Reopen
+    $hostScale = $null
     foreach ($phase in 1,3) {
         $session = Get-Content "$dest\guest-$phase.log" -Raw
+        if ($session -notmatch 'CLOCK start second=\d+ scale=(\d+)') { throw 'Missing hosted clock' }
+        if ($phase -eq 1) { $hostScale = $Matches[1] }
+        if ($Matches[1] -ne $hostScale) { throw 'Private save changed the hosted world rate' }
+        Write-Output "Hosted phase $phase clock scale=$hostScale"
         if (!$session.Contains("CONTINUITY passed phase=$phase $identity") -or $session.Contains('CONTINUITY fired')) {
             throw "Guest progress changed for phase $phase"
         }

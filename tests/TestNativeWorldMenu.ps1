@@ -36,7 +36,7 @@ if ($CheckRest) {
     $source = [IO.File]::ReadAllText($main,$encoding)
     $hook = [regex]'(?m)^void map_critter_in\(Map& map, Critter& cr\)\s*\{'
     if ($hook.Matches($source).Count -ne 1) { throw 'Missing rest hook' }
-    $source = $hook.Replace($source, '$& if(cr.Id == 1) { cr.StatBase[ST_CURRENT_HP] -= 30; CreateTimeEvent(__FullSecond + 12000, "RestDamage", cr.Id, false); }')
+    $source = $hook.Replace($source, '$& if(cr.Id == 1 && __TimeMultiplier == 1 && REAL_MS(500) == 1 && REAL_MS(0) == 0) { cr.StatBase[ST_CURRENT_HP] -= 30; CreateTimeEvent(__FullSecond + 12000, "RestDamage", cr.Id, false); }')
     $source = ([regex]'(?m)^uint loop\(\)\s*\{').Replace($source, '#include "RestProbe.fos"' + [Environment]::NewLine + '$& RestProbe();')
     Copy-Item "$PSScriptRoot\RestProbe.fos" "$dest\Server\scripts"
     $source += [Environment]::NewLine + 'uint RestDamage(array<uint>@ values) { Critter@ actor = GetCritter(values[0]); actor.StatBase[ST_CURRENT_HP] -= 1; Log("REST damage"); return 0; }'

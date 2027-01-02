@@ -41,6 +41,10 @@ The isolated [pause test](REGRESSION.md#private-pause) held a 94-second pause, r
 
 ## World speed and waiting
 
+Private local maps run at 1:1 outside pause and Pip-Boy rest. [WorldTime](../Source/Server/WorldTime.h) separates the configured multiplier stored in the save from the effective one sent to clients and exposed to scripts. A private launch starts at 1. Map transfers switch rates before entry callbacks and rebase the clock to avoid rescaling time that already elapsed. Stationary world map play and multiplayer use the saved multiplier (20 in the regression fixture).
+
+Pending calendar deadlines keep their absolute world seconds across map and mode changes. Their remaining wall time can therefore change. During ordinary play REAL_SECOND conversions use the current rate. During explicit calendar advances, [the script clock](../Source/Engine/Shared/WorldClock.h) uses the configured multiplier for new delays, so recurring callbacks retain their previous cadence during long rests. This does not change the calendar rate sent to clients. Private server REAL_MS rounds up at 1:1 because a zero return cancels recurring events. Existing saves keep their format. Network and turn timers use their previous clocks.
+
 Private travel advances the world by [30 game minutes](../Source/Server/WorldTime.h) per completed movement step. At the default 250 ms interval, four uninterrupted steps take two game hours. This is an initial balance value. Terrain, vehicle and character bonuses still affect the distance covered by each step. A final partial step counts as one interval.
 
 [MapManager](../Source/Server/MapManager.cpp) reports actual coordinate changes after the movement script. [ServerClient](../Source/Server/ServerClient.cpp) advances the calendar after movement processing returns and sends the final calendar to the player. During active travel the ordinary calendar rebases to avoid charging elapsed time twice. Stationary groups and encounter prompts use normal time. GameTick, network deadlines and multiplayer keep their existing rates.
@@ -48,6 +52,8 @@ Private travel advances the world by [30 game minutes](../Source/Server/WorldTim
 [AdvanceWorldTime](../Source/Server/Server.cpp) runs on the single private logic worker. It selects the earliest eligible deadline from global script events and the timer queues of critters present at step start. Global events take priority on ties. After each callback it checks the queues again through the inclusive target. Turn-based critter timers retain their existing deferral rules. A guard stops the advance and logs a warning after 10,000 callbacks. Unused time is discarded in that case.
 
 This advances calendar events only. It does not replay AI frames, map loops or periodic polling. A critter spawned during a callback joins the scan on the next step. Audit content that relies on polling or uses REAL_SECOND for delays that should follow wall time. Check recovery separately before reusing the advance for waiting or sleep.
+
+During private travel the client interpolates the map clock, date and day dial over the movement interval using GameTick. Stopping or waiting shows the authoritative time immediately. The display never drives scripts, events or saves.
 
 Follow the [travel regression](REGRESSION.md#travel-time) to compare travel and local clock samples. In a named private game, click the moving party marker to stop. The server accepts the command from the moving group leader outside encounter prompts. Arrival and manual stop both return the calendar to its ordinary rate.
 

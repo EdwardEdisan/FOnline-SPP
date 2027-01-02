@@ -40,7 +40,7 @@ void FieldLoop()
     #ifdef FIELD_TRAVEL
     if(fieldReported && fieldLocalSamples < 5)
     {
-        Log("FIELD local=" + __FullSecond);
+        Log("FIELD local=" + __FullSecond + " scale=" + __TimeMultiplier + " tick=" + GetTick());
         fieldLocalSamples++;
     }
     #endif

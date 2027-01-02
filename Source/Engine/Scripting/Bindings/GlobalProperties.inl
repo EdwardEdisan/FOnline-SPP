@@ -163,7 +163,11 @@ static void BindGlobalProperties( [[maybe_unused]] asIScriptEngine* engine, [[ma
         RegisterGlobalProperty( engine, "const uint16 __Hour", &GameOpt.Hour );
         RegisterGlobalProperty( engine, "const uint16 __Minute", &GameOpt.Minute );
         RegisterGlobalProperty( engine, "const uint16 __Second", &GameOpt.Second );
-        RegisterGlobalProperty( engine, "const uint16 __TimeMultiplier", &GameOpt.TimeMultiplier );
+        uint16* multiplier = &GameOpt.TimeMultiplier;
+        #if defined (BIND_SERVER)
+        if( app == APP_TYPE_SERVER && WorldCombat::solo ) multiplier = &WorldTime::scriptRate;
+        #endif
+        RegisterGlobalProperty( engine, "const uint16 __TimeMultiplier", multiplier );
         RegisterGlobalProperty( engine, "const uint __FullSecond", &GameOpt.FullSecond );
 
         RegisterGlobalProperty( engine, "bool __DisableTcpNagle", &GameOpt.DisableTcpNagle );

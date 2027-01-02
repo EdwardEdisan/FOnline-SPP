@@ -1,7 +1,11 @@
 param([Parameter(Mandatory)][string]$FixtureSave,[Parameter(Mandatory)][string]$TestName,
-    [Parameter(Mandatory)][string]$TestPassword,[int]$Port = 36608,[switch]$Travel,[switch]$PrivateTravel,[switch]$Route,[ValidateRange(0,3600)][int]$TurnSeconds = 0)
+    [Parameter(Mandatory)][string]$TestPassword,[int]$Port = 36608,[switch]$Travel,[switch]$PrivateTravel,[switch]$Benchmark,[switch]$Route,[ValidateRange(0,3600)][int]$TurnSeconds = 0)
 $ErrorActionPreference = 'Stop'
 if ($PrivateTravel -and !$Travel) { throw 'PrivateTravel requires Travel' }
+if ($Benchmark) {
+    if ($Travel -or $Route) { throw "Run Benchmark separately" }
+    $PrivateTravel = $true
+}
 if ($Route) {
     if ($Travel) { throw 'Run Route separately from Travel' }
     $PrivateTravel = $true
@@ -74,6 +78,16 @@ if(cr.Id == 1)
 }
 $encoding = [Text.Encoding]::GetEncoding(28591)
 $source = [IO.File]::ReadAllText($main,$encoding)
+if ($Benchmark) {
+    $movement = "$server\scripts\globalmap_group.fos"
+    $code = [IO.File]::ReadAllText($movement,$encoding)
+    $code = $code.Replace('if(++cr.GlobalMapMoveCounter % (__EncounterTime / __GlobalMapMoveTime) == 0)', 'if(false)')
+    $code = $code.Replace('void GlobalProcessSetMove(', 'uint benchStart, benchSteps;' + [Environment]::NewLine + 'void GlobalProcessSetMove(')
+    $code = ([regex]'void GlobalProcessSetMove\([^{]+\{').Replace($code, '$& if(cr.Id == 1) { benchStart = GetTick(); benchSteps = 0; toX = curX - 120; toY = curY; Log("FIELD origin=" + curX + "," + curY); }')
+    $step = 'MoveGlobalGroup(cr, car, curX, curY, toX, toY, speed);'
+    $code = $code.Replace($step, 'if(cr.Id == 1 && ++benchSteps == 1) Log("FIELD skill=" + cr.Skill[SK_OUTDOORSMAN] + " car=" + (valid(car) ? 1 : 0) + " speed=" + speed); ' + $step + ' if(cr.Id == 1 && speed == 0) Log("FIELD arrival=" + curX + "," + curY + " steps=" + benchSteps + " ms=" + (GetTick() - benchStart));')
+    [IO.File]::WriteAllText($movement,$code,$encoding)
+}
 if ($Route) {
     $movement = "$server\scripts\globalmap_group.fos"
     $code = [IO.File]::ReadAllText($movement,$encoding)
@@ -124,8 +138,8 @@ function Invoke-FieldRun([string]$stage,[int]$seconds,[string]$defines) {
     $actor = Start-Process "$client\ClientGL.exe" -WorkingDirectory $client -ArgumentList "$check --SkipIntro --UserName $TestName --UserPass $TestPassword --ScreenWidth 1024 --ScreenHeight 768" -WindowStyle Hidden -PassThru
     try {
         if ($PrivateTravel) {
-            if ($Route) {
-                $marker = if ($stage -eq 'route') { 'ROUTE underway=' } else { 'ROUTE fired=' }
+            if ($Route -or $Benchmark) {
+                $marker = if ($Benchmark) { "FIELD arrival=" } elseif ($stage -eq 'route') { 'ROUTE underway=' } else { 'ROUTE fired=' }
                 for ($i=0; $i -lt $seconds*10; $i++) {
                     if ($process.HasExited -or (Select-String -SimpleMatch $marker -Path $log -Quiet)) { break }
                     Start-Sleep -Milliseconds 100
@@ -144,7 +158,33 @@ function Invoke-FieldRun([string]$stage,[int]$seconds,[string]$defines) {
     Select-String -Path "$work\$stage.log" -Pattern 'FIELD ' | ForEach-Object { Write-Host $_.Line }
     return Get-Content "$work\$stage.log" -Raw
 }
-if ($Route) {
+if ($Benchmark) {
+    $field = "$server\scripts\FieldCombat.fos"
+    $template = [IO.File]::ReadAllText($field,$encoding)
+    foreach ($car in 0,1) {
+        foreach ($skill in 0,100) {
+            $setup = "player.SkillBase[SK_OUTDOORSMAN] += $skill - player.Skill[SK_OUTDOORSMAN]; "
+            if ($car) { $setup += 'Item@ buggy = player.AddItem(PID_BUGGY, 1); buggy.Charge = 10000; buggy.Deterioration = 0; ' }
+            $transit = 'player.TransitToGlobal(false);'
+            [IO.File]::WriteAllText($field,$template.Replace($transit,$setup + $transit),$encoding)
+            $result = Invoke-FieldRun "speed-$car-$skill" 65 "#define FIELD_TRAVEL`n"
+            if ($result -notmatch "FIELD skill=$skill car=$car speed=" -or $result -notmatch 'FIELD arrival=([\d.]+),([\d.]+) steps=(\d+) ms=(\d+)') { throw 'Missing speed trial' }
+            $steps = [int]$Matches[3]
+            $endX = [double]$Matches[1]
+            $endY = [double]$Matches[2]
+            if ($result -notmatch 'FIELD origin=([\d.]+),([\d.]+)') { throw 'Missing origin' }
+            if (!$car -and !$skill) { $startX = [double]$Matches[1]; $startY = [double]$Matches[2] }
+            if ($startX -ne [double]$Matches[1] -or $startY -ne [double]$Matches[2] -or
+                $endX -ne ($startX - 120) -or $endY -ne $startY) { throw 'Route mismatch' }
+            if (!$skill) { $baseline = $steps }
+            elseif (($car -and $steps -ne $baseline) -or (!$car -and $steps -ge $baseline)) { throw 'Unexpected travel speed' }
+            if ($car -ne 1 -or $skill -ne 100) {
+                Move-Item -LiteralPath "$world\save" -Destination "$work\save-$car-$skill"
+                Copy-Item -LiteralPath $FixtureSave -Destination "$world\save" -Recurse
+            }
+        }
+    }
+} elseif ($Route) {
     $before = Invoke-FieldRun 'route' 55 "#define FIELD_TRAVEL`n"
     if ($before -notmatch 'ROUTE underway=') { throw 'Did not reach third leg' }
     $after = Invoke-FieldRun 'routeReload' 25 "#define FIELD_ROUTE_RELOAD`n"
@@ -188,12 +228,16 @@ if ($Route) {
             throw "Incorrect private event order or deadline: $late / $sequence"
         }
     }
-    $local = [regex]::Matches($result,'FIELD local=(\d+)')
+    $local = [regex]::Matches($result,'FIELD local=(\d+) scale=(\d+) tick=(\d+)')
     if ($local.Count -lt 3) { throw 'Missing local clock samples' }
-    # FieldLoop runs every 500 ms on the local map.
+    $localScale = if ($PrivateTravel) { 1 } else { $scale }
+    foreach ($sample in $local) {
+        if ([int]$sample.Groups[2].Value -ne $localScale) { throw 'Wrong local multiplier' }
+    }
     $localDelta = [int]$local[$local.Count-1].Groups[1].Value - [int]$local[0].Groups[1].Value
-    $normal = ($local.Count-1) * $scale / 2
-    if ([math]::Abs($localDelta - $normal) -gt $normal / 2) { throw "Unexpected local time $localDelta" }
+    $ms = [long]$local[$local.Count-1].Groups[3].Value - [long]$local[0].Groups[3].Value
+    $normal = $ms * $localScale / 1000
+    if ($ms -lt 900 -or [math]::Abs($localDelta - $normal) -gt 1.1) { throw "Unexpected local time $localDelta" }
     $travelLog = Get-Content "$client\clientlogs\*.log" -Raw
     if ($travelLog -notmatch 'Field travel from' -or $travelLog -notmatch 'Field player turn' -or $result -notmatch 'FIELD encounter .*eligible=1') { throw 'No turn-enabled encounter' }
 } else {

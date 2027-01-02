@@ -11,6 +11,35 @@
 
 using namespace std;
 
+// Interpolate only the map display. Scripts and timers always see the server clock.
+uint FOClient::TravelDisplaySecond()
+{
+    if( travelDuration )
+    {
+        const uint elapsed = Timer::GameTick() - travelStart;
+        if( WorldmapGroupSpeed > 0 && !WorldmapWait && elapsed < travelDuration &&
+            GameOpt.FullSecond >= travelTo && IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) )
+            return travelFrom + uint( uint64( travelTo - travelFrom ) * elapsed / travelDuration );
+        travelDuration = 0;
+    }
+    return GameOpt.FullSecond;
+}
+
+void FOClient::SyncTravelDisplay( uint previous )
+{
+    const uint target = GameOpt.FullSecond;
+    if( travelDuration && target == travelTo )
+        return;
+    travelDuration = 0;
+    if( WorldmapGroupSpeed <= 0 || WorldmapWait || !IsMainScreen( CLIENT_MAIN_SCREEN_WORLDMAP ) ||
+        !LocalSession::CanEdit() || !previous || target <= previous || target - previous < 1500 || target - previous > 3600 )
+        return;
+    travelFrom = previous;
+    travelTo = target;
+    travelStart = Timer::GameTick();
+    travelDuration = GameOpt.GlobalMapMoveTime;
+}
+
 bool FOClient::WorldmapActive;
 float FOClient::WorldmapZoom;
 int FOClient::WorldmapOffsetX, FOClient::WorldmapOffsetY;
@@ -378,7 +407,8 @@ void FOClient::GmapDraw()
     }
 
     // Day time
-    int gh = GameOpt.Hour + 11;
+    const DateTime shown = Timer::GetGameTime( TravelDisplaySecond() );
+    int gh = shown.Hour + 11;
     if( gh >= 24 )
         gh -= 24;
     AnimRun( WorldmapWDayTimeAnim, ANIMRUN_SET_FRM( gh ) );
@@ -434,11 +464,11 @@ void FOClient::GmapDraw()
     }
 
     // Time
-    SprMngr.DrawStr( Rect( WorldmapWTime ), Str::FormatBuf( "%02d", GameOpt.Day ), 0, COLOR_IFACE, FONT_TYPE_NUM );                              // Day
-    const int mval = '0' + GameOpt.Month - 1 + 0x30;                                                                                                  // Month
+    SprMngr.DrawStr( Rect( WorldmapWTime ), Str::FormatBuf( "%02d", shown.Day ), 0, COLOR_IFACE, FONT_TYPE_NUM );                              // Day
+    const int mval = '0' + shown.Month - 1 + 0x30;                                                                                                  // Month
     SprMngr.DrawStr( Rect( WorldmapWTime, 26, 1 ), Str::FormatBuf( "%c", mval ), 0, COLOR_IFACE, FONT_TYPE_NUM );                                // Month
-    SprMngr.DrawStr( Rect( WorldmapWTime, 62, 0 ), Str::FormatBuf( "%04d", GameOpt.Year ), 0, COLOR_IFACE, FONT_TYPE_NUM );                      // Year
-    SprMngr.DrawStr( Rect( WorldmapWTime, 107, 0 ), Str::FormatBuf( "%02d%02d", GameOpt.Hour, GameOpt.Minute ), 0, COLOR_IFACE, FONT_TYPE_NUM ); // Hour,Minute
+    SprMngr.DrawStr( Rect( WorldmapWTime, 62, 0 ), Str::FormatBuf( "%04d", shown.Year ), 0, COLOR_IFACE, FONT_TYPE_NUM );                      // Year
+    SprMngr.DrawStr( Rect( WorldmapWTime, 107, 0 ), Str::FormatBuf( "%02d%02d", shown.Hour, shown.Minute ), 0, COLOR_IFACE, FONT_TYPE_NUM ); // Hour,Minute
 }
 
 void FOClient::GmapTownDraw()

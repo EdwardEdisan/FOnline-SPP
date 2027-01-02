@@ -133,6 +133,7 @@ The menu hides while a second instance of the same executable runs the guest cli
 - [ ] Review individual quest delays and startup reconstruction before changing content balance.
 - [x] [Private pause](WORLD-TIME.md#private-pause) on Space outside turn-based combat, Esc menus and dialogue, with optional inventory and focus-loss triggers.
 - [ ] Verify live dialogue, focus changes and NPC movement. Apply multiplayer time controls only with server permission under the selected host or voting policy.
+- [x] Run the private local calendar at one game second per real second outside pause and rest. Preserve the configured world rate for multiplayer and stationary world map play.
 - [x] Advance game time faster during single-player world map movement than on local maps. Use one fixed travel rate without manual speed controls. Preserve multiplayer timing.
 - [x] Verify arrival, client stop, exit save during travel and recovery of position, calendar and a pending event after restart.
 - [x] Implement one [Pip-Boy alarm clock](WORLD-TIME.md#pip-boy-rest) for private rest on local maps and while stationary on the world map. Use 06:00, 12:00, 18:00 and 00:00 as the four daily targets.

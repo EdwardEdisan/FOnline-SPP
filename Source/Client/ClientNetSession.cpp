@@ -117,6 +117,7 @@ void FOClient::Net_OnCheckUID2()
 
 void FOClient::Net_OnGameInfo()
 {
+    const uint previous = TravelDisplaySecond();
     int    time;
     uint8  rain;
     bool   turn_based;
@@ -148,6 +149,7 @@ void FOClient::Net_OnGameInfo()
     GameOpt.FullSecond = Timer::GetFullSecond( GameOpt.Year, GameOpt.Month, GameOpt.Day, GameOpt.Hour, GameOpt.Minute, GameOpt.Second );
     GameOpt.FullSecondStart = GameOpt.FullSecond;
     GameOpt.GameTimeTick = Timer::GameTick();
+    SyncTravelDisplay( previous );
 
     HexMngr.SetWeather( time, rain );
     SetDayTime( true );
